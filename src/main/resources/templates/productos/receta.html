@@ -25,7 +25,9 @@
                 <i class="bi bi-journal-plus" style="color: #f59e0b;"></i>
                 <span th:text="'Receta para: ' + ${producto.nombre}">Platillo</span>
             </h3>
-            <a th:href="@{/productos}" class="text-decoration-none text-muted">Volver al Menú</a>
+            <a th:href="@{/productos}" class="btn btn-sm btn-outline-secondary" style="border-radius: 8px; font-weight: 500;">
+                <i class="bi bi-arrow-left me-1"></i> Volver al Menú
+            </a>
         </div>
 
         <div th:if="${mensajeExito}" class="alert alert-success" th:text="${mensajeExito}"></div>
