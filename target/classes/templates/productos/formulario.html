@@ -1,46 +1,112 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
-    <title th:text="${titulo}">Gestión de Platillo</title>
+    <title th:text="${titulo} + ' - RestaurantePRO'">Gestión de Platillo</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <style>
-        body { background-color: #13161F; color: #E8EAF0; font-family: 'Inter', system-ui, sans-serif; padding: 2rem; }
-        .card-custom { background: #1A1D2E; border: 1px solid rgba(255,255,255,0.06); border-radius: 16px; padding: 2rem; max-width: 600px; margin: 0 auto; }
-        .form-control, .form-select { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: #fff; }
-        .form-control:focus, .form-select:focus { background: rgba(255,255,255,0.08); border-color: #f59e0b; color: #fff; box-shadow: 0 0 0 0.25rem rgba(245,158,11,0.25); }
-        .btn-primary-custom { background: linear-gradient(135deg, #FF6B35, #E85D2C); border: none; color: #fff; border-radius: 10px; padding: 0.6rem 1.5rem; font-weight: 600; width: 100%; transition: all 0.2s;}
-        .btn-primary-custom:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(255,107,53,0.3); }
-        .btn-secondary-custom { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1); color: #E8EAF0; border-radius: 10px; padding: 0.6rem 1.5rem; font-weight: 500; text-decoration: none; width: 100%; text-align: center; transition: all 0.2s;}
+        :root {
+            --bg-dark: #0F111A;
+            --sidebar-bg: #13161F;
+            --content-bg: #13161F;
+            --card-bg: #1A1D2E;
+            --primary: #FF6B35;
+            --primary-dark: #E85D2C;
+            --text-main: #E8EAF0;
+            --text-muted: #8E95AB;
+            --border: rgba(255,255,255,0.06);
+            --sidebar-w: 260px;
+        }
+        body { background-color: var(--content-bg); color: var(--text-main); font-family: 'Inter', system-ui, sans-serif; }
+        .sidebar { position: fixed; top:0; left:0; width: var(--sidebar-w); height: 100vh; background: var(--sidebar-bg); border-right: 1px solid var(--border); display: flex; flex-direction: column; z-index: 100; overflow-y: auto; }
+        .sidebar-brand { padding: 1.75rem 1.5rem 1.25rem; border-bottom: 1px solid var(--border); }
+        .sidebar-brand h2 { font-size: 1.15rem; font-weight: 700; color: #fff; margin: 0; }
+        .sidebar-brand span { font-size: 0.72rem; color: var(--text-muted); }
+        .nav-section-label { padding: 1.25rem 1.5rem 0.4rem; font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); }
+        .nav-link-custom { display: flex; align-items: center; gap: 0.75rem; padding: 0.65rem 1.5rem; color: rgba(255,255,255,0.6); text-decoration: none; font-size: 0.9rem; font-weight: 500; border-left: 3px solid transparent; transition: all 0.18s; }
+        .nav-link-custom:hover { color: #fff; background: rgba(255,107,53,0.08); border-left-color: var(--primary); }
+        .nav-link-custom.activo { color: var(--primary); background: rgba(255,107,53,0.12); border-left-color: var(--primary); }
+        .nav-link-custom i { font-size: 1.05rem; width: 20px; }
+        .main-content { margin-left: var(--sidebar-w); min-height: 100vh; padding: 2rem 2.5rem; }
+        .page-header h1 { font-size: 1.6rem; font-weight: 700; color: #fff; }
+        .card-custom { background: var(--card-bg); border: 1px solid var(--border); border-radius: 16px; padding: 2rem; max-width: 650px; }
+        .form-control, .form-select { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: #fff; border-radius: 10px; padding: 0.7rem 1rem; }
+        .form-control:focus, .form-select:focus { background: rgba(255,255,255,0.08); border-color: var(--primary); color: #fff; box-shadow: 0 0 0 0.25rem rgba(255,107,53,0.2); }
+        .btn-primary-custom { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); border: none; color: #fff; border-radius: 10px; padding: 0.65rem 1.5rem; font-weight: 600; display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer; transition: all 0.2s; text-decoration: none;}
+        .btn-primary-custom:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(255,107,53,0.3); color: white;}
+        .btn-secondary-custom { background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: #E8EAF0; border-radius: 10px; padding: 0.65rem 1.5rem; font-weight: 500; text-decoration: none; display: inline-flex; align-items: center; gap: 0.5rem; transition: all 0.2s;}
         .btn-secondary-custom:hover { background: rgba(255,255,255,0.12); color: #fff; }
-        label { color: #8E95AB; font-size: 0.85rem; text-transform: uppercase; font-weight: 600; margin-bottom: 0.5rem; }
+        label { color: #8E95AB; font-size: 0.72rem; text-transform: uppercase; font-weight: 600; margin-bottom: 0.5rem; display: block; letter-spacing: 0.05em;}
         option { background-color: #1A1D2E; color: #E8EAF0; }
+        .btn-logout { background: none; border: none; color: #8E95AB; cursor: pointer; padding: 0.25rem; transition: color 0.15s; margin-left: auto; }
+        .btn-logout:hover { color: #ff7e7e; }
+        .sidebar-user { margin-top: auto; padding: 1.25rem 1.5rem; border-top: 1px solid var(--border); display: flex; align-items: center; gap: 0.75rem; }
+        .user-avatar { width: 36px; height: 36px; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
+        .user-name { font-size: 0.85rem; font-weight: 600; color: #fff; }
+        .user-role { font-size: 0.72rem; color: #8E95AB; }
     </style>
 </head>
 <body>
-    <div class="card-custom">
-        <div class="mb-4">
-            <h3 class="mb-0" th:text="${titulo}">Platillo</h3>
-            <p class="text-muted small">Configura los detalles del producto para la venta.</p>
+<nav class="sidebar">
+    <div class="sidebar-brand">
+        <div class="d-flex align-items-center gap-2">
+            <span style="font-size:1.6rem">🍽️</span>
+            <div><h2>RestaurantePRO</h2><span>Sistema de Gestión</span></div>
         </div>
+    </div>
+    <div class="nav-section-label">Principal</div>
+    <a href="/dashboard" class="nav-link-custom"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+    <a href="/pos" class="nav-link-custom"><i class="bi bi-cart-fill"></i> Punto de Venta</a>
 
+    <div class="nav-section-label">Operaciones</div>
+    <a href="/insumos" class="nav-link-custom"><i class="bi bi-box-seam"></i> Inventario</a>
+    <a href="/productos" class="nav-link-custom activo"><i class="bi bi-journal-code"></i> Menú y Recetas</a>
+
+    <div class="nav-section-label">Catálogos</div>
+    <a href="/categorias" class="nav-link-custom"><i class="bi bi-tags-fill"></i> Categorías</a>
+    <a href="/proveedores" class="nav-link-custom"><i class="bi bi-truck"></i> Proveedores</a>
+
+    <div class="nav-section-label" sec:authorize="hasRole('ADMIN')">Administración</div>
+    <a href="/usuarios" class="nav-link-custom" sec:authorize="hasRole('ADMIN')"><i class="bi bi-people-fill"></i> Usuarios</a>
+    
+    <div class="sidebar-user">
+        <div class="user-avatar">👤</div>
+        <div>
+            <div class="user-name" sec:authentication="name">Usuario</div>
+            <div class="user-role">Sesión activa</div>
+        </div>
+        <form th:action="@{/logout}" method="post" class="m-0">
+            <button type="submit" class="btn-logout" title="Cerrar sesión">
+                <i class="bi bi-box-arrow-right fs-5"></i>
+            </button>
+        </form>
+    </div>
+</nav>
+
+<main class="main-content">
+    <div class="page-header mb-4">
+        <h1 th:text="${titulo}">Gestión de Platillo</h1>
+        <span style="color:var(--text-muted)">Configura los detalles del producto para la venta</span>
+    </div>
+
+    <div class="card-custom">
         <form th:action="@{/productos/guardar}" th:object="${producto}" method="post">
             <input type="hidden" th:field="*{id}">
             
-            <div class="mb-3">
+            <div class="mb-4">
                 <label>Nombre del Platillo</label>
                 <input type="text" th:field="*{nombre}" class="form-control" placeholder="Ej. Hamburguesa Doble">
                 <small class="text-danger" th:if="${#fields.hasErrors('nombre')}" th:errors="*{nombre}"></small>
             </div>
 
-            <div class="mb-3">
+            <div class="mb-4">
                 <label>Precio de Venta ($)</label>
                 <input type="number" step="0.01" th:field="*{precioVenta}" class="form-control" placeholder="0.00">
                 <small class="text-danger" th:if="${#fields.hasErrors('precioVenta')}" th:errors="*{precioVenta}"></small>
             </div>
 
-            <div class="mb-3">
+            <div class="mb-4">
                 <label>Categoría</label>
                 <select th:field="*{categoria}" class="form-select">
                     <option value="">Seleccione Categoría</option>
@@ -48,18 +114,25 @@
                 </select>
             </div>
 
-            <div class="mb-4">
+            <div class="mb-5">
                 <label>Descripción / Observaciones</label>
                 <textarea th:field="*{descripcion}" class="form-control" rows="3" placeholder="Ingredientes básicos o notas..."></textarea>
             </div>
 
+            <hr style="border-color: var(--border); margin: 1.5rem 0;">
+
             <div class="d-flex gap-3">
-                <button type="submit" class="btn-primary-custom" th:text="${esNuevo ? 'Crear Platillo' : 'Guardar Cambios'}">Guardar</button>
-                <a th:href="@{/productos}" class="btn-secondary-custom d-flex align-items-center justify-content-center">
-                    <i class="bi bi-x-lg me-2"></i> Cancelar
+                <button type="submit" class="btn-primary-custom" style="width: auto;">
+                    <i class="bi bi-floppy"></i>
+                    <span th:text="${esNuevo ? 'Crear Platillo' : 'Guardar Cambios'}">Guardar</span>
+                </button>
+                <a th:href="@{/productos}" class="btn-secondary-custom">
+                    <i class="bi bi-x-lg"></i> Cancelar
                 </a>
             </div>
         </form>
     </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

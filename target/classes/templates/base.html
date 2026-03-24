@@ -329,6 +329,23 @@
        class="nav-link-custom">
         <i class="bi bi-grid-1x2-fill"></i> Dashboard
     </a>
+    <a th:href="@{/pos}"
+       th:classappend="${#request.requestURI.startsWith('/pos') ? 'activo' : ''}"
+       class="nav-link-custom">
+        <i class="bi bi-cart-fill"></i> Punto de Venta
+    </a>
+
+    <div class="nav-section-label">Operaciones</div>
+    <a th:href="@{/insumos}"
+       th:classappend="${#request.requestURI.startsWith('/insumos') ? 'activo' : ''}"
+       class="nav-link-custom">
+        <i class="bi bi-box-seam"></i> Inventario
+    </a>
+    <a th:href="@{/productos}"
+       th:classappend="${#request.requestURI.startsWith('/productos') ? 'activo' : ''}"
+       class="nav-link-custom">
+        <i class="bi bi-journal-code"></i> Menú y Recetas
+    </a>
 
     <div class="nav-section-label">Catálogos</div>
     <a th:href="@{/categorias}"

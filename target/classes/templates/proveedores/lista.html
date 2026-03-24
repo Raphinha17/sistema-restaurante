@@ -64,12 +64,16 @@
     </div>
     <div class="nav-section-label">Principal</div>
     <a href="/dashboard" class="nav-link-custom"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
-    <div class="nav-section-label">Catálogos</div>
-    <a href="/categorias" class="nav-link-custom"><i class="bi bi-tags-fill"></i> Categorías</a>
-    <a href="/proveedores" class="nav-link-custom activo"><i class="bi bi-truck"></i> Proveedores</a>
+    <a href="/pos" class="nav-link-custom"><i class="bi bi-cart-fill"></i> Punto de Venta</a>
+
     <div class="nav-section-label">Operaciones</div>
     <a href="/insumos" class="nav-link-custom"><i class="bi bi-box-seam"></i> Inventario</a>
     <a href="/productos" class="nav-link-custom"><i class="bi bi-journal-code"></i> Menú y Recetas</a>
+
+    <div class="nav-section-label">Catálogos</div>
+    <a href="/categorias" class="nav-link-custom"><i class="bi bi-tags-fill"></i> Categorías</a>
+    <a href="/proveedores" class="nav-link-custom activo"><i class="bi bi-truck"></i> Proveedores</a>
+
     <div class="nav-section-label" sec:authorize="hasRole('ADMIN')">Administración</div>
     <a href="/usuarios" class="nav-link-custom" sec:authorize="hasRole('ADMIN')"><i class="bi bi-people-fill"></i> Usuarios</a>
     <div class="sidebar-user">

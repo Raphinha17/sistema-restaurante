@@ -1,49 +1,121 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
     <title th:text="${titulo}">Historial de Movimientos</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <style>
-        body { background-color: #13161F; color: #E8EAF0; font-family: 'Inter', system-ui, sans-serif; padding: 2rem; }
-        .card-custom { background: #1A1D2E; border: 1px solid rgba(255,255,255,0.06); border-radius: 16px; padding: 2rem; max-width: 800px; margin: 0 auto; }
-        .table-custom { --bs-table-bg: transparent; --bs-table-color: #E8EAF0; color: #E8EAF0; }
-        .table-custom thead th { background: rgba(255,255,255,.04) !important; border-bottom: 1px solid rgba(255,255,255,0.1); color: #8E95AB; font-size: 0.75rem; text-transform: uppercase; }
-        .table-custom tbody td { border-bottom: 1px solid rgba(255,255,255,0.1); background: transparent !important; color: #E8EAF0; }
-        .badge-entrada { background: rgba(110,231,180,0.15); color: #6ee7b4; padding: 0.3rem 0.6rem; border-radius: 6px; font-weight: 600; font-size: 0.75rem; }
-        .badge-salida { background: rgba(255,126,126,0.15); color: #ff7e7e; padding: 0.3rem 0.6rem; border-radius: 6px; font-weight: 600; font-size: 0.75rem; }
+        :root {
+            --bg-dark: #0F111A;
+            --sidebar-bg: #13161F;
+            --content-bg: #13161F;
+            --card-bg: #1A1D2E;
+            --primary: #FF6B35;
+            --primary-dark: #E85D2C;
+            --text-main: #E8EAF0;
+            --text-muted: #8E95AB;
+            --border: rgba(255,255,255,0.06);
+            --sidebar-w: 260px;
+        }
+        body { background-color: var(--content-bg); color: var(--text-main); font-family: 'Inter', system-ui, sans-serif; }
+        .sidebar { position: fixed; top:0; left:0; width: var(--sidebar-w); height: 100vh; background: var(--sidebar-bg); border-right: 1px solid var(--border); display: flex; flex-direction: column; z-index: 100; overflow-y: auto; }
+        .sidebar-brand { padding: 1.75rem 1.5rem 1.25rem; border-bottom: 1px solid var(--border); }
+        .sidebar-brand h2 { font-size: 1.15rem; font-weight: 700; color: #fff; margin: 0; }
+        .sidebar-brand span { font-size: 0.72rem; color: var(--text-muted); }
+        .nav-section-label { padding: 1.25rem 1.5rem 0.4rem; font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); }
+        .nav-link-custom { display: flex; align-items: center; gap: 0.75rem; padding: 0.65rem 1.5rem; color: rgba(255,255,255,0.6); text-decoration: none; font-size: 0.9rem; font-weight: 500; border-left: 3px solid transparent; transition: all 0.18s; }
+        .nav-link-custom:hover { color: #fff; background: rgba(255,107,53,0.08); border-left-color: var(--primary); }
+        .nav-link-custom.activo { color: var(--primary); background: rgba(255,107,53,0.12); border-left-color: var(--primary); }
+        .nav-link-custom i { font-size: 1.05rem; width: 20px; }
+        .main-content { margin-left: var(--sidebar-w); min-height: 100vh; padding: 2rem 2.5rem; }
+        .page-header h1 { font-size: 1.6rem; font-weight: 700; color: #fff; }
+        .card-custom { background: var(--card-bg); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem; }
+        .table-custom { --bs-table-bg: transparent; --bs-table-color: var(--text-main); color: var(--text-main); border-color: var(--border); }
+        .table-custom thead th { background: rgba(255,255,255,.04) !important; color: rgba(255,255,255,.5); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.07em; padding: 0.85rem 1rem; border-bottom: 1px solid var(--border); }
+        .table-custom tbody td { padding: 0.85rem 1rem; vertical-align: middle; border-bottom: 1px solid var(--border); background: transparent !important; color: var(--text-main); }
+        .badge-entrada { background: rgba(110,231,180,0.15); color: #6ee7b4; padding: 0.3rem 0.6rem; border-radius: 6px; font-weight: 600; font-size: 0.72rem; }
+        .badge-salida { background: rgba(255,126,126,0.15); color: #ff7e7e; padding: 0.3rem 0.6rem; border-radius: 6px; font-weight: 600; font-size: 0.72rem; }
+        .btn-logout { background: none; border: none; color: #8E95AB; cursor: pointer; padding: 0.25rem; transition: color 0.15s; margin-left: auto; }
+        .btn-logout:hover { color: #ff7e7e; }
+        .sidebar-user { margin-top: auto; padding: 1.25rem 1.5rem; border-top: 1px solid var(--border); display: flex; align-items: center; gap: 0.75rem; }
+        .user-avatar { width: 36px; height: 36px; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
+        .user-name { font-size: 0.85rem; font-weight: 600; color: #fff; }
+        .user-role { font-size: 0.72rem; color: #8E95AB; }
     </style>
-</head> 
+</head>
 <body>
-    <div class="card-custom">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <h3 class="mb-0" th:text="${titulo}">Historial</h3>
-            <div class="d-flex gap-2 align-items-center">
-                <a th:href="@{/reportes/movimientos/pdf}" class="btn btn-sm btn-outline-info" style="border-radius: 8px; font-weight: 600;">
-                    <i class="bi bi-file-earmark-pdf-fill"></i> Exportar Todo
-                </a>
-                <a th:href="@{/insumos}" class="text-decoration-none text-muted">Volver a Insumos</a>
-            </div>
+<nav class="sidebar">
+    <div class="sidebar-brand">
+        <div class="d-flex align-items-center gap-2">
+            <span style="font-size:1.6rem">🍽️</span>
+            <div><h2>RestaurantePRO</h2><span>Sistema de Gestión</span></div>
         </div>
+    </div>
+    <div class="nav-section-label">Principal</div>
+    <a href="/dashboard" class="nav-link-custom"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+    <a href="/pos" class="nav-link-custom"><i class="bi bi-cart-fill"></i> Punto de Venta</a>
 
+    <div class="nav-section-label">Operaciones</div>
+    <a href="/insumos" class="nav-link-custom activo"><i class="bi bi-box-seam"></i> Inventario</a>
+    <a href="/productos" class="nav-link-custom"><i class="bi bi-journal-code"></i> Menú y Recetas</a>
+
+    <div class="nav-section-label">Catálogos</div>
+    <a href="/categorias" class="nav-link-custom"><i class="bi bi-tags-fill"></i> Categorías</a>
+    <a href="/proveedores" class="nav-link-custom"><i class="bi bi-truck"></i> Proveedores</a>
+
+    <div class="nav-section-label" sec:authorize="hasRole('ADMIN')">Administración</div>
+    <a href="/usuarios" class="nav-link-custom" sec:authorize="hasRole('ADMIN')"><i class="bi bi-people-fill"></i> Usuarios</a>
+    
+    <div class="sidebar-user">
+        <div class="user-avatar">👤</div>
+        <div>
+            <div class="user-name" sec:authentication="name">Usuario</div>
+            <div class="user-role">Sesión activa</div>
+        </div>
+        <form th:action="@{/logout}" method="post" class="m-0">
+            <button type="submit" class="btn-logout" title="Cerrar sesión">
+                <i class="bi bi-box-arrow-right fs-5"></i>
+            </button>
+        </form>
+    </div>
+</nav>
+
+<main class="main-content">
+    <div class="d-flex justify-content-between align-items-center page-header mb-4">
+        <div>
+            <h1 th:text="${titulo}">Historial de Movimientos</h1>
+            <span style="color:var(--text-muted)">Registro cronológico detallado</span>
+        </div>
+        <div class="d-flex gap-2">
+            <a th:href="@{/reportes/movimientos/pdf}" class="btn btn-outline-info" style="border-radius: 10px; font-weight: 600;">
+                <i class="bi bi-file-earmark-pdf-fill"></i> Todo el Historial (PDF)
+            </a>
+            <a th:href="@{/insumos}" class="btn btn-outline-secondary" style="border-radius: 10px;">
+                <i class="bi bi-arrow-left"></i> Volver a Inventario
+            </a>
+        </div>
+    </div>
+
+    <div class="card-custom">
         <table class="table table-custom">
             <thead>
                 <tr>
-                    <th>Fecha</th>
+                    <th>Fecha y Hora</th>
                     <th>Tipo</th>
                     <th>Cantidad</th>
                     <th>Usuario</th>
-                    <th>Comentario</th>
+                    <th>Comentario / Justificación</th>
                 </tr>
             </thead>
             <tbody>
                 <tr th:each="mov : ${movimientos}">
-                    <td th:text="${#temporals.format(mov.fecha, 'dd/MM/yyyy HH:mm')}">Fecha</td>
+                    <td class="text-nowrap" th:text="${#temporals.format(mov.fecha, 'dd/MM/yyyy HH:mm')}">Fecha</td>
                     <td>
                         <span th:text="${mov.tipoMovimiento}" 
                               th:class="${mov.tipoMovimiento == 'ENTRADA'} ? 'badge-entrada' : 'badge-salida'">ENTRADA</span>
                     </td>
-                    <td th:text="${mov.cantidad}">10</td>
+                    <td class="fw-bold" th:text="${mov.cantidad}">10</td>
                     <td th:text="${mov.usuario.username}">admin</td>
                     <td th:text="${mov.comentario != null ? mov.comentario : '—'}">Coment</td>
                 </tr>
@@ -53,5 +125,7 @@
             </tbody>
         </table>
     </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

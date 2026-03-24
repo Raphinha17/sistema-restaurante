@@ -1,105 +1,170 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
-    <title th:text="${titulo}">Armar Escandallo / Receta</title>
+    <title th:text="${titulo} + ' - RestaurantePRO'">Armar Escandallo / Receta</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
     <style>
-        body { background-color: #13161F; color: #E8EAF0; font-family: 'Inter', system-ui, sans-serif; padding: 2rem; }
-        .card-custom { background: #1A1D2E; border: 1px solid rgba(255,255,255,0.06); border-radius: 16px; padding: 2rem; max-width: 900px; margin: 0 auto; margin-bottom: 2rem; }
+        :root {
+            --bg-dark: #0F111A;
+            --sidebar-bg: #13161F;
+            --content-bg: #13161F;
+            --card-bg: #1A1D2E;
+            --primary: #FF6B35;
+            --primary-dark: #E85D2C;
+            --text-main: #E8EAF0;
+            --text-muted: #8E95AB;
+            --border: rgba(255,255,255,0.06);
+            --sidebar-w: 260px;
+        }
+        body { background-color: var(--content-bg); color: var(--text-main); font-family: 'Inter', system-ui, sans-serif; }
+        .sidebar { position: fixed; top:0; left:0; width: var(--sidebar-w); height: 100vh; background: var(--sidebar-bg); border-right: 1px solid var(--border); display: flex; flex-direction: column; z-index: 100; overflow-y: auto; }
+        .sidebar-brand { padding: 1.75rem 1.5rem 1.25rem; border-bottom: 1px solid var(--border); }
+        .sidebar-brand h2 { font-size: 1.15rem; font-weight: 700; color: #fff; margin: 0; }
+        .sidebar-brand span { font-size: 0.72rem; color: var(--text-muted); }
+        .nav-section-label { padding: 1.25rem 1.5rem 0.4rem; font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); }
+        .nav-link-custom { display: flex; align-items: center; gap: 0.75rem; padding: 0.65rem 1.5rem; color: rgba(255,255,255,0.6); text-decoration: none; font-size: 0.9rem; font-weight: 500; border-left: 3px solid transparent; transition: all 0.18s; }
+        .nav-link-custom:hover { color: #fff; background: rgba(255,107,53,0.08); border-left-color: var(--primary); }
+        .nav-link-custom.activo { color: var(--primary); background: rgba(255,107,53,0.12); border-left-color: var(--primary); }
+        .nav-link-custom i { font-size: 1.05rem; width: 20px; }
+        .main-content { margin-left: var(--sidebar-w); min-height: 100vh; padding: 2rem 2.5rem; }
+        .page-header h1 { font-size: 1.6rem; font-weight: 700; color: #fff; }
+        .card-custom { background: var(--card-bg); border: 1px solid var(--border); border-radius: 16px; padding: 2rem; }
         .form-control, .form-select { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: #fff; }
         .form-control:focus, .form-select:focus { background: rgba(255,255,255,0.08); border-color: #f59e0b; color: #fff; box-shadow: 0 0 0 0.25rem rgba(245,158,11,0.25); }
         .btn-primary-custom { background: linear-gradient(135deg, #f59e0b, #d97706); border: none; color: #fff; border-radius: 10px; padding: 0.6rem 1.5rem; font-weight: 600;}
-        .table-custom { --bs-table-bg: transparent; --bs-table-color: #E8EAF0; color: #E8EAF0; }
-        .table-custom thead th { background: rgba(255,255,255,.04) !important; border-bottom: 1px solid rgba(255,255,255,0.1); color: #8E95AB; font-size: 0.75rem; text-transform: uppercase; }
-        .table-custom tbody td { border-bottom: 1px solid rgba(255,255,255,0.1); background: transparent !important; color: #E8EAF0; vertical-align: middle;}
+        .table-custom { --bs-table-bg: transparent; --bs-table-color: var(--text-main); color: var(--text-main); }
+        .table-custom thead th { background: rgba(255,255,255,.04) !important; border-bottom: 1px solid var(--border); color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; }
+        .table-custom tbody td { border-bottom: 1px solid var(--border); background: transparent !important; color: var(--text-main); vertical-align: middle;}
         .badge-info { background: rgba(59,130,246,0.15); color: #60a5fa; padding: 0.4rem 0.8rem; border-radius: 6px; font-weight: 600; font-size: 0.85rem; }
         option { background-color: #1A1D2E; color: #E8EAF0; }
+        .btn-logout { background: none; border: none; color: #8E95AB; cursor: pointer; padding: 0.25rem; transition: color 0.15s; margin-left: auto; }
+        .btn-logout:hover { color: #ff7e7e; }
+        .sidebar-user { margin-top: auto; padding: 1.25rem 1.5rem; border-top: 1px solid var(--border); display: flex; align-items: center; gap: 0.75rem; }
+        .user-avatar { width: 36px; height: 36px; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
+        .user-name { font-size: 0.85rem; font-weight: 600; color: #fff; }
+        .user-role { font-size: 0.72rem; color: #8E95AB; }
     </style>
 </head>
 <body>
-    <div class="card-custom">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <h3 class="mb-0">
-                <i class="bi bi-journal-plus" style="color: #f59e0b;"></i>
-                <span th:text="'Receta para: ' + ${producto.nombre}">Platillo</span>
-            </h3>
-            <a th:href="@{/productos}" class="btn btn-sm btn-outline-secondary" style="border-radius: 8px; font-weight: 500;">
-                <i class="bi bi-arrow-left me-1"></i> Volver al Menú
-            </a>
+<nav class="sidebar">
+    <div class="sidebar-brand">
+        <div class="d-flex align-items-center gap-2">
+            <span style="font-size:1.6rem">🍽️</span>
+            <div><h2>RestaurantePRO</h2><span>Sistema de Gestión</span></div>
         </div>
+    </div>
+    <div class="nav-section-label">Principal</div>
+    <a href="/dashboard" class="nav-link-custom"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+    <a href="/pos" class="nav-link-custom"><i class="bi bi-cart-fill"></i> Punto de Venta</a>
 
+    <div class="nav-section-label">Operaciones</div>
+    <a href="/insumos" class="nav-link-custom"><i class="bi bi-box-seam"></i> Inventario</a>
+    <a href="/productos" class="nav-link-custom activo"><i class="bi bi-journal-code"></i> Menú y Recetas</a>
+
+    <div class="nav-section-label">Catálogos</div>
+    <a href="/categorias" class="nav-link-custom"><i class="bi bi-tags-fill"></i> Categorías</a>
+    <a href="/proveedores" class="nav-link-custom"><i class="bi bi-truck"></i> Proveedores</a>
+
+    <div class="nav-section-label" sec:authorize="hasRole('ADMIN')">Administración</div>
+    <a href="/usuarios" class="nav-link-custom" sec:authorize="hasRole('ADMIN')"><i class="bi bi-people-fill"></i> Usuarios</a>
+    
+    <div class="sidebar-user">
+        <div class="user-avatar">👤</div>
+        <div>
+            <div class="user-name" sec:authentication="name">Usuario</div>
+            <div class="user-role">Sesión activa</div>
+        </div>
+        <form th:action="@{/logout}" method="post" class="m-0">
+            <button type="submit" class="btn-logout" title="Cerrar sesión">
+                <i class="bi bi-box-arrow-right fs-5"></i>
+            </button>
+        </form>
+    </div>
+</nav>
+
+<main class="main-content">
+    <div class="page-header d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 th:text="'Receta: ' + ${producto.nombre}">Platillo</h1>
+            <span style="color:var(--text-muted)">Estructura de costos e insumos (Escandallo)</span>
+        </div>
+        <a th:href="@{/productos}" class="btn btn-outline-secondary" style="border-radius: 10px;">
+            <i class="bi bi-arrow-left"></i> Volver al Menú
+        </a>
+    </div>
+
+    <div class="card-custom">
         <div th:if="${mensajeExito}" class="alert alert-success" th:text="${mensajeExito}"></div>
         <div th:if="${mensajeError}" class="alert alert-danger" th:text="${mensajeError}"></div>
 
-        <div class="d-flex gap-4 mb-4">
+        <div class="d-flex flex-wrap gap-3 mb-4">
             <div class="badge-info">
-                Precio de Venta Sugerido: <span th:text="'$' + ${producto.precioVenta}">0.00</span>
+                P. Venta Sugerido: <span th:text="'$' + ${producto.precioVenta}">0.00</span>
             </div>
             <div class="badge-info" style="background: rgba(245,158,11,0.15); color: #f59e0b;">
-                Costo de Producción (Insumos): <span th:text="'$' + ${costoProduccion}">0.00</span>
+                Costo Production: <span th:text="'$' + ${costoProduccion}">0.00</span>
             </div>
-            <div class="badge-info" style="background: rgba(16,185,129,0.15); color: #34d399;"
-                 th:text="'Margen Bruto: $' + (${producto.precioVenta} - ${costoProduccion})">
-                Margen Bruto
+            <div th:class="${(producto.precioVenta - costoProduccion) > 0 ? 'badge-info' : 'badge-info bg-danger-subtle text-danger'}" 
+                 style="background: rgba(16,185,129,0.15); color: #34d399;"
+                 th:text="'Utilidad Bruta: $' + (${#numbers.formatDecimal(producto.precioVenta - costoProduccion, 1, 2)})">
+                Margen
             </div>
         </div>
 
-        <hr style="border-color: rgba(255,255,255,0.1); margin: 2rem 0;">
-
-        <h5>Agregar Insumo a la Receta</h5>
-        <form th:action="@{/recetas/agregar}" th:object="${receta}" method="post" class="row align-items-end mb-4">
+        <h5 class="mb-3">Añadir Insumo a la Receta</h5>
+        <form th:action="@{/recetas/agregar}" th:object="${receta}" method="post" class="row g-3 align-items-end mb-5">
             <input type="hidden" th:field="*{producto.id}">
             
-            <div class="col-md-6 mb-3">
-                <label style="color: #8E95AB; font-size: 0.85rem; text-transform: uppercase; font-weight: 600; margin-bottom: 0.5rem;">Insumo Existente</label>
+            <div class="col-md-6">
+                <label class="nav-section-label p-0 mb-2">Ingrediente / Insumo</label>
                 <select th:field="*{insumo}" class="form-select" required>
-                    <option value="">Buscar Insumo...</option>
+                    <option value="">Buscar en Inventario...</option>
                     <option th:each="ins : ${insumos}" th:value="${ins.id}" 
-                            th:text="${ins.nombre} + ' (Unidad: ' + ${ins.unidadMedida} + ' | Costo: $' + ${ins.costoUnitario} + ')'"></option>
+                            th:text="${ins.nombre} + ' (' + ${ins.unidadMedida} + ' - Costo: $' + ${ins.costoUnitario} + ')'"></option>
                 </select>
             </div>
-            <div class="col-md-3 mb-3">
-                <label style="color: #8E95AB; font-size: 0.85rem; text-transform: uppercase; font-weight: 600; margin-bottom: 0.5rem;">Cantidad</label>
-                <input type="number" step="0.0001" th:field="*{cantidad}" class="form-control" placeholder="Ej: 0.25 para 250gr si medido en Kg" required>
+            <div class="col-md-3">
+                <label class="nav-section-label p-0 mb-2">Cantidad</label>
+                <input type="number" step="0.0001" th:field="*{cantidad}" class="form-control" placeholder="0.25" required>
             </div>
-            <div class="col-md-3 mb-3">
-                <button type="submit" class="btn-primary-custom w-100">Añadir</button>
+            <div class="col-md-3">
+                <button type="submit" class="btn-primary-custom w-100 justify-content-center">Añadir Insumo</button>
             </div>
         </form>
 
-        <h5 class="mt-4 mb-3">Composición Actual (Escandallo)</h5>
+        <h5 class="mb-3">Composición de la Receta</h5>
         <table class="table table-custom">
             <thead>
                 <tr>
                     <th>Insumo</th>
-                    <th>Cantidad</th>
+                    <th>Cantidad Requerida</th>
                     <th>Costo Parcial</th>
-                    <th class="text-center">Quitar</th>
+                    <th class="text-center">Acciones</th>
                 </tr>
             </thead>
             <tbody>
                 <tr th:each="rec: ${producto.ingredientes}">
-                    <td th:text="${rec.insumo.nombre}">Tomate</td>
+                    <td class="fw-bold" th:text="${rec.insumo.nombre}">Tomate</td>
                     <td th:text="${rec.cantidad} + ' ' + ${rec.insumo.unidadMedida}">0.5 Kg</td>
-                    <td th:text="'$' + (${rec.cantidad} * ${rec.insumo.costoUnitario})">$5.00</td>
+                    <td style="color: #34d399;" th:text="'$' + (${#numbers.formatDecimal(rec.cantidad * rec.insumo.costoUnitario, 1, 2)})">$5.00</td>
                     <td class="text-center">
-                        <button type="button" class="btn btn-sm btn-outline-danger" style="border:none"
+                        <button type="button" class="btn btn-sm btn-outline-danger border-0"
                                 th:data-id="${rec.id}"
                                 th:data-nombre="${rec.insumo.nombre}"
-                                onclick="abrirModalEliminar(this)"
-                                title="Quitar ingrediente">
-                            <i class="bi bi-x-lg"></i>
+                                onclick="abrirModalEliminar(this)">
+                            <i class="bi bi-trash"></i>
                         </button>
                     </td>
                 </tr>
                 <tr th:if="${#lists.isEmpty(producto.ingredientes)}">
-                    <td colspan="4" class="text-center text-muted py-3">Aún no has añadido ingredientes a la receta.</td>
+                    <td colspan="4" class="text-center text-muted py-4">Aún no has añadido ingredientes a esta receta.</td>
                 </tr>
             </tbody>
         </table>
     </div>
+</main>
 
 <form id="formEliminar" method="post" th:action="@{/recetas/eliminar/0}">
     <input type="hidden" name="productoId" th:value="${producto.id}" />
