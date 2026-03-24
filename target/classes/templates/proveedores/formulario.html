@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${titulo} + ' — RestaurantePRO'">Formulario Proveedor</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root{--primary:#FF6B35;--primary-dark:#E85520;--sidebar-bg:#0F1117;--content-bg:#13161F;--card-bg:#1A1D2E;--border:rgba(255,255,255,0.07);--text-main:#E8EAF0;--text-muted:rgba(255,255,255,0.4);--sidebar-w:260px}
+        *{box-sizing:border-box}
+        body{font-family:'Inter',sans-serif;background:var(--content-bg);color:var(--text-main);margin:0;min-height:100vh}
+        .sidebar{position:fixed;top:0;left:0;width:var(--sidebar-w);height:100vh;background:var(--sidebar-bg);border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:100;overflow-y:auto}
+        .sidebar-brand{padding:1.75rem 1.5rem 1.25rem;border-bottom:1px solid var(--border)}
+        .sidebar-brand h2{font-size:1.15rem;font-weight:700;color:#fff;margin:0}
+        .sidebar-brand span{font-size:.72rem;color:var(--text-muted)}
+        .nav-section-label{padding:1.25rem 1.5rem .4rem;font-size:.68rem;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--text-muted)}
+        .nav-link-custom{display:flex;align-items:center;gap:.75rem;padding:.65rem 1.5rem;color:rgba(255,255,255,.6);text-decoration:none;font-size:.9rem;font-weight:500;border-left:3px solid transparent;transition:all .18s}
+        .nav-link-custom:hover{color:#fff;background:rgba(255,107,53,.08);border-left-color:var(--primary)}
+        .nav-link-custom.activo{color:var(--primary);background:rgba(255,107,53,.12);border-left-color:var(--primary)}
+        .nav-link-custom i{font-size:1.05rem;width:20px}
+        .sidebar-user{margin-top:auto;padding:1.25rem 1.5rem;border-top:1px solid var(--border);display:flex;align-items:center;gap:.75rem}
+        .user-avatar{width:36px;height:36px;background:linear-gradient(135deg,var(--primary),var(--primary-dark));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0}
+        .user-name{font-size:.85rem;font-weight:600;color:#fff} .user-role{font-size:.72rem;color:var(--text-muted)}
+        .btn-logout{background:none;border:none;color:var(--text-muted);cursor:pointer;padding:.25rem;transition:color .15s;margin-left:auto}
+        .btn-logout:hover{color:#ff7e7e}
+        .main-content{margin-left:var(--sidebar-w);min-height:100vh;padding:2rem 2.5rem}
+        .page-header{margin-bottom:2rem;padding-bottom:1.25rem;border-bottom:1px solid var(--border)}
+        .page-header h1{font-size:1.6rem;font-weight:700;color:#fff;margin-bottom:.2rem}
+        .card-custom{background:var(--card-bg);border:1px solid var(--border);border-radius:16px;padding:2rem}
+        .form-label-custom{color:rgba(255,255,255,.65);font-size:.8rem;font-weight:500;text-transform:uppercase;letter-spacing:.05em}
+        .form-control-custom{background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:10px;color:#fff;padding:.7rem 1rem;font-size:.9rem;transition:all .2s;width:100%}
+        .form-control-custom:focus{background:rgba(255,255,255,.08);border-color:var(--primary);box-shadow:0 0 0 3px rgba(255,107,53,.15);color:#fff;outline:none}
+        .form-control-custom::placeholder{color:rgba(255,255,255,.2)}
+        .form-control-custom.is-invalid{border-color:#ff6b6b!important}
+        .invalid-feedback{color:#ff9ca6;font-size:.8rem;margin-top:.35rem}
+        .btn-primary-custom{background:linear-gradient(135deg,var(--primary),var(--primary-dark));border:none;color:#fff;border-radius:10px;padding:.65rem 1.5rem;font-size:.9rem;font-weight:600;cursor:pointer;transition:transform .15s,box-shadow .15s;box-shadow:0 4px 14px rgba(255,107,53,.3)}
+        .btn-primary-custom:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(255,107,53,.45)}
+        .btn-secondary-custom{background:rgba(255,255,255,.08);border:1px solid var(--border);color:var(--text-main);border-radius:10px;padding:.65rem 1.5rem;font-size:.9rem;font-weight:500;cursor:pointer;transition:all .15s;text-decoration:none}
+        .btn-secondary-custom:hover{background:rgba(255,255,255,.13);color:#fff}
+        .badge-modo{display:inline-flex;align-items:center;gap:.4rem;padding:.3rem .9rem;border-radius:20px;font-size:.75rem;font-weight:600;margin-bottom:.75rem}
+        .badge-nuevo{background:rgba(110,231,180,.15);color:#6ee7b4}
+        .badge-editar{background:rgba(78,149,255,.15);color:#4e95ff}
+        .section-divider{border-top:1px solid var(--border);margin:1.5rem 0;font-size:.72rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.07em;padding-top:1.25rem}
+    </style>
+</head>
+<body>
+<!-- SIDEBAR -->
+<nav class="sidebar">
+    <div class="sidebar-brand">
+        <div class="d-flex align-items-center gap-2">
+            <span style="font-size:1.6rem">🍽️</span>
+            <div><h2>RestaurantePRO</h2><span>Sistema de Gestión</span></div>
+        </div>
+    </div>
+    <div class="nav-section-label">Principal</div>
+    <a href="/dashboard" class="nav-link-custom"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+    <div class="nav-section-label">Catálogos</div>
+    <a href="/categorias" class="nav-link-custom"><i class="bi bi-tags-fill"></i> Categorías</a>
+    <a href="/proveedores" class="nav-link-custom activo"><i class="bi bi-truck"></i> Proveedores</a>
+    <div class="nav-section-label" sec:authorize="hasRole('ADMIN')">Administración</div>
+    <a href="/usuarios" class="nav-link-custom" sec:authorize="hasRole('ADMIN')"><i class="bi bi-people-fill"></i> Usuarios</a>
+    <div class="sidebar-user">
+        <div class="user-avatar">👤</div>
+        <div>
+            <div class="user-name" sec:authentication="name">Usuario</div>
+            <div class="user-role">Sesión activa</div>
+        </div>
+        <form th:action="@{/logout}" method="post" class="m-0">
+            <button type="submit" class="btn-logout"><i class="bi bi-box-arrow-right fs-5"></i></button>
+        </form>
+    </div>
+</nav>
+
+<!-- CONTENIDO -->
+<main class="main-content">
+    <div class="page-header">
+        <span th:if="${esNuevo}"     class="badge-modo badge-nuevo"><i class="bi bi-plus-circle"></i> Nuevo registro</span>
+        <span th:unless="${esNuevo}" class="badge-modo badge-editar"><i class="bi bi-pencil"></i> Editando registro</span>
+        <h1>
+            <i class="bi bi-truck me-2" style="color:var(--primary)"></i>
+            <span th:text="${titulo}">Proveedor</span>
+        </h1>
+        <p style="color:var(--text-muted);font-size:.85rem;margin:0">
+            Completa los datos del proveedor. Los campos marcados con * son obligatorios.
+        </p>
+    </div>
+
+    <div class="card-custom" style="max-width: 760px;">
+        <!--
+            th:action="@{/proveedores/guardar}" → POST al controlador.
+            th:object="${proveedor}" → Vincula el formulario con la entidad Proveedor.
+        -->
+        <form th:action="@{/proveedores/guardar}" th:object="${proveedor}" method="post" novalidate>
+
+            <!-- Campo oculto para el ID (necesario en modo edición) -->
+            <input type="hidden" th:field="*{id}">
+
+            <!-- ===== DATOS EMPRESARIALES ===== -->
+            <div class="section-divider">Datos de la Empresa</div>
+
+            <!-- Nombre de empresa (campo obligatorio) -->
+            <div class="mb-4">
+                <label for="nombreEmpresa" class="form-label-custom">
+                    Nombre de la Empresa <span style="color:var(--primary)">*</span>
+                </label>
+                <input type="text"
+                       id="nombreEmpresa"
+                       th:field="*{nombreEmpresa}"
+                       th:class="${#fields.hasErrors('nombreEmpresa')} ? 'form-control-custom is-invalid' : 'form-control-custom'"
+                       placeholder="Ej. Distribuidora La Cosecha S.A.">
+                <div class="invalid-feedback" th:if="${#fields.hasErrors('nombreEmpresa')}"
+                     th:errors="*{nombreEmpresa}">Error</div>
+            </div>
+
+            <!-- ===== DATOS DE CONTACTO ===== -->
+            <div class="section-divider">Información de Contacto</div>
+
+            <div class="row g-3 mb-4">
+                <!-- Nombre del contacto -->
+                <div class="col-md-6">
+                    <label for="contactoNombre" class="form-label-custom">Nombre del Contacto</label>
+                    <input type="text"
+                           id="contactoNombre"
+                           th:field="*{contactoNombre}"
+                           th:class="${#fields.hasErrors('contactoNombre')} ? 'form-control-custom is-invalid' : 'form-control-custom'"
+                           placeholder="Ej. Juan García López">
+                    <div class="invalid-feedback" th:if="${#fields.hasErrors('contactoNombre')}"
+                         th:errors="*{contactoNombre}">Error</div>
+                </div>
+
+                <!-- Teléfono -->
+                <div class="col-md-6">
+                    <label for="telefono" class="form-label-custom">Teléfono</label>
+                    <input type="tel"
+                           id="telefono"
+                           th:field="*{telefono}"
+                           th:class="${#fields.hasErrors('telefono')} ? 'form-control-custom is-invalid' : 'form-control-custom'"
+                           placeholder="Ej. +52 55 1234 5678">
+                    <div class="invalid-feedback" th:if="${#fields.hasErrors('telefono')}"
+                         th:errors="*{telefono}">Error</div>
+                </div>
+            </div>
+
+            <!-- Email -->
+            <div class="mb-5">
+                <label for="email" class="form-label-custom">Correo Electrónico</label>
+                <!--
+                    type="email" → El navegador valida el formato antes del envío.
+                    @Email en la entidad lo valida en servidor (doble capa de seguridad).
+                -->
+                <input type="email"
+                       id="email"
+                       th:field="*{email}"
+                       th:class="${#fields.hasErrors('email')} ? 'form-control-custom is-invalid' : 'form-control-custom'"
+                       placeholder="Ej. contacto@proveedor.com">
+                <div class="invalid-feedback" th:if="${#fields.hasErrors('email')}"
+                     th:errors="*{email}">Error</div>
+            </div>
+
+            <!-- Botones de acción -->
+            <div class="d-flex gap-3">
+                <button type="submit" class="btn-primary-custom">
+                    <i class="bi bi-floppy-fill me-2"></i>
+                    <span th:text="${esNuevo} ? 'Registrar Proveedor' : 'Guardar Cambios'">Guardar</span>
+                </button>
+                <a th:href="@{/proveedores}" class="btn-secondary-custom">
+                    <i class="bi bi-x-lg me-1"></i> Cancelar
+                </a>
+            </div>
+        </form>
+    </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

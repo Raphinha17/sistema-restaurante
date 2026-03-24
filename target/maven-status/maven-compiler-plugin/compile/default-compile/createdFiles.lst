@@ -1,0 +1,6 @@
+com\tuapp\restaurante\models\MovimientoInventario.class
+com\tuapp\restaurante\models\Usuario.class
+com\tuapp\restaurante\models\Insumo.class
+com\tuapp\restaurante\models\Proveedor.class
+com\tuapp\restaurante\models\Categoria.class
+com\tuapp\restaurante\repositories\MovimientoInventarioRepository.class

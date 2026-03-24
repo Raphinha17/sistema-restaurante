@@ -1,0 +1,499 @@
+﻿[INFO] Scanning for projects...
+[INFO] 
+[INFO] -----------------------< com.tuapp:restaurante >------------------------
+[INFO] Building restaurante 0.0.1-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ restaurante ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] Copying 17 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.11.0:compile (default-compile) @ restaurante ---
+[INFO] Changes detected - recompiling the module! :source
+[INFO] Compiling 37 source files with javac [debug release 17] to target\classes
+[INFO] -------------------------------------------------------------
+[ERROR] COMPILATION ERROR : 
+[INFO] -------------------------------------------------------------
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/config/SecurityConfig.java:[25,34] variable usuarioService not initialized in the default constructor
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/config/SecurityConfig.java:[26,35] variable passwordEncoder not initialized in the default constructor
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/UsuarioService.java:[34,78] cannot find symbol
+  symbol:   method getRol()
+  location: variable usuario of type com.tuapp.restaurante.models.Usuario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/UsuarioService.java:[37,24] cannot find symbol
+  symbol:   method getUsername()
+  location: variable usuario of type com.tuapp.restaurante.models.Usuario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/UsuarioService.java:[38,24] cannot find symbol
+  symbol:   method getPassword()
+  location: variable usuario of type com.tuapp.restaurante.models.Usuario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/UsuarioService.java:[45,55] cannot find symbol
+  symbol:   method getUsername()
+  location: variable usuario of type com.tuapp.restaurante.models.Usuario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/UsuarioService.java:[47,71] cannot find symbol
+  symbol:   method getUsername()
+  location: variable usuario of type com.tuapp.restaurante.models.Usuario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/UsuarioService.java:[49,59] cannot find symbol
+  symbol:   method getPassword()
+  location: variable usuario of type com.tuapp.restaurante.models.Usuario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/UsuarioService.java:[60,70] cannot find symbol
+  symbol:   method getId()
+  location: variable usuarioEditado of type com.tuapp.restaurante.models.Usuario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/UsuarioService.java:[62,74] cannot find symbol
+  symbol:   method getId()
+  location: variable usuarioEditado of type com.tuapp.restaurante.models.Usuario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/UsuarioService.java:[64,86] cannot find symbol
+  symbol:   method getUsername()
+  location: variable usuarioEditado of type com.tuapp.restaurante.models.Usuario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/UsuarioService.java:[65,54] cannot find symbol
+  symbol:   method getId()
+  location: class com.tuapp.restaurante.models.Usuario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/UsuarioService.java:[65,84] cannot find symbol
+  symbol:   method getId()
+  location: variable usuarioEditado of type com.tuapp.restaurante.models.Usuario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/UsuarioService.java:[67,78] cannot find symbol
+  symbol:   method getUsername()
+  location: variable usuarioEditado of type com.tuapp.restaurante.models.Usuario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/UsuarioService.java:[70,45] cannot find symbol
+  symbol:   method getUsername()
+  location: variable usuarioEditado of type com.tuapp.restaurante.models.Usuario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/UsuarioService.java:[71,51] cannot find symbol
+  symbol:   method getNombreCompleto()
+  location: variable usuarioEditado of type com.tuapp.restaurante.models.Usuario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/UsuarioService.java:[72,40] cannot find symbol
+  symbol:   method getRol()
+  location: variable usuarioEditado of type com.tuapp.restaurante.models.Usuario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/UsuarioService.java:[75,22] cannot find symbol
+  symbol:   method setPassword(java.lang.String)
+  location: variable existente of type com.tuapp.restaurante.models.Usuario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/ProductoService.java:[50,21] cannot find symbol
+  symbol:   method getIngredientes()
+  location: variable producto of type com.tuapp.restaurante.models.Producto
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/ProductoService.java:[51,37] cannot find symbol
+  symbol:   method getIngredientes()
+  location: variable producto of type com.tuapp.restaurante.models.Producto
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/ProductoService.java:[52,40] cannot find symbol
+  symbol:   method getCantidad()
+  location: variable r of type com.tuapp.restaurante.models.Receta
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/ProductoService.java:[53,43] cannot find symbol
+  symbol:   method getInsumo()
+  location: variable r of type com.tuapp.restaurante.models.Receta
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/controllers/ProductoController.java:[46,50] cannot find symbol
+  symbol:   method getId()
+  location: variable producto of type com.tuapp.restaurante.models.Producto
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/controllers/ProductoController.java:[47,51] cannot find symbol
+  symbol:   method getId()
+  location: variable producto of type com.tuapp.restaurante.models.Producto
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/controllers/CategoriaController.java:[66,51] cannot find symbol
+  symbol:   method getId()
+  location: variable categoria of type com.tuapp.restaurante.models.Categoria
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/controllers/CategoriaController.java:[67,52] cannot find symbol
+  symbol:   method getId()
+  location: variable categoria of type com.tuapp.restaurante.models.Categoria
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/controllers/UsuarioController.java:[68,28] cannot find symbol
+  symbol:   method setPassword(java.lang.String)
+  location: variable usuario of type com.tuapp.restaurante.models.Usuario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/controllers/ProveedorController.java:[55,51] cannot find symbol
+  symbol:   method getId()
+  location: variable proveedor of type com.tuapp.restaurante.models.Proveedor
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/controllers/ProveedorController.java:[56,52] cannot find symbol
+  symbol:   method getId()
+  location: variable proveedor of type com.tuapp.restaurante.models.Proveedor
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/controllers/VentaController.java:[36,80] cannot find symbol
+  symbol:   method getId()
+  location: variable usuarioAuth of type com.tuapp.restaurante.models.Usuario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/VentaService.java:[40,21] cannot find symbol
+  symbol:   method getIngredientes()
+  location: variable producto of type com.tuapp.restaurante.models.Producto
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/VentaService.java:[40,59] cannot find symbol
+  symbol:   method getIngredientes()
+  location: variable producto of type com.tuapp.restaurante.models.Producto
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/VentaService.java:[44,35] cannot find symbol
+  symbol:   method getIngredientes()
+  location: variable producto of type com.tuapp.restaurante.models.Producto
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/VentaService.java:[45,32] cannot find symbol
+  symbol:   method getInsumo()
+  location: variable rec of type com.tuapp.restaurante.models.Receta
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/VentaService.java:[46,39] cannot find symbol
+  symbol:   method getCantidad()
+  location: variable rec of type com.tuapp.restaurante.models.Receta
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/VentaService.java:[48,23] cannot find symbol
+  symbol:   method getStockActual()
+  location: variable insumo of type com.tuapp.restaurante.models.Insumo
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/VentaService.java:[50,50] cannot find symbol
+  symbol:   method getStockActual()
+  location: variable insumo of type com.tuapp.restaurante.models.Insumo
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/VentaService.java:[50,83] cannot find symbol
+  symbol:   method getUnidadMedida()
+  location: variable insumo of type com.tuapp.restaurante.models.Insumo
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/VentaService.java:[51,41] cannot find symbol
+  symbol:   method getNombre()
+  location: variable insumo of type com.tuapp.restaurante.models.Insumo
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/VentaService.java:[56,35] cannot find symbol
+  symbol:   method getIngredientes()
+  location: variable producto of type com.tuapp.restaurante.models.Producto
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/VentaService.java:[57,32] cannot find symbol
+  symbol:   method getInsumo()
+  location: variable rec of type com.tuapp.restaurante.models.Receta
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/VentaService.java:[58,40] cannot find symbol
+  symbol:   method getCantidad()
+  location: variable rec of type com.tuapp.restaurante.models.Receta
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/VentaService.java:[60,41] cannot find symbol
+  symbol:   method getStockActual()
+  location: variable insumo of type com.tuapp.restaurante.models.Insumo
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/VentaService.java:[64,16] cannot find symbol
+  symbol:   method setInsumo(com.tuapp.restaurante.models.Insumo)
+  location: variable mov of type com.tuapp.restaurante.models.MovimientoInventario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/VentaService.java:[65,16] cannot find symbol
+  symbol:   method setUsuario(com.tuapp.restaurante.models.Usuario)
+  location: variable mov of type com.tuapp.restaurante.models.MovimientoInventario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/VentaService.java:[66,16] cannot find symbol
+  symbol:   method setTipoMovimiento(java.lang.String)
+  location: variable mov of type com.tuapp.restaurante.models.MovimientoInventario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/VentaService.java:[67,16] cannot find symbol
+  symbol:   method setCantidad(java.math.BigDecimal)
+  location: variable mov of type com.tuapp.restaurante.models.MovimientoInventario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/VentaService.java:[68,16] cannot find symbol
+  symbol:   method setFecha(java.time.LocalDateTime)
+  location: variable mov of type com.tuapp.restaurante.models.MovimientoInventario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/VentaService.java:[69,89] cannot find symbol
+  symbol:   method getNombre()
+  location: variable producto of type com.tuapp.restaurante.models.Producto
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/controllers/RecetaController.java:[31,24] cannot find symbol
+  symbol:   method setProducto(com.tuapp.restaurante.models.Producto)
+  location: variable nuevaReceta of type com.tuapp.restaurante.models.Receta
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/controllers/RecetaController.java:[39,63] cannot find symbol
+  symbol:   method getNombre()
+  location: variable producto of type com.tuapp.restaurante.models.Producto
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/controllers/RecetaController.java:[52,33] cannot find symbol
+  symbol:   method getProducto()
+  location: variable receta of type com.tuapp.restaurante.models.Receta
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/ReporteService.java:[67,48] cannot find symbol
+  symbol:   method getId()
+  location: variable insumo of type com.tuapp.restaurante.models.Insumo
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/ReporteService.java:[68,33] cannot find symbol
+  symbol:   method getNombre()
+  location: variable insumo of type com.tuapp.restaurante.models.Insumo
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/ReporteService.java:[69,48] cannot find symbol
+  symbol:   method getStockActual()
+  location: variable insumo of type com.tuapp.restaurante.models.Insumo
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/ReporteService.java:[70,33] cannot find symbol
+  symbol:   method getUnidadMedida()
+  location: variable insumo of type com.tuapp.restaurante.models.Insumo
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/ReporteService.java:[71,39] cannot find symbol
+  symbol:   method getCostoUnitario()
+  location: variable insumo of type com.tuapp.restaurante.models.Insumo
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/ReporteService.java:[122,28] cannot find symbol
+  symbol:   method getFecha()
+  location: variable m of type com.tuapp.restaurante.models.MovimientoInventario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/ReporteService.java:[123,28] cannot find symbol
+  symbol:   method getTipoMovimiento()
+  location: variable m of type com.tuapp.restaurante.models.MovimientoInventario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/ReporteService.java:[124,28] cannot find symbol
+  symbol:   method getInsumo()
+  location: variable m of type com.tuapp.restaurante.models.MovimientoInventario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/ReporteService.java:[125,43] cannot find symbol
+  symbol:   method getCantidad()
+  location: variable m of type com.tuapp.restaurante.models.MovimientoInventario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/ReporteService.java:[126,28] cannot find symbol
+  symbol:   method getUsuario()
+  location: variable m of type com.tuapp.restaurante.models.MovimientoInventario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/ReporteService.java:[126,53] cannot find symbol
+  symbol:   method getUsuario()
+  location: variable m of type com.tuapp.restaurante.models.MovimientoInventario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/MovimientoInventarioService.java:[32,61] cannot find symbol
+  symbol:   method getInsumo()
+  location: variable movimiento of type com.tuapp.restaurante.models.MovimientoInventario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/MovimientoInventarioService.java:[36,50] cannot find symbol
+  symbol:   method getTipoMovimiento()
+  location: variable movimiento of type com.tuapp.restaurante.models.MovimientoInventario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/MovimientoInventarioService.java:[37,41] cannot find symbol
+  symbol:   method getStockActual()
+  location: variable insumo of type com.tuapp.restaurante.models.Insumo
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/MovimientoInventarioService.java:[37,73] cannot find symbol
+  symbol:   method getCantidad()
+  location: variable movimiento of type com.tuapp.restaurante.models.MovimientoInventario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/MovimientoInventarioService.java:[38,56] cannot find symbol
+  symbol:   method getTipoMovimiento()
+  location: variable movimiento of type com.tuapp.restaurante.models.MovimientoInventario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/MovimientoInventarioService.java:[39,41] cannot find symbol
+  symbol:   method getStockActual()
+  location: variable insumo of type com.tuapp.restaurante.models.Insumo
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/MovimientoInventarioService.java:[39,78] cannot find symbol
+  symbol:   method getCantidad()
+  location: variable movimiento of type com.tuapp.restaurante.models.MovimientoInventario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/MovimientoInventarioService.java:[40,56] cannot find symbol
+  symbol:   method getTipoMovimiento()
+  location: variable movimiento of type com.tuapp.restaurante.models.MovimientoInventario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/MovimientoInventarioService.java:[43,41] cannot find symbol
+  symbol:   method getStockActual()
+  location: variable insumo of type com.tuapp.restaurante.models.Insumo
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/MovimientoInventarioService.java:[43,73] cannot find symbol
+  symbol:   method getCantidad()
+  location: variable movimiento of type com.tuapp.restaurante.models.MovimientoInventario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/controllers/MovimientoInventarioController.java:[31,79] cannot find symbol
+  symbol:   method getNombre()
+  location: variable insumo of type com.tuapp.restaurante.models.Insumo
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/controllers/MovimientoInventarioController.java:[43,16] cannot find symbol
+  symbol:   method setInsumo(com.tuapp.restaurante.models.Insumo)
+  location: variable mov of type com.tuapp.restaurante.models.MovimientoInventario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/controllers/MovimientoInventarioController.java:[45,80] cannot find symbol
+  symbol:   method getNombre()
+  location: variable insumo of type com.tuapp.restaurante.models.Insumo
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/controllers/MovimientoInventarioController.java:[70,23] cannot find symbol
+  symbol:   method setUsuario(com.tuapp.restaurante.models.Usuario)
+  location: variable movimiento of type com.tuapp.restaurante.models.MovimientoInventario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/controllers/InsumoController.java:[50,48] cannot find symbol
+  symbol:   method getId()
+  location: variable insumo of type com.tuapp.restaurante.models.Insumo
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/controllers/InsumoController.java:[51,49] cannot find symbol
+  symbol:   method getId()
+  location: variable insumo of type com.tuapp.restaurante.models.Insumo
+[INFO] 79 errors 
+[INFO] -------------------------------------------------------------
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD FAILURE
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  3.758 s
+[INFO] Finished at: 2026-03-24T09:54:50-06:00
+[INFO] ------------------------------------------------------------------------
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-compiler-plugin:3.11.0:compile (default-compile) on project restaurante: Compilation failure: Compilation failure: 
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/config/SecurityConfig.java:[25,34] variable usuarioService not initialized in the default constructor
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/config/SecurityConfig.java:[26,35] variable passwordEncoder not initialized in the default constructor
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/UsuarioService.java:[34,78] cannot find symbol
+[ERROR]   symbol:   method getRol()
+[ERROR]   location: variable usuario of type com.tuapp.restaurante.models.Usuario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/UsuarioService.java:[37,24] cannot find symbol
+[ERROR]   symbol:   method getUsername()
+[ERROR]   location: variable usuario of type com.tuapp.restaurante.models.Usuario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/UsuarioService.java:[38,24] cannot find symbol
+[ERROR]   symbol:   method getPassword()
+[ERROR]   location: variable usuario of type com.tuapp.restaurante.models.Usuario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/UsuarioService.java:[45,55] cannot find symbol
+[ERROR]   symbol:   method getUsername()
+[ERROR]   location: variable usuario of type com.tuapp.restaurante.models.Usuario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/UsuarioService.java:[47,71] cannot find symbol
+[ERROR]   symbol:   method getUsername()
+[ERROR]   location: variable usuario of type com.tuapp.restaurante.models.Usuario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/UsuarioService.java:[49,59] cannot find symbol
+[ERROR]   symbol:   method getPassword()
+[ERROR]   location: variable usuario of type com.tuapp.restaurante.models.Usuario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/UsuarioService.java:[60,70] cannot find symbol
+[ERROR]   symbol:   method getId()
+[ERROR]   location: variable usuarioEditado of type com.tuapp.restaurante.models.Usuario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/UsuarioService.java:[62,74] cannot find symbol
+[ERROR]   symbol:   method getId()
+[ERROR]   location: variable usuarioEditado of type com.tuapp.restaurante.models.Usuario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/UsuarioService.java:[64,86] cannot find symbol
+[ERROR]   symbol:   method getUsername()
+[ERROR]   location: variable usuarioEditado of type com.tuapp.restaurante.models.Usuario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/UsuarioService.java:[65,54] cannot find symbol
+[ERROR]   symbol:   method getId()
+[ERROR]   location: class com.tuapp.restaurante.models.Usuario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/UsuarioService.java:[65,84] cannot find symbol
+[ERROR]   symbol:   method getId()
+[ERROR]   location: variable usuarioEditado of type com.tuapp.restaurante.models.Usuario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/UsuarioService.java:[67,78] cannot find symbol
+[ERROR]   symbol:   method getUsername()
+[ERROR]   location: variable usuarioEditado of type com.tuapp.restaurante.models.Usuario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/UsuarioService.java:[70,45] cannot find symbol
+[ERROR]   symbol:   method getUsername()
+[ERROR]   location: variable usuarioEditado of type com.tuapp.restaurante.models.Usuario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/UsuarioService.java:[71,51] cannot find symbol
+[ERROR]   symbol:   method getNombreCompleto()
+[ERROR]   location: variable usuarioEditado of type com.tuapp.restaurante.models.Usuario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/UsuarioService.java:[72,40] cannot find symbol
+[ERROR]   symbol:   method getRol()
+[ERROR]   location: variable usuarioEditado of type com.tuapp.restaurante.models.Usuario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/UsuarioService.java:[75,22] cannot find symbol
+[ERROR]   symbol:   method setPassword(java.lang.String)
+[ERROR]   location: variable existente of type com.tuapp.restaurante.models.Usuario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/ProductoService.java:[50,21] cannot find symbol
+[ERROR]   symbol:   method getIngredientes()
+[ERROR]   location: variable producto of type com.tuapp.restaurante.models.Producto
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/ProductoService.java:[51,37] cannot find symbol
+[ERROR]   symbol:   method getIngredientes()
+[ERROR]   location: variable producto of type com.tuapp.restaurante.models.Producto
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/ProductoService.java:[52,40] cannot find symbol
+[ERROR]   symbol:   method getCantidad()
+[ERROR]   location: variable r of type com.tuapp.restaurante.models.Receta
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/ProductoService.java:[53,43] cannot find symbol
+[ERROR]   symbol:   method getInsumo()
+[ERROR]   location: variable r of type com.tuapp.restaurante.models.Receta
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/controllers/ProductoController.java:[46,50] cannot find symbol
+[ERROR]   symbol:   method getId()
+[ERROR]   location: variable producto of type com.tuapp.restaurante.models.Producto
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/controllers/ProductoController.java:[47,51] cannot find symbol
+[ERROR]   symbol:   method getId()
+[ERROR]   location: variable producto of type com.tuapp.restaurante.models.Producto
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/controllers/CategoriaController.java:[66,51] cannot find symbol
+[ERROR]   symbol:   method getId()
+[ERROR]   location: variable categoria of type com.tuapp.restaurante.models.Categoria
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/controllers/CategoriaController.java:[67,52] cannot find symbol
+[ERROR]   symbol:   method getId()
+[ERROR]   location: variable categoria of type com.tuapp.restaurante.models.Categoria
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/controllers/UsuarioController.java:[68,28] cannot find symbol
+[ERROR]   symbol:   method setPassword(java.lang.String)
+[ERROR]   location: variable usuario of type com.tuapp.restaurante.models.Usuario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/controllers/ProveedorController.java:[55,51] cannot find symbol
+[ERROR]   symbol:   method getId()
+[ERROR]   location: variable proveedor of type com.tuapp.restaurante.models.Proveedor
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/controllers/ProveedorController.java:[56,52] cannot find symbol
+[ERROR]   symbol:   method getId()
+[ERROR]   location: variable proveedor of type com.tuapp.restaurante.models.Proveedor
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/controllers/VentaController.java:[36,80] cannot find symbol
+[ERROR]   symbol:   method getId()
+[ERROR]   location: variable usuarioAuth of type com.tuapp.restaurante.models.Usuario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/VentaService.java:[40,21] cannot find symbol
+[ERROR]   symbol:   method getIngredientes()
+[ERROR]   location: variable producto of type com.tuapp.restaurante.models.Producto
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/VentaService.java:[40,59] cannot find symbol
+[ERROR]   symbol:   method getIngredientes()
+[ERROR]   location: variable producto of type com.tuapp.restaurante.models.Producto
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/VentaService.java:[44,35] cannot find symbol
+[ERROR]   symbol:   method getIngredientes()
+[ERROR]   location: variable producto of type com.tuapp.restaurante.models.Producto
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/VentaService.java:[45,32] cannot find symbol
+[ERROR]   symbol:   method getInsumo()
+[ERROR]   location: variable rec of type com.tuapp.restaurante.models.Receta
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/VentaService.java:[46,39] cannot find symbol
+[ERROR]   symbol:   method getCantidad()
+[ERROR]   location: variable rec of type com.tuapp.restaurante.models.Receta
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/VentaService.java:[48,23] cannot find symbol
+[ERROR]   symbol:   method getStockActual()
+[ERROR]   location: variable insumo of type com.tuapp.restaurante.models.Insumo
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/VentaService.java:[50,50] cannot find symbol
+[ERROR]   symbol:   method getStockActual()
+[ERROR]   location: variable insumo of type com.tuapp.restaurante.models.Insumo
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/VentaService.java:[50,83] cannot find symbol
+[ERROR]   symbol:   method getUnidadMedida()
+[ERROR]   location: variable insumo of type com.tuapp.restaurante.models.Insumo
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/VentaService.java:[51,41] cannot find symbol
+[ERROR]   symbol:   method getNombre()
+[ERROR]   location: variable insumo of type com.tuapp.restaurante.models.Insumo
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/VentaService.java:[56,35] cannot find symbol
+[ERROR]   symbol:   method getIngredientes()
+[ERROR]   location: variable producto of type com.tuapp.restaurante.models.Producto
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/VentaService.java:[57,32] cannot find symbol
+[ERROR]   symbol:   method getInsumo()
+[ERROR]   location: variable rec of type com.tuapp.restaurante.models.Receta
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/VentaService.java:[58,40] cannot find symbol
+[ERROR]   symbol:   method getCantidad()
+[ERROR]   location: variable rec of type com.tuapp.restaurante.models.Receta
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/VentaService.java:[60,41] cannot find symbol
+[ERROR]   symbol:   method getStockActual()
+[ERROR]   location: variable insumo of type com.tuapp.restaurante.models.Insumo
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/VentaService.java:[64,16] cannot find symbol
+[ERROR]   symbol:   method setInsumo(com.tuapp.restaurante.models.Insumo)
+[ERROR]   location: variable mov of type com.tuapp.restaurante.models.MovimientoInventario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/VentaService.java:[65,16] cannot find symbol
+[ERROR]   symbol:   method setUsuario(com.tuapp.restaurante.models.Usuario)
+[ERROR]   location: variable mov of type com.tuapp.restaurante.models.MovimientoInventario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/VentaService.java:[66,16] cannot find symbol
+[ERROR]   symbol:   method setTipoMovimiento(java.lang.String)
+[ERROR]   location: variable mov of type com.tuapp.restaurante.models.MovimientoInventario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/VentaService.java:[67,16] cannot find symbol
+[ERROR]   symbol:   method setCantidad(java.math.BigDecimal)
+[ERROR]   location: variable mov of type com.tuapp.restaurante.models.MovimientoInventario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/VentaService.java:[68,16] cannot find symbol
+[ERROR]   symbol:   method setFecha(java.time.LocalDateTime)
+[ERROR]   location: variable mov of type com.tuapp.restaurante.models.MovimientoInventario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/VentaService.java:[69,89] cannot find symbol
+[ERROR]   symbol:   method getNombre()
+[ERROR]   location: variable producto of type com.tuapp.restaurante.models.Producto
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/controllers/RecetaController.java:[31,24] cannot find symbol
+[ERROR]   symbol:   method setProducto(com.tuapp.restaurante.models.Producto)
+[ERROR]   location: variable nuevaReceta of type com.tuapp.restaurante.models.Receta
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/controllers/RecetaController.java:[39,63] cannot find symbol
+[ERROR]   symbol:   method getNombre()
+[ERROR]   location: variable producto of type com.tuapp.restaurante.models.Producto
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/controllers/RecetaController.java:[52,33] cannot find symbol
+[ERROR]   symbol:   method getProducto()
+[ERROR]   location: variable receta of type com.tuapp.restaurante.models.Receta
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/ReporteService.java:[67,48] cannot find symbol
+[ERROR]   symbol:   method getId()
+[ERROR]   location: variable insumo of type com.tuapp.restaurante.models.Insumo
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/ReporteService.java:[68,33] cannot find symbol
+[ERROR]   symbol:   method getNombre()
+[ERROR]   location: variable insumo of type com.tuapp.restaurante.models.Insumo
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/ReporteService.java:[69,48] cannot find symbol
+[ERROR]   symbol:   method getStockActual()
+[ERROR]   location: variable insumo of type com.tuapp.restaurante.models.Insumo
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/ReporteService.java:[70,33] cannot find symbol
+[ERROR]   symbol:   method getUnidadMedida()
+[ERROR]   location: variable insumo of type com.tuapp.restaurante.models.Insumo
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/ReporteService.java:[71,39] cannot find symbol
+[ERROR]   symbol:   method getCostoUnitario()
+[ERROR]   location: variable insumo of type com.tuapp.restaurante.models.Insumo
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/ReporteService.java:[122,28] cannot find symbol
+[ERROR]   symbol:   method getFecha()
+[ERROR]   location: variable m of type com.tuapp.restaurante.models.MovimientoInventario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/ReporteService.java:[123,28] cannot find symbol
+[ERROR]   symbol:   method getTipoMovimiento()
+[ERROR]   location: variable m of type com.tuapp.restaurante.models.MovimientoInventario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/ReporteService.java:[124,28] cannot find symbol
+[ERROR]   symbol:   method getInsumo()
+[ERROR]   location: variable m of type com.tuapp.restaurante.models.MovimientoInventario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/ReporteService.java:[125,43] cannot find symbol
+[ERROR]   symbol:   method getCantidad()
+[ERROR]   location: variable m of type com.tuapp.restaurante.models.MovimientoInventario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/ReporteService.java:[126,28] cannot find symbol
+[ERROR]   symbol:   method getUsuario()
+[ERROR]   location: variable m of type com.tuapp.restaurante.models.MovimientoInventario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/ReporteService.java:[126,53] cannot find symbol
+[ERROR]   symbol:   method getUsuario()
+[ERROR]   location: variable m of type com.tuapp.restaurante.models.MovimientoInventario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/MovimientoInventarioService.java:[32,61] cannot find symbol
+[ERROR]   symbol:   method getInsumo()
+[ERROR]   location: variable movimiento of type com.tuapp.restaurante.models.MovimientoInventario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/MovimientoInventarioService.java:[36,50] cannot find symbol
+[ERROR]   symbol:   method getTipoMovimiento()
+[ERROR]   location: variable movimiento of type com.tuapp.restaurante.models.MovimientoInventario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/MovimientoInventarioService.java:[37,41] cannot find symbol
+[ERROR]   symbol:   method getStockActual()
+[ERROR]   location: variable insumo of type com.tuapp.restaurante.models.Insumo
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/MovimientoInventarioService.java:[37,73] cannot find symbol
+[ERROR]   symbol:   method getCantidad()
+[ERROR]   location: variable movimiento of type com.tuapp.restaurante.models.MovimientoInventario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/MovimientoInventarioService.java:[38,56] cannot find symbol
+[ERROR]   symbol:   method getTipoMovimiento()
+[ERROR]   location: variable movimiento of type com.tuapp.restaurante.models.MovimientoInventario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/MovimientoInventarioService.java:[39,41] cannot find symbol
+[ERROR]   symbol:   method getStockActual()
+[ERROR]   location: variable insumo of type com.tuapp.restaurante.models.Insumo
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/MovimientoInventarioService.java:[39,78] cannot find symbol
+[ERROR]   symbol:   method getCantidad()
+[ERROR]   location: variable movimiento of type com.tuapp.restaurante.models.MovimientoInventario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/MovimientoInventarioService.java:[40,56] cannot find symbol
+[ERROR]   symbol:   method getTipoMovimiento()
+[ERROR]   location: variable movimiento of type com.tuapp.restaurante.models.MovimientoInventario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/MovimientoInventarioService.java:[43,41] cannot find symbol
+[ERROR]   symbol:   method getStockActual()
+[ERROR]   location: variable insumo of type com.tuapp.restaurante.models.Insumo
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/services/MovimientoInventarioService.java:[43,73] cannot find symbol
+[ERROR]   symbol:   method getCantidad()
+[ERROR]   location: variable movimiento of type com.tuapp.restaurante.models.MovimientoInventario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/controllers/MovimientoInventarioController.java:[31,79] cannot find symbol
+[ERROR]   symbol:   method getNombre()
+[ERROR]   location: variable insumo of type com.tuapp.restaurante.models.Insumo
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/controllers/MovimientoInventarioController.java:[43,16] cannot find symbol
+[ERROR]   symbol:   method setInsumo(com.tuapp.restaurante.models.Insumo)
+[ERROR]   location: variable mov of type com.tuapp.restaurante.models.MovimientoInventario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/controllers/MovimientoInventarioController.java:[45,80] cannot find symbol
+[ERROR]   symbol:   method getNombre()
+[ERROR]   location: variable insumo of type com.tuapp.restaurante.models.Insumo
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/controllers/MovimientoInventarioController.java:[70,23] cannot find symbol
+[ERROR]   symbol:   method setUsuario(com.tuapp.restaurante.models.Usuario)
+[ERROR]   location: variable movimiento of type com.tuapp.restaurante.models.MovimientoInventario
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/controllers/InsumoController.java:[50,48] cannot find symbol
+[ERROR]   symbol:   method getId()
+[ERROR]   location: variable insumo of type com.tuapp.restaurante.models.Insumo
+[ERROR] /C:/Users/byraf/OneDrive/Desktop/ISC/ISC 6/Desarrollo web/Proyecto/src/main/java/com/tuapp/restaurante/controllers/InsumoController.java:[51,49] cannot find symbol
+[ERROR]   symbol:   method getId()
+[ERROR]   location: variable insumo of type com.tuapp.restaurante.models.Insumo
+[ERROR] -> [Help 1]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException

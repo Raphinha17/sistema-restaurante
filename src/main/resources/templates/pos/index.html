@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Punto de Venta - RestaurantePRO</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0F111A;
+            --sidebar-bg: #13161F;
+            --content-bg: #13161F;
+            --card-bg: #1A1D2E;
+            --primary: #FF6B35;
+            --primary-dark: #E85D2C;
+            --text-main: #E8EAF0;
+            --text-muted: #8E95AB;
+            --border: rgba(255,255,255,0.06);
+            --sidebar-w: 260px;
+        }
+        body { background-color: var(--content-bg); color: var(--text-main); font-family: 'Inter', system-ui, sans-serif; }
+        .sidebar { position: fixed; top:0; left:0; width: var(--sidebar-w); height: 100vh; background: var(--sidebar-bg); border-right: 1px solid var(--border); padding: 1.5rem; display: flex; flex-direction: column; }
+        .sidebar-brand { color: #fff; font-size: 1.4rem; font-weight: 700; margin-bottom: 2.5rem; }
+        .nav-link-custom { display: flex; align-items: center; gap: 0.75rem; color: var(--text-muted); padding: 0.85rem 1rem; border-radius: 12px; text-decoration: none; font-weight: 500; transition: all 0.2s; margin-bottom: 0.3rem; }
+        .nav-link-custom:hover, .nav-link-custom.activo { background: rgba(255,107,53,0.1); color: var(--primary); }
+        .main-content { margin-left: var(--sidebar-w); min-height: 100vh; padding: 2rem 2.5rem; }
+        .page-header h1 { font-size: 1.6rem; font-weight: 700; color: #fff; }
+        .card-custom { background: var(--card-bg); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem; }
+        .btn-primary-custom { background: linear-gradient(135deg, #10b981, #059669); border: none; color: #fff; border-radius: 10px; padding: 0.55rem 1.2rem; font-size: 0.88rem; font-weight: 600; text-decoration: none; transition: all 0.15s; width: 100%;}
+        .btn-primary-custom:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(16,185,129,0.3); color: white;}
+        .card-producto { text-align: center; height: 100%; display: flex; flex-direction: column; justify-content: space-between; transition: transform 0.2s; }
+        .card-producto:hover { transform: scale(1.02); }
+        .producto-icon { font-size: 3rem; margin-bottom: 1rem; color: #8E95AB; }
+        .btn-logout { background: none; border: none; color: var(--text-muted); text-decoration: none; font-weight: 500; font-size: 0.95rem; display: flex; align-items: center; gap: 0.5rem; cursor: pointer; }
+    </style>
+</head>
+<body>
+<nav class="sidebar">
+    <div class="sidebar-brand">🍽️ RestaurantePRO</div>
+    <div class="d-flex flex-column gap-1 flex-grow-1">
+        <a href="/dashboard" class="nav-link-custom" sec:authorize="hasAnyRole('ADMIN','GERENTE')"><i class="bi bi-grid-fill"></i> Panel Central</a>
+        <a href="/categorias" class="nav-link-custom" sec:authorize="hasAnyRole('ADMIN','GERENTE')"><i class="bi bi-tags-fill"></i> Categorías</a>
+        <a href="/proveedores" class="nav-link-custom" sec:authorize="hasAnyRole('ADMIN','GERENTE')"><i class="bi bi-truck"></i> Proveedores</a>
+        
+        <div class="nav-section-label text-muted mt-3 mb-2 small fw-bold">OPERACIONES</div>
+        <a href="/pos" class="nav-link-custom activo"><i class="bi bi-cart-check"></i> Punto de Venta</a>
+        <a href="/insumos" class="nav-link-custom" sec:authorize="hasAnyRole('ADMIN','GERENTE')"><i class="bi bi-box-seam"></i> Inventario</a>
+        <a href="/productos" class="nav-link-custom" sec:authorize="hasAnyRole('ADMIN','GERENTE')"><i class="bi bi-journal-code"></i> Menú y Recetas</a>
+        
+        <div class="nav-section-label text-muted mt-3 mb-2 small fw-bold" sec:authorize="hasRole('ADMIN')">ADMINISTRACIÓN</div>
+        <a href="/usuarios" class="nav-link-custom" sec:authorize="hasRole('ADMIN')"><i class="bi bi-people-fill"></i> Usuarios</a>
+    </div>
+    <div class="mt-auto">
+        <form th:action="@{/logout}" method="post">
+            <button type="submit" class="btn-logout"><i class="bi bi-box-arrow-right"></i> Cerrar Sesión</button>
+        </form>
+    </div>
+</nav>
+
+<main class="main-content">
+    <div class="page-header mb-4">
+        <h1>🛎️ Terminal Punto de Venta</h1>
+        <span style="color:var(--text-muted)">Despacha órdenes rápdiamente</span>
+    </div>
+
+    <div th:if="${mensajeExito}" class="alert alert-success border-0" style="background: rgba(16,185,129,0.2); color: #34d399;" th:text="${mensajeExito}"></div>
+    <div th:if="${mensajeError}" class="alert alert-danger border-0" style="background: rgba(239,68,68,0.2); color: #f87171;" th:text="${mensajeError}"></div>
+    
+    <!-- Alerta de acceso denegado -->
+    <div th:if="${param.error != null and param.error[0] == 'acceso-denegado'}" 
+         class="alert alert-warning border-0" style="background: rgba(245,158,11,0.2); color: #f59e0b;">
+         <i class="bi bi-shield-lock-fill"></i> No tienes permisos administrativos para acceder a esa sección.
+    </div>
+
+    <div class="row g-4">
+        <div class="col-md-3 col-sm-6" th:each="producto : ${productos}">
+            <div class="card-custom card-producto">
+                <div>
+                    <div class="producto-icon">🍔</div>
+                    <h5 class="fw-bold mb-1" th:text="${producto.nombre}">Platillo</h5>
+                    <p class="text-muted small" th:text="${producto.categoria != null ? producto.categoria.nombre : 'General'}">Categoría</p>
+                    <h4 style="color: #10b981;" th:text="'$' + ${producto.precioVenta}">$0.00</h4>
+                </div>
+                
+                <form th:action="@{/pos/vender}" method="post" class="mt-4">
+                    <input type="hidden" name="productoId" th:value="${producto.id}" />
+                    <input type="hidden" name="cantidadVendida" value="1" />
+                    <!-- Si la receta no tiene insumos deshabilitamos el click (opcional pero ayuda al usuario) -->
+                    <button type="submit" class="btn-primary-custom" 
+                            th:disabled="${#lists.isEmpty(producto.ingredientes)}">
+                        <i class="bi bi-check-circle"></i> Vender 1
+                    </button>
+                    <div th:if="${#lists.isEmpty(producto.ingredientes)}" class="text-danger small mt-2">Requiere receta primero</div>
+                </form>
+            </div>
+        </div>
+        
+        <div th:if="${#lists.isEmpty(productos)}" class="col-12 text-center py-5">
+            <h4 class="text-muted">No hay productos en el menú aún. Vaya a "Menú y Recetas" para agregar platos.</h4>
+        </div>
+    </div>
+</main>
+</body>
+</html>

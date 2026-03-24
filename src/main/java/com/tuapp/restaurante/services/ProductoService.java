@@ -1,0 +1,59 @@
+package com.tuapp.restaurante.services;
+
+import com.tuapp.restaurante.models.Producto;
+import com.tuapp.restaurante.models.Receta;
+import com.tuapp.restaurante.repositories.ProductoRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
+
+@Service
+@RequiredArgsConstructor
+public class ProductoService {
+
+    private final ProductoRepository productoRepository;
+
+    @Transactional(readOnly = true)
+    public List<Producto> listarTodos() {
+        return productoRepository.findAll();
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<Producto> buscarPorId(Long id) {
+        return productoRepository.findById(id);
+    }
+
+    @Transactional
+    public Producto guardar(Producto producto) {
+        return productoRepository.save(producto);
+    }
+
+    @Transactional
+    public void eliminar(Long id) {
+        productoRepository.deleteById(id);
+    }
+
+    /**
+     * Calcula el costo total de un producto multiplicando 
+     * el costo unitario de cada insumo por la cantidad en la receta
+     */
+    @Transactional(readOnly = true)
+    public BigDecimal calcularCostoProduccion(Long id) {
+        Producto producto = productoRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Producto no encontrado"));
+                
+        BigDecimal costoTotal = BigDecimal.ZERO;
+        if (producto.getIngredientes() != null) {
+            for (Receta r : producto.getIngredientes()) {
+                BigDecimal cantidad = r.getCantidad();
+                BigDecimal costoInsumo = r.getInsumo().getCostoUnitario();
+                costoTotal = costoTotal.add(cantidad.multiply(costoInsumo));
+            }
+        }
+        return costoTotal;
+    }
+}

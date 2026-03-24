@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${titulo}">Registrar Movimiento</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #13161F; color: #E8EAF0; font-family: 'Inter', system-ui, sans-serif; padding: 2rem; }
+        .card-custom { background: #1A1D2E; border: 1px solid rgba(255,255,255,0.06); border-radius: 16px; padding: 2rem; max-width: 600px; margin: 0 auto; }
+        .form-control, .form-select { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: #fff; }
+        .form-control:focus, .form-select:focus { background: rgba(255,255,255,0.08); border-color: #FF6B35; color: #fff; box-shadow: 0 0 0 0.25rem rgba(255,107,53,0.25); }
+        .btn-primary-custom { background: linear-gradient(135deg, #FF6B35, #E85D2C); border: none; color: #fff; border-radius: 10px; padding: 0.6rem 1.5rem; font-weight: 600; width: 100%; margin-top: 1rem;}
+        label { color: #8E95AB; font-size: 0.85rem; text-transform: uppercase; font-weight: 600; margin-bottom: 0.5rem; }
+        option { background-color: #1A1D2E; color: #E8EAF0; }
+    </style>
+</head>
+<body>
+    <div class="card-custom">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h3 class="mb-0" th:text="${titulo}">Movimiento</h3>
+            <a th:href="@{/insumos}" class="text-decoration-none text-muted">Atrás</a>
+        </div>
+
+        <form th:action="@{/movimientos/guardar}" th:object="${movimiento}" method="post">
+            <input type="hidden" th:field="*{insumo.id}">
+            
+            <div class="mb-3">
+                <label>Insumo</label>
+                <input type="text" class="form-control" th:value="${movimiento.insumo.nombre} + ' (Stock actual: ' + ${movimiento.insumo.stockActual} + ')'" readonly disabled>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label>Tipo de Movimiento</label>
+                    <select th:field="*{tipoMovimiento}" class="form-select">
+                        <option value="ENTRADA">Entrada (Sumar stock)</option>
+                        <option value="SALIDA">Salida (Quitar stock)</option>
+                        <option value="AJUSTE">Ajuste (Para correcciones)</option>
+                    </select>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label>Cantidad</label>
+                    <input type="number" step="0.01" th:field="*{cantidad}" class="form-control" placeholder="0.00" required>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label>Comentario / Justificación</label>
+                <textarea th:field="*{comentario}" class="form-control" rows="3" placeholder="Ej. Compra, Merma, Ajuste de inventario..."></textarea>
+            </div>
+
+            <button type="submit" class="btn-primary-custom">Procesar Movimiento</button>
+        </form>
+    </div>
+</body>
+</html>
