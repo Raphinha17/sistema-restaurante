@@ -4,6 +4,7 @@ import com.tuapp.restaurante.models.Insumo;
 import com.tuapp.restaurante.services.CategoriaService;
 import com.tuapp.restaurante.services.InsumoService;
 import com.tuapp.restaurante.services.ProveedorService;
+import com.tuapp.restaurante.services.AuditoriaService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
@@ -20,6 +21,7 @@ public class InsumoController {
     private final InsumoService insumoService;
     private final CategoriaService categoriaService;
     private final ProveedorService proveedorService;
+    private final AuditoriaService auditoriaService;
 
     @GetMapping
     public String listar(Model model) {
@@ -81,6 +83,7 @@ public class InsumoController {
     public String eliminar(@PathVariable Long id, RedirectAttributes flash) {
         try {
             insumoService.eliminar(id);
+            auditoriaService.registrarLog("INVENTARIO", "ELIMINAR_INSUMO", "Se eliminó el insumo ID: " + id);
             flash.addFlashAttribute("mensajeExito", "Insumo eliminado exitosamente.");
         } catch (Exception e) {
             flash.addFlashAttribute("mensajeError", "Error al eliminar: " + e.getMessage());

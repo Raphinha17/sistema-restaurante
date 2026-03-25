@@ -1,6 +1,7 @@
 package com.tuapp.restaurante.controllers;
 
 import com.tuapp.restaurante.models.Producto;
+import com.tuapp.restaurante.services.AuditoriaService;
 import com.tuapp.restaurante.services.CategoriaService;
 import com.tuapp.restaurante.services.ProductoService;
 import jakarta.validation.Valid;
@@ -18,6 +19,7 @@ public class ProductoController {
 
     private final ProductoService productoService;
     private final CategoriaService categoriaService;
+    private final AuditoriaService auditoriaService;
 
     @GetMapping
     public String listar(Model model) {
@@ -76,6 +78,7 @@ public class ProductoController {
     public String eliminar(@PathVariable Long id, RedirectAttributes flash) {
         try {
             productoService.eliminar(id);
+            auditoriaService.registrarLog("MENU", "ELIMINAR_PRODUCTO", "Se eliminó el producto ID: " + id);
             flash.addFlashAttribute("mensajeExito", "Producto eliminado exitosamente.");
         } catch (Exception e) {
             flash.addFlashAttribute("mensajeError", "Error al eliminar: " + e.getMessage());

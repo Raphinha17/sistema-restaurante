@@ -2,6 +2,7 @@ package com.tuapp.restaurante.services;
 
 import com.tuapp.restaurante.models.*;
 import com.tuapp.restaurante.repositories.*;
+import com.tuapp.restaurante.services.AuditoriaService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +21,7 @@ public class VentaService {
     private final MovimientoInventarioRepository movimientoInventarioRepository;
     private final VentaRepository ventaRepository;
     private final UsuarioRepository usuarioRepository;
+    private final AuditoriaService auditoriaService;
 
     @Transactional
     public Venta procesarVentasMultiples(List<Long> productoIds, List<Integer> cantidades, List<String> notas,
@@ -69,6 +71,12 @@ public class VentaService {
 
         venta.setTotal(totalAcumulado);
         
+        // ALERTA DE ALTO VALOR (> $1000)
+        if (totalAcumulado.compareTo(new BigDecimal("1000")) > 0) {
+            auditoriaService.registrarLog("POS", "VENTA_ALTO_VALOR", 
+                    "Venta de alto valor registrada: $" + totalAcumulado + ". Cajero: " + usuario.getUsername());
+        }
+
         // Calcular cambio solo aplica a efectivo
         BigDecimal totalPagadoEfectivo = venta.getMontoEfectivo();
         BigDecimal porCobrarEnEfectivo = totalAcumulado.subtract(venta.getMontoTarjeta());
@@ -107,6 +115,12 @@ public class VentaService {
             mov.setComentario("Venta ticket: " + cantidadVendida + "x " + producto.getNombre());
 
             movimientoInventarioRepository.save(mov);
+
+            // ALERTA DE STOCK CRITICO
+            if (insumo.getStockActual().compareTo(insumo.getStockMinimo()) <= 0) {
+                auditoriaService.registrarLog("INVENTARIO", "STOCK_CRITICO", 
+                        "El insumo '" + insumo.getNombre() + "' llegó a stock crítico: " + insumo.getStockActual() + " " + insumo.getUnidadMedida());
+            }
         }
     }
 
