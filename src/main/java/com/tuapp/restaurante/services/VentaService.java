@@ -22,7 +22,9 @@ public class VentaService {
     private final UsuarioRepository usuarioRepository;
 
     @Transactional
-    public Venta procesarVentasMultiples(List<Long> productoIds, List<Integer> cantidades, List<String> notas, Long usuarioId) {
+    public Venta procesarVentasMultiples(List<Long> productoIds, List<Integer> cantidades, List<String> notas,
+                                         Long usuarioId, String metodoPago,
+                                         java.math.BigDecimal montoEfectivo, java.math.BigDecimal montoTarjeta) {
         if (productoIds.isEmpty()) throw new RuntimeException("No hay productos seleccionados.");
 
         Usuario usuario = usuarioRepository.findById(usuarioId)
@@ -33,6 +35,9 @@ public class VentaService {
         venta.setUsuario(usuario);
         venta.setTotal(BigDecimal.ZERO);
         venta.setDetalles(new ArrayList<>());
+        venta.setMetodoPago(metodoPago != null ? metodoPago : "EFECTIVO");
+        venta.setMontoEfectivo(montoEfectivo != null ? montoEfectivo : BigDecimal.ZERO);
+        venta.setMontoTarjeta(montoTarjeta != null ? montoTarjeta : BigDecimal.ZERO);
 
         BigDecimal totalAcumulado = BigDecimal.ZERO;
 
@@ -63,6 +68,13 @@ public class VentaService {
         }
 
         venta.setTotal(totalAcumulado);
+        
+        // Calcular cambio solo aplica a efectivo
+        BigDecimal totalPagadoEfectivo = venta.getMontoEfectivo();
+        BigDecimal porCobrarEnEfectivo = totalAcumulado.subtract(venta.getMontoTarjeta());
+        BigDecimal cambio = totalPagadoEfectivo.subtract(porCobrarEnEfectivo);
+        venta.setCambio(cambio.compareTo(BigDecimal.ZERO) > 0 ? cambio : BigDecimal.ZERO);
+        
         return ventaRepository.save(venta);
     }
 
@@ -100,6 +112,7 @@ public class VentaService {
 
     @Transactional
     public Venta procesarVenta(Long productoId, Integer cantidadVendida, String nota, Long usuarioId) {
-        return procesarVentasMultiples(List.of(productoId), List.of(cantidadVendida), List.of(nota != null ? nota : ""), usuarioId);
+        return procesarVentasMultiples(List.of(productoId), List.of(cantidadVendida), 
+                List.of(nota != null ? nota : ""), usuarioId, "EFECTIVO", BigDecimal.ZERO, BigDecimal.ZERO);
     }
 }

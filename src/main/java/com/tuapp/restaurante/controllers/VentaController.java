@@ -43,11 +43,16 @@ public class VentaController {
     public String procesarVentaMultiple(@RequestParam("productoId") List<Long> productoIds,
             @RequestParam("cantidadVendida") List<Integer> cantidades,
             @RequestParam(value = "notas", required = false) List<String> notas,
+            @RequestParam(value = "metodoPago", defaultValue = "EFECTIVO") String metodoPago,
+            @RequestParam(value = "montoEfectivo", defaultValue = "0") java.math.BigDecimal montoEfectivo,
+            @RequestParam(value = "montoTarjeta", defaultValue = "0") java.math.BigDecimal montoTarjeta,
             Authentication auth,
             RedirectAttributes flash) {
         try {
             Usuario usuarioAuth = usuarioService.buscarPorUsername(auth.getName()).orElseThrow();
-            com.tuapp.restaurante.models.Venta v = ventaService.procesarVentasMultiples(productoIds, cantidades, notas, usuarioAuth.getId());
+            com.tuapp.restaurante.models.Venta v = ventaService.procesarVentasMultiples(
+                    productoIds, cantidades, notas, usuarioAuth.getId(),
+                    metodoPago, montoEfectivo, montoTarjeta);
             flash.addFlashAttribute("mensajeExito", "¡Ticket procesado con éxito!");
             flash.addFlashAttribute("ultimoTicketId", v.getId());
         } catch (RuntimeException re) {

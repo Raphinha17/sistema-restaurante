@@ -20,6 +20,19 @@ public class Venta {
     @Column(nullable = false)
     private BigDecimal total;
 
+    // --- Métodos de Pago ---
+    @Column(nullable = true)
+    private String metodoPago = "EFECTIVO"; // EFECTIVO, TARJETA, MIXTO
+
+    @Column(precision = 10, scale = 2)
+    private BigDecimal montoEfectivo = BigDecimal.ZERO;
+
+    @Column(precision = 10, scale = 2)
+    private BigDecimal montoTarjeta = BigDecimal.ZERO;
+
+    @Column(precision = 10, scale = 2)
+    private BigDecimal cambio = BigDecimal.ZERO;
+
     @ManyToOne
     @JoinColumn(name = "usuario_id", nullable = false)
     private Usuario usuario;

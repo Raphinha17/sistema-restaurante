@@ -62,6 +62,24 @@
             <span>TOTAL:</span>
             <span th:text="'$' + ${venta.total}">$0.00</span>
         </div>
+        <div style="margin-top:10px; border-top: 1px dashed #ccc; padding-top: 8px; font-size: 12px;">
+            <div style="display:flex; justify-content:space-between;">
+                <span>Método de pago:</span>
+                <strong th:text="${venta.metodoPago}">EFECTIVO</strong>
+            </div>
+            <div th:if="${venta.montoTarjeta != null and venta.montoTarjeta > 0}" style="display:flex; justify-content:space-between; margin-top:4px;">
+                <span>Tarjeta:</span>
+                <span th:text="'$' + ${venta.montoTarjeta}">$0.00</span>
+            </div>
+            <div th:if="${venta.montoEfectivo != null and venta.montoEfectivo > 0}" style="display:flex; justify-content:space-between; margin-top:4px;">
+                <span>Efectivo recibido:</span>
+                <span th:text="'$' + ${venta.montoEfectivo}">$0.00</span>
+            </div>
+            <div th:if="${venta.cambio != null and venta.cambio > 0}" style="display:flex; justify-content:space-between; margin-top:4px; font-weight:bold;">
+                <span>Su cambio:</span>
+                <span th:text="'$' + ${venta.cambio}">$0.00</span>
+            </div>
+        </div>
     </div>
 
     <div class="footer text-center">

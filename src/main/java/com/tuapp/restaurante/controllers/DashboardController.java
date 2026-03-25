@@ -19,6 +19,8 @@ public class DashboardController {
     private final ProductoRepository productoRepository;
     private final InsumoRepository insumoRepository;
     private final MovimientoInventarioRepository movimientoRepository;
+    private final com.tuapp.restaurante.repositories.VentaRepository ventaRepository;
+    private final com.tuapp.restaurante.repositories.GastoRepository gastoRepository;
 
     @GetMapping("/dashboard")
     public String dashboard(Model model) {
@@ -26,9 +28,24 @@ public class DashboardController {
         List<Insumo> insumosCriticos = insumoRepository.findInsumosConStockCritico();
         List<MovimientoInventario> ultimosMovimientos = movimientoRepository.findTop10ByOrderByFechaDesc();
 
+        // Finanzas
+        java.math.BigDecimal totalVentas = ventaRepository.findAll().stream()
+                .map(v -> v.getTotal() != null ? v.getTotal() : java.math.BigDecimal.ZERO)
+                .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+        
+        java.math.BigDecimal totalGastos = gastoRepository.findAll().stream()
+                .map(com.tuapp.restaurante.models.Gasto::getMonto)
+                .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+
+        java.math.BigDecimal utilidad = totalVentas.subtract(totalGastos);
+
         model.addAttribute("totalProductos", totalProductos);
         model.addAttribute("insumosCriticos", insumosCriticos);
         model.addAttribute("ultimosMovimientos", ultimosMovimientos);
+        
+        model.addAttribute("totalVentas", totalVentas);
+        model.addAttribute("totalGastos", totalGastos);
+        model.addAttribute("utilidad", utilidad);
 
         return "dashboard";
     }

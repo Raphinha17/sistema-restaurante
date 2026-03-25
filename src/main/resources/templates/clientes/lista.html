@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Clientes CRM - RestaurantePRO</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <style>
+        .page-header { margin-bottom: 2rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--border); }
+        .page-header h1 { font-size: 2.2rem; font-weight: 800; color: #fff; letter-spacing: -0.02em; margin-bottom: 0.2rem; }
+        .tier-badge { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.3rem 0.75rem; border-radius: 20px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; }
+        .tier-vip { background: linear-gradient(135deg, rgba(245,158,11,0.2), rgba(251,191,36,0.1)); color: #fbbf24; border: 1px solid rgba(245,158,11,0.3); }
+        .tier-normal { background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.6); border: 1px solid var(--border); }
+        .points-badge { display: inline-flex; align-items: center; gap: 0.3rem; font-weight: 700; color: #a78bfa; }
+        .credit-bar { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.08); overflow: hidden; margin-top: 4px; }
+        .credit-bar-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, #f59e0b, #ef4444); transition: width 0.5s; }
+        .action-btn { width: 32px; height: 32px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border); text-decoration: none; font-size: .9rem; transition: all .15s; cursor: pointer; }
+        .action-btn.edit { background: rgba(78,149,255,0.1); color: #4e95ff; border-color: rgba(78,149,255,0.2); }
+        .action-btn.edit:hover { background: rgba(78,149,255,0.25); border-color: #4e95ff; color: #4e95ff; }
+        .action-btn.del { background: rgba(255,126,126,0.1); color: #ff7e7e; border-color: rgba(255,126,126,0.2); }
+        .action-btn.del:hover { background: rgba(255,126,126,0.25); border-color: #ff7e7e; }
+        .action-btn.credit { background: rgba(245,158,11,0.1); color: #f59e0b; border-color: rgba(245,158,11,0.2); }
+        .action-btn.credit:hover { background: rgba(245,158,11,0.25); border-color: #f59e0b; color: #f59e0b; }
+        .stat-mini { background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; padding: 1.25rem; text-align: center; }
+        .stat-mini .val { font-size: 1.8rem; font-weight: 700; color: #fff; }
+        .stat-mini .lbl { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 0.25rem; }
+    </style>
+</head>
+<body>
+<nav th:replace="~{fragments/navigation :: sidebar}"></nav>
+
+<main class="main-content">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-end mb-4 page-header">
+        <div>
+            <h1>👥 CRM — Fidelización de Clientes</h1>
+            <p style="color:var(--text-muted); margin:0; font-size:.88rem">Gestión de clientes frecuentes, puntos y créditos VIP</p>
+        </div>
+        <a href="/clientes/nuevo" class="btn-primary-custom">
+            <i class="bi bi-person-plus-fill"></i> Nuevo Cliente
+        </a>
+    </div>
+
+    <!-- Flash Messages -->
+    <div th:if="${mensajeExito}" class="alert border-0 mb-4 d-flex align-items-center gap-2"
+         style="background:rgba(16,185,129,0.15); color:#34d399; border-radius:12px;">
+        <i class="bi bi-check-circle-fill fs-5"></i>
+        <span th:text="${mensajeExito}"></span>
+    </div>
+    <div th:if="${mensajeError}" class="alert border-0 mb-4"
+         style="background:rgba(239,68,68,0.15); color:#f87171; border-radius:12px;" th:text="${mensajeError}"></div>
+
+    <!-- Summary Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="stat-mini">
+                <div class="val" th:text="${clientes.size()}">0</div>
+                <div class="lbl">Total Clientes</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="stat-mini" style="border-color: rgba(245,158,11,0.25);">
+                <div class="val" style="color:#fbbf24;" th:text="${totalVip}">0</div>
+                <div class="lbl">👑 Clientes VIP</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="stat-mini" style="border-color: rgba(167,139,250,0.25);">
+                <div class="val" style="color:#a78bfa;"
+                     th:text="${totalPuntos}">0</div>
+                <div class="lbl">⭐ Puntos Emitidos</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="stat-mini" style="border-color: rgba(239,68,68,0.25);">
+                <div class="val" style="color:#f87171;" th:text="${conDeuda}">0</div>
+                <div class="lbl">💳 Con Deuda Activa</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Clients Table -->
+    <div class="card-custom p-0" style="overflow: hidden;">
+        <div class="table-responsive">
+            <table class="table-custom-dark w-100 m-0">
+                <thead>
+                    <tr>
+                        <th>Cliente</th>
+                        <th>Contacto</th>
+                        <th>Tipo</th>
+                        <th>⭐ Puntos</th>
+                        <th>Crédito VIP</th>
+                        <th>Total Gastado</th>
+                        <th class="text-center">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="c : ${clientes}" style="border-bottom:1px solid var(--border);">
+                        <!-- Nombre + Fecha -->
+                        <td style="padding:1rem; vertical-align:middle;">
+                            <div style="display:flex; align-items:center; gap:0.85rem;">
+                                <div style="width:40px; height:40px; border-radius:12px; background:linear-gradient(135deg,var(--primary),var(--primary-dark)); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:1rem; flex-shrink:0;"
+                                     th:text="${not #strings.isEmpty(c.nombre) ? c.nombre.substring(0,1).toUpperCase() : '?'}">A</div>
+                                <div>
+                                    <div class="fw-bold" th:text="${c.nombre}">Nombre</div>
+                                    <div style="font-size:.72rem; color:var(--text-muted);"
+                                         th:text="${c.fechaRegistro != null} ? ('Desde ' + ${#temporals.format(c.fechaRegistro, 'dd/MM/yyyy')}) : 'Recién registrado'">Fecha</div>
+                                </div>
+                            </div>
+                        </td>
+                        <!-- Contacto -->
+                        <td style="padding:1rem; vertical-align:middle;">
+                            <div th:if="${c.telefono}" style="font-size:.85rem;">
+                                <i class="bi bi-telephone-fill" style="color:var(--text-muted); margin-right:.35rem;"></i>
+                                <span th:text="${c.telefono}"></span>
+                            </div>
+                            <div th:if="${c.email}" style="font-size:.82rem; color:var(--text-muted);">
+                                <i class="bi bi-envelope-fill" style="margin-right:.35rem;"></i>
+                                <span th:text="${c.email}"></span>
+                            </div>
+                            <span th:unless="${c.telefono or c.email}" style="color:var(--text-muted); font-size:.8rem;">—</span>
+                        </td>
+                        <!-- Tipo Badge -->
+                        <td style="padding:1rem; vertical-align:middle;">
+                            <span class="tier-badge" th:classappend="${c.tipo == 'VIP' ? 'tier-vip' : 'tier-normal'}">
+                                <span th:if="${c.tipo == 'VIP'}">👑</span>
+                                <span th:text="${c.tipo}">NORMAL</span>
+                            </span>
+                        </td>
+                        <!-- Puntos -->
+                        <td style="padding:1rem; vertical-align:middle;">
+                            <div class="points-badge">
+                                <i class="bi bi-star-fill" style="font-size:.8rem;"></i>
+                                <span th:text="${c.puntos}">0</span>
+                            </div>
+                        </td>
+                        <!-- Crédito VIP -->
+                        <td style="padding:1rem; vertical-align:middle; min-width:140px;">
+                            <div th:if="${c.tipo == 'VIP' and c.limiteCredito > 0}">
+                                <div style="display:flex; justify-content:space-between; font-size:.78rem; margin-bottom:3px;">
+                                    <span style="color:var(--text-muted);">Deuda:</span>
+                                    <span class="fw-bold" 
+                                          th:style="${c.saldoCredito > 0 ? 'color:#f87171' : 'color:#34d399'}"
+                                          th:text="'$' + ${c.saldoCredito}">$0</span>
+                                </div>
+                                <div class="credit-bar">
+                                    <div class="credit-bar-fill"
+                                         th:style="'width:' + ${c.limiteCredito gt 0 ? (c.saldoCredito.doubleValue() * 100 / c.limiteCredito.doubleValue()) : 0} + '%'">
+                                    </div>
+                                </div>
+                                <div style="font-size:.7rem; color:var(--text-muted); margin-top:2px;"
+                                     th:text="'Límite: $' + ${c.limiteCredito}">Límite: $0</div>
+                            </div>
+                            <span th:unless="${c.tipo == 'VIP' and c.limiteCredito > 0}" style="color:var(--text-muted); font-size:.8rem;">—</span>
+                        </td>
+                        <!-- Total Gastado -->
+                        <td style="padding:1rem; vertical-align:middle;">
+                            <span class="fw-bold text-success" th:text="'$' + ${c.totalGastado}">$0.00</span>
+                        </td>
+                        <!-- Acciones -->
+                        <td style="padding:1rem; vertical-align:middle; text-align:center;">
+                            <div style="display:flex; gap:0.4rem; justify-content:center;">
+                                <a th:href="@{'/clientes/editar/' + ${c.id}}" class="action-btn edit" title="Editar">
+                                    <i class="bi bi-pencil-fill"></i>
+                                </a>
+                                <button class="action-btn credit" title="Crédito / Puntos"
+                                        th:data-id="${c.id}"
+                                        th:data-nombre="${c.nombre}"
+                                        th:data-tipo="${c.tipo}"
+                                        th:data-puntos="${c.puntos}"
+                                        th:data-saldo="${c.saldoCredito}"
+                                        th:data-limite="${c.limiteCredito}"
+                                        onclick="abrirPanelGestion(this)">
+                                    <i class="bi bi-wallet2"></i>
+                                </button>
+                                <button class="action-btn del" title="Eliminar"
+                                        th:data-id="${c.id}"
+                                        th:data-nombre="${c.nombre}"
+                                        onclick="confirmarEliminar(this)">
+                                    <i class="bi bi-trash3-fill"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr th:if="${clientes.isEmpty()}">
+                        <td colspan="7" style="text-align:center; padding:3rem; color:var(--text-muted);">
+                            No hay clientes registrados aún. ¡Agrega el primero!
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<!-- Modal Gestión de Puntos / Crédito -->
+<div class="modal fade" id="modalGestion" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:460px;">
+        <div class="modal-content" style="background:#1A1D2E; border:1px solid rgba(255,255,255,0.1); border-radius:20px; color:#fff;">
+            <div class="modal-header border-0 px-4 pt-4 pb-0">
+                <div>
+                    <h5 class="modal-title fw-bold" id="modal-cliente-nombre">Cliente</h5>
+                    <div style="font-size:.8rem; color:var(--text-muted);" id="modal-cliente-tipo">NORMAL</div>
+                </div>
+                <button type="button" class="btn-close btn-close-white ms-auto" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body px-4 py-3">
+                <!-- Tabs -->
+                <div style="display:flex; gap:0.5rem; margin-bottom:1.25rem;">
+                    <button class="payment-tab active" id="gtab-puntos" onclick="switchGTab('puntos')">
+                        <i class="bi bi-star-fill"></i> Puntos
+                    </button>
+                    <button class="payment-tab" id="gtab-credito" onclick="switchGTab('credito')">
+                        <i class="bi bi-credit-card"></i> Crédito
+                    </button>
+                    <button class="payment-tab" id="gtab-abono" onclick="switchGTab('abono')">
+                        <i class="bi bi-cash-coin"></i> Abono
+                    </button>
+                </div>
+
+                <!-- Panel Puntos -->
+                <div id="gpanel-puntos">
+                    <p style="color:var(--text-muted); font-size:.85rem;">Agrega o resta puntos de lealtad manualmente.</p>
+                    <form id="form-puntos" method="post">
+                        <label class="form-label">Puntos a agregar (negativo para restar)</label>
+                        <input type="number" name="puntos" class="form-control border-0 mb-3" placeholder="Ej: 50"
+                               style="background:rgba(255,255,255,0.05); color:#fff; border-radius:12px;">
+                        <input type="hidden" name="_csrf" th:value="${_csrf != null ? _csrf.token : ''}">
+                        <button type="submit" class="btn w-100" style="background:linear-gradient(135deg,#a855f7,#7c3aed); border:none; border-radius:12px; color:#fff; font-weight:700; padding:.8rem;">
+                            <i class="bi bi-star-fill me-2"></i>Aplicar Puntos
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Panel Crédito (consumir) -->
+                <div id="gpanel-credito" class="d-none">
+                    <div id="credito-info" class="p-3 mb-3" style="background:rgba(245,158,11,0.1); border-radius:12px; border:1px solid rgba(245,158,11,0.2); font-size:.85rem;">
+                        <div style="display:flex;justify-content:space-between;">
+                            <span style="color:var(--text-muted);">Deuda actual:</span>
+                            <strong id="modal-saldo" style="color:#f87171;">$0.00</strong>
+                        </div>
+                        <div style="display:flex;justify-content:space-between; margin-top:.3rem;">
+                            <span style="color:var(--text-muted);">Límite:</span>
+                            <strong id="modal-limite" style="color:#fbbf24;">$0.00</strong>
+                        </div>
+                    </div>
+                    <form id="form-credito" method="post">
+                        <label class="form-label">Monto a cargar a crédito ($)</label>
+                        <input type="number" name="monto" step="0.01" class="form-control border-0 mb-3" placeholder="0.00"
+                               style="background:rgba(255,255,255,0.05); color:#fff; border-radius:12px;">
+                        <input type="hidden" name="_csrf" th:value="${_csrf != null ? _csrf.token : ''}">
+                        <button type="submit" class="btn w-100" style="background:linear-gradient(135deg,#f59e0b,#d97706); border:none; border-radius:12px; color:#fff; font-weight:700; padding:.8rem;">
+                            <i class="bi bi-wallet2 me-2"></i>Registrar Consumo a Crédito
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Panel Abono a deuda -->
+                <div id="gpanel-abono" class="d-none">
+                    <p style="color:var(--text-muted); font-size:.85rem;">Registra un pago parcial o total de la deuda del cliente VIP.</p>
+                    <form id="form-abono" method="post">
+                        <label class="form-label">Monto del Abono ($)</label>
+                        <input type="number" name="abono" step="0.01" class="form-control border-0 mb-3" placeholder="0.00"
+                               style="background:rgba(255,255,255,0.05); color:#fff; border-radius:12px;">
+                        <input type="hidden" name="_csrf" th:value="${_csrf != null ? _csrf.token : ''}">
+                        <button type="submit" class="btn w-100" style="background:linear-gradient(135deg,#10b981,#059669); border:none; border-radius:12px; color:#fff; font-weight:700; padding:.8rem;">
+                            <i class="bi bi-cash-coin me-2"></i>Registrar Abono
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Form de Eliminación -->
+<form id="form-eliminar" method="post">
+    <input type="hidden" name="_csrf" th:value="${_csrf != null ? _csrf.token : ''}">
+</form>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    let gModal;
+
+    function abrirPanelGestion(btn) {
+        const id     = btn.dataset.id;
+        const nombre = btn.dataset.nombre;
+        const tipo   = btn.dataset.tipo;
+        const saldo  = btn.dataset.saldo;
+        const limite = btn.dataset.limite;
+
+        document.getElementById('modal-cliente-nombre').textContent = nombre;
+        document.getElementById('modal-cliente-tipo').textContent   = '👑 ' + tipo;
+        document.getElementById('modal-saldo').textContent  = '$' + parseFloat(saldo).toFixed(2);
+        document.getElementById('modal-limite').textContent = '$' + parseFloat(limite).toFixed(2);
+
+        document.getElementById('form-puntos').action  = '/clientes/' + id + '/puntos';
+        document.getElementById('form-credito').action = '/clientes/' + id + '/credito/consumir';
+        document.getElementById('form-abono').action   = '/clientes/' + id + '/credito/abonar';
+
+        switchGTab('puntos');
+        gModal = new bootstrap.Modal(document.getElementById('modalGestion'));
+        gModal.show();
+    }
+
+    function switchGTab(tab) {
+        ['puntos', 'credito', 'abono'].forEach(t => {
+            document.getElementById('gtab-' + t).classList.toggle('active', t === tab);
+            document.getElementById('gpanel-' + t).classList.toggle('d-none', t !== tab);
+        });
+    }
+
+    function confirmarEliminar(btn) {
+        const id = btn.dataset.id;
+        const nombre = btn.dataset.nombre;
+        if (confirm('¿Eliminar al cliente ' + nombre + '? Esta acción no se puede deshacer.')) {
+            document.getElementById('form-eliminar').action = '/clientes/eliminar/' + id;
+            document.getElementById('form-eliminar').submit();
+        }
+    }
+</script>
+
+<style>
+    .payment-tab {
+        flex: 1; padding: 0.5rem 0.4rem; border: 1px solid var(--border);
+        background: rgba(255,255,255,0.03); color: rgba(255,255,255,0.6);
+        border-radius: 10px; font-size: 0.78rem; font-weight: 600;
+        cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center;
+        justify-content: center; gap: 0.4rem;
+    }
+    .payment-tab:hover { background: rgba(255,107,53,0.08); border-color: var(--primary); color: #fff; }
+    .payment-tab.active { background: rgba(255,107,53,0.15); border-color: var(--primary); color: var(--primary); }
+</style>
+</body>
+</html>

@@ -51,6 +51,18 @@
            th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/proveedores') ? 'activo' : ''}">
             <i class="bi bi-truck"></i> Proveedores
         </a>
+        
+        <div class="nav-section-label">Finanzas</div>
+        <a th:href="@{/gastos}" class="nav-link-custom" 
+           th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/gastos') ? 'activo' : ''}">
+            <i class="bi bi-cash-stack"></i> Control de Gastos
+        </a>
+
+        <div class="nav-section-label">CRM</div>
+        <a th:href="@{/clientes}" class="nav-link-custom"
+           th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/clientes') ? 'activo' : ''}">
+            <i class="bi bi-people-fill"></i> Clientes Frecuentes
+        </a>
     </div>
 
     <!-- Administración (Admin only) -->

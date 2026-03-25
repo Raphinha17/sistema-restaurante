@@ -42,7 +42,7 @@ public class ReporteController {
         List<Venta> ventas = ventaRepository.findByFechaBetweenOrderByFechaDesc(inicio, fin);
         
         BigDecimal totalRecaudado = ventas.stream()
-                .map(Venta::getTotal)
+                .map(v -> v.getTotal() != null ? v.getTotal() : BigDecimal.ZERO)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         model.addAttribute("ventas", ventas);

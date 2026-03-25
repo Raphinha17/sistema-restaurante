@@ -168,8 +168,12 @@
                     <form id="checkout-form" th:action="@{/pos/venta-multiple}" method="post">
                         <!-- Campos dinámicos de productos irán aquí -->
                         <div id="hidden-inputs"></div>
-                        <button type="button" id="btn-vender-final" class="btn-vender" data-bs-toggle="modal" data-bs-target="#modalConfirmarVenta" disabled>
-                            <i class="bi bi-check2-circle me-1"></i> Confirmar Venta
+                        <!-- Campos de pago generados por JS -->
+                        <input type="hidden" name="metodoPago" id="field-metodoPago" value="EFECTIVO">
+                        <input type="hidden" name="montoEfectivo" id="field-montoEfectivo" value="0">
+                        <input type="hidden" name="montoTarjeta" id="field-montoTarjeta" value="0">
+                        <button type="button" id="btn-vender-final" class="btn-vender" onclick="abrirModalPago()" disabled>
+                            <i class="bi bi-credit-card-2-front me-1"></i> Cobrar Pedido
                         </button>
                     </form>
                 </div>
@@ -178,24 +182,112 @@
     </div>
 </main>
 
-<!-- Modal de Confirmación de Venta -->
-<div class="modal fade" id="modalConfirmarVenta" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content" style="background:#1A1D2E; border:1px solid rgba(255,255,255,0.1); border-radius:16px; color:#fff">
-            <div class="modal-header border-0 pb-0">
-                <h5 class="modal-title fw-bold"><i class="bi bi-cart-check-fill me-2 text-success"></i> Confirmar Pedido</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+<!-- Modal de Pago Premium -->
+<div class="modal fade" id="modalPago" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 480px;">
+        <div class="modal-content" style="background:#1A1D2E; border:1px solid rgba(255,255,255,0.1); border-radius:20px; color:#fff; overflow:hidden;">
+            <!-- Header -->
+            <div class="modal-header border-0 pb-0 px-4 pt-4">
+                <div>
+                    <h5 class="modal-title fw-bold fs-5"><i class="bi bi-credit-card-2-front-fill me-2" style="color:var(--primary)"></i>Método de Pago</h5>
+                    <div class="mt-1" style="color:rgba(255,255,255,0.5); font-size:0.82rem">Total a cobrar: <strong class="text-success fs-6" id="modal-total-display">$0.00</strong></div>
+                </div>
+                <button type="button" class="btn-close btn-close-white ms-auto" data-bs-dismiss="modal"></button>
             </div>
-            <div class="modal-body py-4">
-                <p class="mb-0">¿Estás seguro de procesar este ticket de venta? El inventario se actualizará automáticamente.</p>
+
+            <div class="modal-body px-4 py-3">
+                <!-- Tabs de Método de Pago -->
+                <div class="d-flex gap-2 mb-4">
+                    <button class="payment-tab active" id="tab-efectivo" onclick="selectPaymentTab('efectivo')">
+                        <i class="bi bi-cash-coin"></i> Efectivo
+                    </button>
+                    <button class="payment-tab" id="tab-tarjeta" onclick="selectPaymentTab('tarjeta')">
+                        <i class="bi bi-credit-card"></i> Tarjeta
+                    </button>
+                    <button class="payment-tab" id="tab-mixto" onclick="selectPaymentTab('mixto')">
+                        <i class="bi bi-intersect"></i> Mixto
+                    </button>
+                </div>
+
+                <!-- Panel: Efectivo -->
+                <div id="panel-efectivo">
+                    <label class="form-label">Monto recibido del cliente</label>
+                    <div class="input-group mb-3">
+                        <span class="input-group-text border-0" style="background:rgba(255,255,255,0.05); color:#fff; border-radius:12px 0 0 12px;">$</span>
+                        <input type="number" id="inp-efectivo-total" class="form-control border-0" step="0.01" min="0" placeholder="0.00" oninput="calcularCambio()"
+                               style="background:rgba(255,255,255,0.05); color:#fff; border-radius:0 12px 12px 0; font-size:1.5rem; font-weight:700;">
+                    </div>
+                    <!-- Botones de acceso rápido -->
+                    <div class="d-flex flex-wrap gap-2 mb-4" id="quick-cash-btns"></div>
+                    <!-- Cambio -->
+                    <div class="d-flex justify-content-between align-items-center p-3" style="background:rgba(16,185,129,0.1); border-radius:12px; border:1px solid rgba(16,185,129,0.2)">
+                        <span style="color:rgba(255,255,255,0.7)">💰 Cambio</span>
+                        <span class="fw-bold fs-5" id="cambio-display" style="color:#34d399">$0.00</span>
+                    </div>
+                </div>
+
+                <!-- Panel: Tarjeta -->
+                <div id="panel-tarjeta" class="d-none">
+                    <div class="text-center py-4">
+                        <div style="font-size:3rem">💳</div>
+                        <p class="mt-3 mb-1 fw-bold fs-5">Cobrar con Terminal</p>
+                        <p style="color:rgba(255,255,255,0.5); font-size:0.88rem">El total se cargará íntegramente a tarjeta.</p>
+                        <div class="p-3 mt-3" style="background:rgba(78,149,255,0.1); border-radius:12px; border:1px solid rgba(78,149,255,0.25)">
+                            <span class="fw-bold fs-4" style="color:#4e95ff" id="tarjeta-total-display">$0.00</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Panel: Mixto -->
+                <div id="panel-mixto" class="d-none">
+                    <p style="font-size:0.82rem; color:rgba(255,255,255,0.5); margin-bottom:1rem;">Divide el pago entre efectivo y tarjeta. El resto del total se calculará automáticamente.</p>
+                    <label class="form-label">Pago con Tarjeta ($)</label>
+                    <div class="input-group mb-3">
+                        <span class="input-group-text border-0" style="background:rgba(78,149,255,0.15); color:#4e95ff; border-radius:12px 0 0 12px;">💳</span>
+                        <input type="number" id="inp-mixto-tarjeta" class="form-control border-0" step="0.01" min="0" placeholder="0.00" oninput="calcularMixto()"
+                               style="background:rgba(255,255,255,0.05); color:#fff; border-radius:0 12px 12px 0;">
+                    </div>
+                    <div class="d-flex justify-content-between p-3 mb-3" style="background:rgba(16,185,129,0.1); border-radius:12px; border:1px solid rgba(16,185,129,0.2)">
+                        <span style="color:rgba(255,255,255,0.7)">💵 Saldo en Efectivo</span>
+                        <span class="fw-bold" id="mixto-efectivo-display" style="color:#34d399">$0.00</span>
+                    </div>
+                    <div class="d-flex justify-content-between p-3" id="mixto-alerta" style="background:rgba(239,68,68,0.1); border-radius:12px; border:1px solid rgba(239,68,68,0.2); display:none!important">
+                        <span style="color:#f87171"><i class="bi bi-exclamation-triangle"></i> Tarjeta excede el total</span>
+                    </div>
+                </div>
             </div>
-            <div class="modal-footer border-0 pt-0">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" style="background:rgba(255,255,255,0.05); border:1px solid var(--border); color:#fff; border-radius:10px">Cancelar</button>
-                <button type="button" class="btn btn-primary" onclick="confirmarYEnviar()" style="background:linear-gradient(135deg,#10b981,#059669); border:none; border-radius:10px; padding:.5rem 1.5rem; font-weight:600">Aceptar y Vender</button>
+
+            <div class="modal-footer border-0 px-4 pb-4 pt-0">
+                <button type="button" class="btn btn-secondary w-100 mb-2" data-bs-dismiss="modal" 
+                        style="background:rgba(255,255,255,0.05); border:1px solid var(--border); color:#fff; border-radius:12px; padding:.75rem">
+                    Cancelar
+                </button>
+                <button type="button" id="btn-confirmar-pago" class="btn w-100" onclick="confirmarPago()"
+                        style="background:linear-gradient(135deg,#FF6B35,#E85520); border:none; border-radius:12px; color:#fff; font-weight:700; font-size:1rem; padding:.85rem; box-shadow:0 4px 15px rgba(255,107,53,0.4)">
+                    <i class="bi bi-check2-circle me-2"></i>Cobrar y Generar Ticket
+                </button>
             </div>
         </div>
     </div>
 </div>
+
+<style>
+    .payment-tab {
+        flex: 1; padding: 0.6rem 0.5rem; border: 1px solid var(--border);
+        background: rgba(255,255,255,0.03); color: rgba(255,255,255,0.6);
+        border-radius: 10px; font-size: 0.82rem; font-weight: 600;
+        cursor: pointer; transition: all 0.2s; display: flex; align-items: center;
+        justify-content: center; gap: 0.4rem;
+    }
+    .payment-tab:hover { background: rgba(255,107,53,0.08); border-color: var(--primary); color: #fff; }
+    .payment-tab.active { background: rgba(255,107,53,0.15); border-color: var(--primary); color: var(--primary); }
+    .quick-cash-btn {
+        padding: 0.4rem 0.9rem; border: 1px solid var(--border);
+        background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.7);
+        border-radius: 8px; font-size: 0.85rem; cursor: pointer; transition: all 0.2s;
+    }
+    .quick-cash-btn:hover { background: rgba(255,107,53,0.1); border-color: var(--primary); color: #fff; }
+</style>
 
 <script>
     let cart = [];
@@ -276,8 +368,91 @@
         }
     }
 
+    // ══════════════════════════════════════
+    // MÓDULO DE MÉTODOS DE PAGO
+    // ══════════════════════════════════════
+    let currentPaymentTab = 'efectivo';
+
+    function abrirModalPago() {
+        renderHiddenInputs();
+        const total = calcCurrentTotal();
+        document.getElementById('modal-total-display').textContent = '$' + total.toFixed(2);
+        document.getElementById('tarjeta-total-display').textContent = '$' + total.toFixed(2);
+        // Generar botones de cambio rápido
+        const btns = document.getElementById('quick-cash-btns');
+        btns.innerHTML = '';
+        const denominaciones = [total, Math.ceil(total / 10) * 10, Math.ceil(total / 50) * 50, Math.ceil(total / 100) * 100, 200, 500];
+        const uniques = [...new Set(denominaciones.filter(d => d >= total))].slice(0, 5);
+        uniques.forEach(d => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'quick-cash-btn';
+            btn.textContent = '$' + d.toFixed(0);
+            btn.onclick = () => { document.getElementById('inp-efectivo-total').value = d; calcularCambio(); };
+            btns.appendChild(btn);
+        });
+        document.getElementById('inp-efectivo-total').value = '';
+        document.getElementById('cambio-display').textContent = '$0.00';
+        selectPaymentTab('efectivo');
+        new bootstrap.Modal(document.getElementById('modalPago')).show();
+    }
+
+    function selectPaymentTab(tab) {
+        currentPaymentTab = tab;
+        ['efectivo', 'tarjeta', 'mixto'].forEach(t => {
+            document.getElementById('tab-' + t).classList.toggle('active', t === tab);
+            document.getElementById('panel-' + t).classList.toggle('d-none', t !== tab);
+        });
+    }
+
+    function calcCurrentTotal() {
+        return cart.reduce((sum, item) => sum + item.price * item.cantidad, 0);
+    }
+
+    function calcularCambio() {
+        const total = calcCurrentTotal();
+        const recibido = parseFloat(document.getElementById('inp-efectivo-total').value) || 0;
+        const cambio = recibido - total;
+        document.getElementById('cambio-display').textContent = cambio >= 0 ? '$' + cambio.toFixed(2) : '-$' + Math.abs(cambio).toFixed(2);
+        document.getElementById('cambio-display').style.color = cambio >= 0 ? '#34d399' : '#f87171';
+    }
+
+    function calcularMixto() {
+        const total = calcCurrentTotal();
+        const tarjeta = parseFloat(document.getElementById('inp-mixto-tarjeta').value) || 0;
+        const efectivo = total - tarjeta;
+        document.getElementById('mixto-efectivo-display').textContent = '$' + Math.max(0, efectivo).toFixed(2);
+        document.getElementById('mixto-alerta').style.display = tarjeta > total ? 'flex' : 'none';
+    }
+
+    function confirmarPago() {
+        const total = calcCurrentTotal();
+        let metodo, efectivo, tarjeta;
+
+        if (currentPaymentTab === 'efectivo') {
+            metodo = 'EFECTIVO';
+            efectivo = parseFloat(document.getElementById('inp-efectivo-total').value) || total;
+            tarjeta = 0;
+        } else if (currentPaymentTab === 'tarjeta') {
+            metodo = 'TARJETA';
+            efectivo = 0;
+            tarjeta = total;
+        } else { // mixto
+            const t = parseFloat(document.getElementById('inp-mixto-tarjeta').value) || 0;
+            if (t > total) { alert('El monto con tarjeta no puede exceder el total.'); return; }
+            metodo = 'MIXTO';
+            tarjeta = t;
+            efectivo = total - t;
+        }
+
+        document.getElementById('field-metodoPago').value = metodo;
+        document.getElementById('field-montoEfectivo').value = efectivo.toFixed(2);
+        document.getElementById('field-montoTarjeta').value = tarjeta.toFixed(2);
+        renderHiddenInputs();
+        document.getElementById('checkout-form').submit();
+    }
+
     function confirmarYEnviar() {
-        // Justo antes de enviar, regeneramos los hidden inputs para asegurar que tengan los valores actuales de las notas
         renderHiddenInputs();
         document.getElementById('checkout-form').submit();
     }
