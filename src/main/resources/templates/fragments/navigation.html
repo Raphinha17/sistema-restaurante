@@ -24,6 +24,11 @@
        th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI == '/pos/historial' ? 'activo' : ''}">
         <i class="bi bi-clock-history"></i> Historial Ventas
     </a>
+    <a th:href="@{/reportes}" class="nav-link-custom" 
+       sec:authorize="hasAnyRole('ADMIN','GERENTE')"
+       th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/reportes') ? 'activo' : ''}">
+        <i class="bi bi-bar-chart-line-fill"></i> Reportes Diarios
+    </a>
 
     <!-- Operaciones (Visible for Admin/Gerente) -->
     <div sec:authorize="hasAnyRole('ADMIN','GERENTE')">

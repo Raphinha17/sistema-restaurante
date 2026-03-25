@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${titulo} + ' - RestaurantePRO'">Reportes</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #FF6B35; --primary-dark: #E85520; --secondary: #2D3561;
+            --sidebar-bg: #0F1117; --content-bg: #13161F; --card-bg: #1A1D2E;
+            --border: rgba(255,255,255,0.07); --text-main: #E8EAF0;
+            --text-muted: rgba(255,255,255,0.7); --sidebar-w: 260px;
+        }
+        .text-muted { color: var(--text-muted) !important; }
+        * { box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: var(--content-bg); color: var(--text-main); margin: 0; min-height: 100vh; }
+        .sidebar { position: fixed; top: 0; left: 0; width: var(--sidebar-w); height: 100vh; background: var(--sidebar-bg); border-right: 1px solid var(--border); display: flex; flex-direction: column; z-index: 100; overflow-y: auto; }
+        .sidebar-brand { padding: 1.75rem 1.5rem 1.25rem; border-bottom: 1px solid var(--border); }
+        .sidebar-brand h2 { font-size: 1.15rem; font-weight: 700; color: #fff; margin: 0; }
+        .sidebar-brand span { font-size: 0.72rem; color: var(--text-muted); }
+        .nav-section-label { padding: 1.25rem 1.5rem 0.4rem; font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); }
+        .nav-link-custom { display: flex; align-items: center; gap: 0.75rem; padding: 0.65rem 1.5rem; color: rgba(255,255,255,0.6); text-decoration: none; font-size: 0.9rem; font-weight: 500; border-left: 3px solid transparent; transition: all 0.18s; }
+        .nav-link-custom:hover { color: #fff; background: rgba(255,107,53,0.08); border-left-color: var(--primary); }
+        .nav-link-custom.activo { color: var(--primary); background: rgba(255,107,53,0.12); border-left-color: var(--primary); }
+        .nav-link-custom i { font-size: 1.05rem; width: 20px; }
+        .sidebar-user { margin-top: auto; padding: 1.25rem 1.5rem; border-top: 1px solid var(--border); display: flex; align-items: center; gap: 0.75rem; }
+        .user-avatar { width: 36px; height: 36px; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
+        .user-name { font-size: 0.85rem; font-weight: 600; color: #fff; }
+        .user-role { font-size: 0.72rem; color: var(--text-muted); }
+        .btn-logout { background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 0.25rem; transition: color 0.15s; margin-left: auto; }
+        .btn-logout:hover { color: #ff7e7e; }
+        .main-content { margin-left: var(--sidebar-w); min-height: 100vh; padding: 2rem 2.5rem; }
+        .page-header h1 { font-size: 1.8rem; font-weight: 700; color: #fff; margin-bottom: 0.2rem; }
+        .card-custom { background: var(--card-bg); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem; }
+        .summary-card { background: linear-gradient(135deg, rgba(255,107,53,0.1), rgba(255,107,53,0.05)); border: 1px solid rgba(255,107,53,0.2); }
+        .table-custom { color: #fff; border-collapse: separate; border-spacing: 0 8px; width: 100%; }
+        .table-custom th { color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; padding: 1rem; border: none; font-weight: 600; }
+        .table-custom td { background: rgba(255,255,255,0.02); padding: 1rem; border: none; vertical-align: middle; }
+        .table-custom tr td:first-child { border-radius: 12px 0 0 12px; }
+        .table-custom tr td:last-child { border-radius: 0 12px 12px 0; }
+        .table-custom tr:hover td { background: rgba(255,255,255,0.05); }
+        .btn-primary-custom { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); border: none; color: #fff; border-radius: 10px; padding: 0.65rem 1.25rem; font-weight: 600; display: inline-flex; align-items: center; gap: 0.5rem; }
+        .btn-outline-custom { background: transparent; border: 1px solid var(--border); color: #fff; border-radius: 10px; padding: 0.65rem 1.25rem; }
+        .btn-outline-custom:hover { background: rgba(255,255,255,0.05); }
+        .form-control-dark { background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: #fff; border-radius: 10px; padding: 0.5rem 1rem; width: auto; color-scheme: dark;}
+        .report-metric { font-size: 2rem; font-weight: 700; margin: 0.5rem 0; }
+        @media print {
+            .sidebar, .page-header, .filter-box, .btn-print-action, .no-print { display: none !important; }
+            .main-content { margin-left: 0; padding: 0; width: 100%; }
+            .card-custom { border: none; box-shadow: none; background: transparent; color: #000; }
+            .table-custom td, .table-custom th { color: #000; background: none; border-bottom: 1px solid #ddd; }
+        }
+    </style>
+</head>
+<body>
+<nav th:replace="~{fragments/navigation :: sidebar}"></nav>
+
+<main class="main-content">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-end mb-4 page-header">
+        <div>
+            <h1 th:text="${titulo}">Reporte de Ventas</h1>
+            <p class="text-muted mb-0">Análisis detallado de facturación diaria</p>
+        </div>
+        <div class="d-flex gap-3 no-print filter-box">
+            <form th:action="@{/reportes}" method="get" class="d-flex align-items-center gap-2">
+                <label class="small text-muted fw-bold">FECHA:</label>
+                <input type="date" name="fecha" th:value="${fechaSeleccionada}" class="form-control-dark" onchange="this.form.submit()">
+            </form>
+            <button onclick="window.print()" class="btn-primary-custom btn-print-action">
+                <i class="bi bi-printer-fill"></i> Imprimir Reporte
+            </button>
+        </div>
+    </div>
+
+    <!-- Metrics Grid -->
+    <div class="row g-4 mb-5">
+        <div class="col-md-4">
+            <div class="card-custom summary-card">
+                <div class="text-muted small fw-bold text-uppercase">Total Recaudado</div>
+                <div class="report-metric text-success" th:text="'$' + ${totalRecaudado}">$0.00</div>
+                <div class="small">Ingreso bruto del día</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card-custom">
+                <div class="text-muted small fw-bold text-uppercase">Tickets Emitidos</div>
+                <div class="report-metric" th:text="${ventas.size()}">0</div>
+                <div class="small">Transacciones completadas</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card-custom">
+                <div class="text-muted small fw-bold text-uppercase">Promedio por Ticket</div>
+                <div class="report-metric text-info" 
+                     th:text="${ventas.size() > 0 ? '$' + #numbers.formatDecimal(totalRecaudado.divide(new java.math.BigDecimal(ventas.size()), 2, T(java.math.RoundingMode).HALF_UP), 1,  2) : '$0.00'}">
+                     $0.00
+                </div>
+                <div class="small">Valor medio de compra</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Details Table -->
+    <div class="card-custom">
+        <h5 class="fw-bold mb-4">Detalle de Operaciones</h5>
+        <div class="table-responsive">
+            <table class="table-custom">
+                <thead>
+                    <tr>
+                        <th>ID Ticket</th>
+                        <th>Hora</th>
+                        <th>Productos</th>
+                        <th>Cajero</th>
+                        <th class="text-end">Monto Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="v : ${ventas}">
+                        <td class="fw-bold" th:text="'#' + ${v.id}">#001</td>
+                        <td th:text="${#temporals.format(v.fecha, 'HH:mm:ss')}">00:00</td>
+                        <td>
+                            <div th:each="det : ${v.detalles}" class="small">
+                                <span th:text="${det.cantidad} + 'x ' + ${det.producto.nombre}">1x Item</span>
+                            </div>
+                        </td>
+                        <td th:text="${v.usuario.username}">User</td>
+                        <td class="text-end fw-bold text-success" th:text="'$' + ${v.total}">$0.00</td>
+                    </tr>
+                    <tr th:if="${ventas.isEmpty()}">
+                        <td colspan="5" class="text-center py-5 text-muted">Aún no hay ventas registradas para esta fecha.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

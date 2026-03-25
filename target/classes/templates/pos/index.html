@@ -61,7 +61,17 @@
     </div>
 
     <!-- Mensajes Flash -->
-    <div th:if="${mensajeExito}" class="alert alert-success border-0 mb-4" style="background: rgba(16,185,129,0.2); color: #34d399;" th:text="${mensajeExito}"></div>
+    <div th:if="${mensajeExito}" class="alert alert-success border-0 mb-4 d-flex align-items-center justify-content-between" style="background: rgba(16,185,129,0.2); color: #34d399;">
+        <div>
+            <i class="bi bi-check-circle-fill me-2"></i>
+            <span th:text="${mensajeExito}"></span>
+        </div>
+        <div th:if="${ultimoTicketId}">
+            <a th:href="@{'/pos/ticket/' + ${ultimoTicketId}}" target="_blank" class="btn btn-sm btn-success" style="background:#10b981; border:none; border-radius:8px; font-weight:600">
+                <i class="bi bi-printer-fill me-1"></i> Imprimir Ticket
+            </a>
+        </div>
+    </div>
     <div th:if="${mensajeError}" class="alert alert-danger border-0 mb-4" style="background: rgba(239,68,68,0.2); color: #f87171;" th:text="${mensajeError}"></div>
 
     <!-- Filtros y Búsqueda -->

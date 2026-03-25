@@ -46,14 +46,21 @@ public class VentaController {
             RedirectAttributes flash) {
         try {
             Usuario usuarioAuth = usuarioService.buscarPorUsername(auth.getName()).orElseThrow();
-            ventaService.procesarVentasMultiples(productoIds, cantidades, usuarioAuth.getId());
-            flash.addFlashAttribute("mensajeExito", "¡Ticket procesado con éxito (" + productoIds.size() + " productos)!");
+            com.tuapp.restaurante.models.Venta v = ventaService.procesarVentasMultiples(productoIds, cantidades, usuarioAuth.getId());
+            flash.addFlashAttribute("mensajeExito", "¡Ticket procesado con éxito!");
+            flash.addFlashAttribute("ultimoTicketId", v.getId());
         } catch (RuntimeException re) {
             flash.addFlashAttribute("mensajeError", "Error al procesar pedido: " + re.getMessage());
         } catch (Exception e) {
             flash.addFlashAttribute("mensajeError", "Error crítico: " + e.getMessage());
         }
         return "redirect:/pos";
+    }
+
+    @GetMapping("/ticket/{id}")
+    public String verTicket(@PathVariable Long id, Model model) {
+        model.addAttribute("venta", ventaRepository.findById(id).orElseThrow());
+        return "pos/ticket";
     }
 
     @PostMapping("/vender")
@@ -63,8 +70,9 @@ public class VentaController {
             RedirectAttributes flash) {
         try {
             Usuario usuarioAuth = usuarioService.buscarPorUsername(auth.getName()).orElseThrow();
-            ventaService.procesarVenta(productoId, cantidadVendida, usuarioAuth.getId());
-            flash.addFlashAttribute("mensajeExito", "¡Venta individual completada!");
+            com.tuapp.restaurante.models.Venta v = ventaService.procesarVenta(productoId, cantidadVendida, usuarioAuth.getId());
+            flash.addFlashAttribute("mensajeExito", "¡Venta completada!");
+            flash.addFlashAttribute("ultimoTicketId", v.getId());
         } catch (RuntimeException re) {
             flash.addFlashAttribute("mensajeError", "Cuidado: " + re.getMessage());
         } catch (Exception e) {

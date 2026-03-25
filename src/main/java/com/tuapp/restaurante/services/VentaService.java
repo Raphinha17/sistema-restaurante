@@ -22,7 +22,7 @@ public class VentaService {
     private final UsuarioRepository usuarioRepository;
 
     @Transactional
-    public void procesarVentasMultiples(List<Long> productoIds, List<Integer> cantidades, Long usuarioId) {
+    public Venta procesarVentasMultiples(List<Long> productoIds, List<Integer> cantidades, Long usuarioId) {
         if (productoIds.isEmpty()) throw new RuntimeException("No hay productos seleccionados.");
 
         Usuario usuario = usuarioRepository.findById(usuarioId)
@@ -61,7 +61,7 @@ public class VentaService {
         }
 
         venta.setTotal(totalAcumulado);
-        ventaRepository.save(venta);
+        return ventaRepository.save(venta);
     }
 
     private void procesarVentaInventario(Producto producto, Integer cantidadVendida, Usuario usuario) {
@@ -97,7 +97,7 @@ public class VentaService {
     }
 
     @Transactional
-    public void procesarVenta(Long productoId, Integer cantidadVendida, Long usuarioId) {
-        procesarVentasMultiples(List.of(productoId), List.of(cantidadVendida), usuarioId);
+    public Venta procesarVenta(Long productoId, Integer cantidadVendida, Long usuarioId) {
+        return procesarVentasMultiples(List.of(productoId), List.of(cantidadVendida), usuarioId);
     }
 }
