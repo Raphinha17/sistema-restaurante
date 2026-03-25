@@ -88,40 +88,7 @@
     </style>
 </head>
 <body>
-<nav class="sidebar">
-    <div class="sidebar-brand">
-        <div class="d-flex align-items-center gap-2">
-            <span style="font-size:1.6rem">🍽️</span>
-            <div><h2>RestaurantePRO</h2><span>Sistema de Gestión</span></div>
-        </div>
-    </div>
-    <div class="nav-section-label">Principal</div>
-    <a href="/dashboard" class="nav-link-custom activo"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
-    <a href="/pos" class="nav-link-custom"><i class="bi bi-cart-fill"></i> Punto de Venta</a>
-
-    <div class="nav-section-label">Operaciones</div>
-    <a href="/insumos" class="nav-link-custom"><i class="bi bi-box-seam"></i> Inventario</a>
-    <a href="/productos" class="nav-link-custom"><i class="bi bi-journal-code"></i> Menú y Recetas</a>
-
-    <div class="nav-section-label">Catálogos</div>
-    <a href="/categorias" class="nav-link-custom"><i class="bi bi-tags-fill"></i> Categorías</a>
-    <a href="/proveedores" class="nav-link-custom"><i class="bi bi-truck"></i> Proveedores</a>
-
-    <div class="nav-section-label" sec:authorize="hasRole('ADMIN')">Administración</div>
-    <a href="/usuarios" class="nav-link-custom" sec:authorize="hasRole('ADMIN')"><i class="bi bi-people-fill"></i> Usuarios</a>
-    <div class="sidebar-user">
-        <div class="user-avatar">👤</div>
-        <div>
-            <div class="user-name" sec:authentication="name">Usuario</div>
-            <div class="user-role">Sesión activa</div>
-        </div>
-        <form th:action="@{/logout}" method="post" class="m-0">
-            <button type="submit" class="btn-logout" title="Cerrar sesión">
-                <i class="bi bi-box-arrow-right fs-5"></i>
-            </button>
-        </form>
-    </div>
-</nav>
+<nav th:replace="~{fragments/navigation :: sidebar}"></nav>
 
 <main class="main-content">
     <!-- Encabezado de bienvenida -->

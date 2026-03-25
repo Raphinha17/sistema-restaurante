@@ -3,13 +3,17 @@ package com.tuapp.restaurante.controllers;
 import com.tuapp.restaurante.services.ProductoService;
 import com.tuapp.restaurante.services.UsuarioService;
 import com.tuapp.restaurante.services.VentaService;
+import com.tuapp.restaurante.services.CategoriaService;
 import com.tuapp.restaurante.models.Usuario;
+import com.tuapp.restaurante.repositories.VentaRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.util.List;
 
 @Controller
 @RequestMapping("/pos")
@@ -19,11 +23,37 @@ public class VentaController {
     private final VentaService ventaService;
     private final ProductoService productoService;
     private final UsuarioService usuarioService;
+    private final CategoriaService categoriaService;
+    private final VentaRepository ventaRepository;
 
     @GetMapping
     public String terminalPuntoVenta(Model model) {
         model.addAttribute("productos", productoService.listarTodos());
+        model.addAttribute("categorias", categoriaService.listarTodas());
         return "pos/index";
+    }
+
+    @GetMapping("/historial")
+    public String historialVentas(Model model) {
+        model.addAttribute("ventas", ventaRepository.findByOrderByFechaDesc());
+        return "pos/historial";
+    }
+
+    @PostMapping("/venta-multiple")
+    public String procesarVentaMultiple(@RequestParam("productoId") List<Long> productoIds,
+            @RequestParam("cantidadVendida") List<Integer> cantidades,
+            Authentication auth,
+            RedirectAttributes flash) {
+        try {
+            Usuario usuarioAuth = usuarioService.buscarPorUsername(auth.getName()).orElseThrow();
+            ventaService.procesarVentasMultiples(productoIds, cantidades, usuarioAuth.getId());
+            flash.addFlashAttribute("mensajeExito", "¡Ticket procesado con éxito (" + productoIds.size() + " productos)!");
+        } catch (RuntimeException re) {
+            flash.addFlashAttribute("mensajeError", "Error al procesar pedido: " + re.getMessage());
+        } catch (Exception e) {
+            flash.addFlashAttribute("mensajeError", "Error crítico: " + e.getMessage());
+        }
+        return "redirect:/pos";
     }
 
     @PostMapping("/vender")
@@ -34,7 +64,7 @@ public class VentaController {
         try {
             Usuario usuarioAuth = usuarioService.buscarPorUsername(auth.getName()).orElseThrow();
             ventaService.procesarVenta(productoId, cantidadVendida, usuarioAuth.getId());
-            flash.addFlashAttribute("mensajeExito", "¡Venta completada con éxito!");
+            flash.addFlashAttribute("mensajeExito", "¡Venta individual completada!");
         } catch (RuntimeException re) {
             flash.addFlashAttribute("mensajeError", "Cuidado: " + re.getMessage());
         } catch (Exception e) {

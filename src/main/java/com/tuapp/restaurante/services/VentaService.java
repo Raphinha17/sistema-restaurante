@@ -1,20 +1,15 @@
 package com.tuapp.restaurante.services;
 
-import com.tuapp.restaurante.models.Insumo;
-import com.tuapp.restaurante.models.MovimientoInventario;
-import com.tuapp.restaurante.models.Producto;
-import com.tuapp.restaurante.models.Receta;
-import com.tuapp.restaurante.models.Usuario;
-import com.tuapp.restaurante.repositories.InsumoRepository;
-import com.tuapp.restaurante.repositories.MovimientoInventarioRepository;
-import com.tuapp.restaurante.repositories.ProductoRepository;
-import com.tuapp.restaurante.repositories.UsuarioRepository;
+import com.tuapp.restaurante.models.*;
+import com.tuapp.restaurante.repositories.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -23,36 +18,65 @@ public class VentaService {
     private final ProductoRepository productoRepository;
     private final InsumoRepository insumoRepository;
     private final MovimientoInventarioRepository movimientoInventarioRepository;
+    private final VentaRepository ventaRepository;
     private final UsuarioRepository usuarioRepository;
 
     @Transactional
-    public void procesarVenta(Long productoId, Integer cantidadVendida, Long usuarioId) {
-
-        Producto producto = productoRepository.findById(productoId)
-                .orElseThrow(() -> new RuntimeException("Producto no encontrado."));
+    public void procesarVentasMultiples(List<Long> productoIds, List<Integer> cantidades, Long usuarioId) {
+        if (productoIds.isEmpty()) throw new RuntimeException("No hay productos seleccionados.");
 
         Usuario usuario = usuarioRepository.findById(usuarioId)
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado."));
+        
+        Venta venta = new Venta();
+        venta.setFecha(LocalDateTime.now());
+        venta.setUsuario(usuario);
+        venta.setTotal(BigDecimal.ZERO);
+        venta.setDetalles(new ArrayList<>());
 
-        BigDecimal cantVendida = new BigDecimal(cantidadVendida);
+        BigDecimal totalAcumulado = BigDecimal.ZERO;
 
-        // Validar primero si hay stock suficente de TODOS los insumos
-        if (producto.getIngredientes() == null || producto.getIngredientes().isEmpty()) {
-            throw new RuntimeException("Este producto no tiene receta registrada, no puede descontar inventario.");
+        for (int i = 0; i < productoIds.size(); i++) {
+            Long pId = productoIds.get(i);
+            Integer cant = cantidades.get(i);
+            BigDecimal bCant = new BigDecimal(cant);
+            Producto producto = productoRepository.findById(pId)
+                    .orElseThrow(() -> new RuntimeException("Producto no encontrado: ID " + pId));
+
+            // Descontar inventario
+            procesarVentaInventario(producto, cant, usuario);
+
+            // Crear detalle de venta
+            DetalleVenta detalle = new DetalleVenta();
+            detalle.setVenta(venta);
+            detalle.setProducto(producto);
+            detalle.setCantidad(cant);
+            detalle.setPrecioUnidad(producto.getPrecioVenta());
+            
+            BigDecimal subtotal = producto.getPrecioVenta().multiply(bCant);
+            detalle.setSubtotal(subtotal);
+
+            venta.getDetalles().add(detalle);
+            totalAcumulado = totalAcumulado.add(subtotal);
         }
 
-        for (Receta rec : producto.getIngredientes()) {
-            Insumo insumo = rec.getInsumo();
-            BigDecimal requerido = rec.getCantidad().multiply(cantVendida);
+        venta.setTotal(totalAcumulado);
+        ventaRepository.save(venta);
+    }
 
-            if (insumo.getStockActual().compareTo(requerido) < 0) {
-                throw new RuntimeException("Stock Insuficiente. Faltan " +
-                        requerido.subtract(insumo.getStockActual()) + " " + insumo.getUnidadMedida() +
-                        " de '" + insumo.getNombre() + "'.");
+    private void procesarVentaInventario(Producto producto, Integer cantidadVendida, Usuario usuario) {
+        BigDecimal cantVendida = new BigDecimal(cantidadVendida);
+
+        // 1. Validar stock técnico
+        for (Receta rec : producto.getIngredientes()) {
+            BigDecimal requerido = rec.getCantidad().multiply(cantVendida);
+            if (rec.getInsumo().getStockActual().compareTo(requerido) < 0) {
+                throw new RuntimeException("Stock insuficiente de: " + rec.getInsumo().getNombre() + 
+                    " (Faltan " + requerido.subtract(rec.getInsumo().getStockActual()) + " " + rec.getInsumo().getUnidadMedida() + ")");
             }
         }
 
-        // Si pasó la validación, procedemos a descontar físicamente.
+        // 2. Ejecutar descuento
         for (Receta rec : producto.getIngredientes()) {
             Insumo insumo = rec.getInsumo();
             BigDecimal aDescontar = rec.getCantidad().multiply(cantVendida);
@@ -66,9 +90,14 @@ public class VentaService {
             mov.setTipoMovimiento("SALIDA_VENTA");
             mov.setCantidad(aDescontar);
             mov.setFecha(LocalDateTime.now());
-            mov.setComentario("Venta automática de " + cantidadVendida + "x " + producto.getNombre());
+            mov.setComentario("Venta ticket: " + cantidadVendida + "x " + producto.getNombre());
 
             movimientoInventarioRepository.save(mov);
         }
+    }
+
+    @Transactional
+    public void procesarVenta(Long productoId, Integer cantidadVendida, Long usuarioId) {
+        procesarVentasMultiples(List.of(productoId), List.of(cantidadVendida), usuarioId);
     }
 }

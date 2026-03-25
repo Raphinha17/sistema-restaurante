@@ -1,0 +1,73 @@
+<nav xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" 
+     th:fragment="sidebar" class="sidebar">
+    <!-- Branding -->
+    <div class="sidebar-brand">
+        <div class="d-flex align-items-center gap-2">
+            <span style="font-size:1.6rem">🍽️</span>
+            <div><h2>RestaurantePRO</h2><span>Sistema de Gestión</span></div>
+        </div>
+    </div>
+    
+    <!-- Principal -->
+    <div class="nav-section-label">Principal</div>
+    <a th:href="@{/dashboard}" class="nav-link-custom" 
+       sec:authorize="hasAnyRole('ADMIN','GERENTE')"
+       th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI == '/dashboard' ? 'activo' : ''}">
+        <i class="bi bi-grid-1x2-fill"></i> Dashboard
+    </a>
+    <a th:href="@{/pos}" class="nav-link-custom"
+       th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI == '/pos' ? 'activo' : ''}">
+        <i class="bi bi-cart-fill"></i> Punto de Venta
+    </a>
+    <a th:href="@{/pos/historial}" class="nav-link-custom" 
+       sec:authorize="hasAnyRole('ADMIN','GERENTE')"
+       th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI == '/pos/historial' ? 'activo' : ''}">
+        <i class="bi bi-clock-history"></i> Historial Ventas
+    </a>
+
+    <!-- Operaciones (Visible for Admin/Gerente) -->
+    <div sec:authorize="hasAnyRole('ADMIN','GERENTE')">
+        <div class="nav-section-label">Operaciones</div>
+        <a th:href="@{/insumos}" class="nav-link-custom" 
+           th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/insumos') ? 'activo' : ''}">
+            <i class="bi bi-box-seam"></i> Inventario
+        </a>
+        <a th:href="@{/productos}" class="nav-link-custom" 
+           th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/productos') ? 'activo' : ''}">
+            <i class="bi bi-journal-code"></i> Menú y Recetas
+        </a>
+
+        <div class="nav-section-label">Catálogos</div>
+        <a th:href="@{/categorias}" class="nav-link-custom" 
+           th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/categorias') ? 'activo' : ''}">
+            <i class="bi bi-tags-fill"></i> Categorías
+        </a>
+        <a th:href="@{/proveedores}" class="nav-link-custom" 
+           th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/proveedores') ? 'activo' : ''}">
+            <i class="bi bi-truck"></i> Proveedores
+        </a>
+    </div>
+
+    <!-- Administración (Admin only) -->
+    <div sec:authorize="hasRole('ADMIN')">
+        <div class="nav-section-label">Administración</div>
+        <a th:href="@{/usuarios}" class="nav-link-custom" 
+           th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/usuarios') ? 'activo' : ''}">
+            <i class="bi bi-people-fill"></i> Usuarios
+        </a>
+    </div>
+    
+    <!-- User Profile & Logout -->
+    <div class="sidebar-user">
+        <div class="user-avatar">👤</div>
+        <div class="flex-grow-1">
+            <div class="user-name" sec:authentication="name">Usuario</div>
+            <div class="user-role" style="font-size:0.72rem;color:var(--text-muted)">Sesión activa</div>
+        </div>
+        <form th:action="@{/logout}" method="post" class="m-0">
+            <button type="submit" class="btn border-0 p-0 text-muted" style="transition: color 0.2s;" onmouseover="this.style.color='#ff7e7e'" onmouseout="this.style.color='var(--text-muted)'">
+                <i class="bi bi-box-arrow-right fs-5"></i>
+            </button>
+        </form>
+    </div>
+</nav>
