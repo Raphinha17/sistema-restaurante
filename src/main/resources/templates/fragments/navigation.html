@@ -19,6 +19,10 @@
        th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI == '/pos' ? 'activo' : ''}">
         <i class="bi bi-cart-fill"></i> Punto de Venta
     </a>
+    <a th:href="@{/mesas}" class="nav-link-custom"
+       th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/mesas') ? 'activo' : ''}">
+        <i class="bi bi-grid-3x3-gap-fill"></i> Mapa de Mesas
+    </a>
     <a th:href="@{/pos/historial}" class="nav-link-custom" 
        sec:authorize="hasAnyRole('ADMIN','GERENTE')"
        th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI == '/pos/historial' ? 'activo' : ''}">

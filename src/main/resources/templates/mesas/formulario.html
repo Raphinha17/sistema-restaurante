@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${titulo} + ' - RestaurantePRO'">Mesa</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <style>
+        .main-content { margin-left: var(--sidebar-w); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 2rem; }
+        .card-form { background: var(--card-bg); border: 1px solid var(--border); border-radius: 20px; padding: 2.5rem; width: 100%; max-width: 500px; box-shadow: 0 10px 40px rgba(0,0,0,0.3); }
+        .btn-submit { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); border: none; color: #fff; border-radius: 12px; padding: .9rem; font-weight: 700; font-size: 1rem; width: 100%; box-shadow: 0 4px 15px rgba(255,107,53,.3); }
+        .estado-opt { display: flex; gap: .75rem; flex-wrap: wrap; }
+        .estado-lbl { flex: 1 1 calc(50% - .4rem); text-align: center; padding: .85rem .5rem; border: 1px solid var(--border); border-radius: 12px; cursor: pointer; transition: all .2s; min-width: 100px; }
+        .estado-lbl:has(input:checked) { border-color: var(--primary); background: rgba(255,107,53,.1); }
+    </style>
+</head>
+<body>
+<nav th:replace="~{fragments/navigation :: sidebar}"></nav>
+
+<main class="main-content">
+    <div class="card-form">
+        <div class="text-center mb-4">
+            <div style="font-size:2.5rem; margin-bottom:.5rem;">🪑</div>
+            <h2 class="fw-bold mb-1" th:text="${titulo}">Nueva Mesa</h2>
+            <p style="color:var(--text-muted); font-size:.85rem;">Configura los datos de la mesa</p>
+        </div>
+
+        <form th:action="@{/mesas/guardar}" th:object="${mesa}" method="post">
+            <input type="hidden" th:field="*{id}">
+            <input type="hidden" th:field="*{ventaActual}">
+
+            <div class="row g-3 mb-3">
+                <div class="col-6">
+                    <label class="form-label">Número de Mesa *</label>
+                    <input type="number" th:field="*{numero}" class="form-control" min="1" placeholder="Ej: 1" required>
+                </div>
+                <div class="col-6">
+                    <label class="form-label">Capacidad (personas)</label>
+                    <input type="number" th:field="*{capacidad}" class="form-control" min="1" max="20" placeholder="4">
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Zona / Área</label>
+                    <input type="text" th:field="*{zona}" class="form-control" placeholder="Ej: Interior, Terraza, Bar">
+                </div>
+            </div>
+
+            <!-- Estado Inicial -->
+            <div class="mb-4">
+                <label class="form-label">Estado Inicial</label>
+                <div class="estado-opt">
+                    <label class="estado-lbl">
+                        <input type="radio" th:field="*{estado}" value="LIBRE" class="d-none">
+                        <div style="font-size:1.3rem;">✅</div>
+                        <div style="font-size:.8rem; font-weight:700; color:#34d399; margin-top:.3rem;">LIBRE</div>
+                    </label>
+                    <label class="estado-lbl">
+                        <input type="radio" th:field="*{estado}" value="RESERVADA" class="d-none">
+                        <div style="font-size:1.3rem;">📅</div>
+                        <div style="font-size:.8rem; font-weight:700; color:#a78bfa; margin-top:.3rem;">RESERVADA</div>
+                    </label>
+                    <label class="estado-lbl">
+                        <input type="radio" th:field="*{estado}" value="SUCIA" class="d-none">
+                        <div style="font-size:1.3rem;">🧹</div>
+                        <div style="font-size:.8rem; font-weight:700; color:#fbbf24; margin-top:.3rem;">LIMPIEZA</div>
+                    </label>
+                    <label class="estado-lbl">
+                        <input type="radio" th:field="*{estado}" value="OCUPADA" class="d-none">
+                        <div style="font-size:1.3rem;">🔥</div>
+                        <div style="font-size:.8rem; font-weight:700; color:#ff6b35; margin-top:.3rem;">OCUPADA</div>
+                    </label>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2">
+                <a href="/mesas" class="btn border-0 flex-shrink-0"
+                   style="background:rgba(255,255,255,.05); color:#fff; border-radius:12px; padding:.9rem 1.5rem; font-weight:600;">
+                    <i class="bi bi-arrow-left me-1"></i>Cancelar
+                </a>
+                <button type="submit" class="btn-submit btn">
+                    <i class="bi bi-check2-circle me-2"></i>Guardar Mesa
+                </button>
+            </div>
+        </form>
+    </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

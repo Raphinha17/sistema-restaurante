@@ -2,7 +2,6 @@ package com.tuapp.restaurante.services;
 
 import com.tuapp.restaurante.models.*;
 import com.tuapp.restaurante.repositories.*;
-import com.tuapp.restaurante.services.AuditoriaService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
