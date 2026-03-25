@@ -66,9 +66,12 @@
             <i class="bi bi-check-circle-fill me-2"></i>
             <span th:text="${mensajeExito}"></span>
         </div>
-        <div th:if="${ultimoTicketId}">
+        <div th:if="${ultimoTicketId}" class="d-flex gap-2">
             <a th:href="@{'/pos/ticket/' + ${ultimoTicketId}}" target="_blank" class="btn btn-sm btn-success" style="background:#10b981; border:none; border-radius:8px; font-weight:600">
-                <i class="bi bi-printer-fill me-1"></i> Imprimir Ticket
+                <i class="bi bi-printer-fill me-1"></i> Ticket Cliente
+            </a>
+            <a th:href="@{'/pos/cocina/' + ${ultimoTicketId}}" target="_blank" class="btn btn-sm btn-warning" style="background:#f59e0b; color:#fff; border:none; border-radius:8px; font-weight:600">
+                <i class="bi bi-egg-fried me-1"></i> Comanda Cocina
             </a>
         </div>
     </div>
@@ -234,10 +237,6 @@
         }
     }
 
-    function confirmarYEnviar() {
-        document.getElementById('checkout-form').submit();
-    }
-
     function addToCart(btn) {
         const id = parseInt(btn.dataset.id);
         const name = btn.dataset.nombre;
@@ -258,7 +257,7 @@
     }
 
     function changeQty(id, delta) {
-        const index = cart.findIndex(item => item.id === id);
+        const index = cart.findIndex(item => id === item.id);
         if (index > -1) {
             cart[index].cantidad += delta;
             if (cart[index].cantidad < 1) {
@@ -269,9 +268,34 @@
         renderCart();
     }
 
+    function updateNota(id, text) {
+        const index = cart.findIndex(item => item.id === id);
+        if (index > -1) {
+            cart[index].nota = text;
+            // No llamamos a renderCart() aquí para no mover el cursor o refrescar el DOM mientras el usuario escribe
+        }
+    }
+
+    function confirmarYEnviar() {
+        // Justo antes de enviar, regeneramos los hidden inputs para asegurar que tengan los valores actuales de las notas
+        renderHiddenInputs();
+        document.getElementById('checkout-form').submit();
+    }
+
+    function renderHiddenInputs() {
+        const hiddenInputs = document.getElementById('hidden-inputs');
+        let inputsHtml = '';
+        cart.forEach(item => {
+            const notaVal = item.nota || '';
+            inputsHtml += '<input type="hidden" name="productoId" value="' + item.id + '">';
+            inputsHtml += '<input type="hidden" name="cantidadVendida" value="' + item.cantidad + '">';
+            inputsHtml += '<input type="hidden" name="notas" value="' + notaVal + '">';
+        });
+        hiddenInputs.innerHTML = inputsHtml;
+    }
+
     function renderCart() {
         const container = document.getElementById('cart-items');
-        const hiddenInputs = document.getElementById('hidden-inputs');
         const btnVender = document.getElementById('btn-vender-final');
         
         if (cart.length === 0) {
@@ -279,41 +303,43 @@
             document.getElementById('total').innerText = '$0.00';
             document.getElementById('subtotal').innerText = '$0.00';
             btnVender.disabled = true;
-            hiddenInputs.innerHTML = '';
+            document.getElementById('hidden-inputs').innerHTML = '';
             return;
         }
 
         btnVender.disabled = false;
         let html = '';
         let total = 0;
-        let inputsHtml = '';
 
         cart.forEach(item => {
             const sub = item.price * item.cantidad;
+            const notaVal = item.nota || '';
             total += sub;
-            html += '<div class="ticket-item">' +
-                        '<div style="flex-grow:1">' +
-                            '<div class="fw-bold" style="font-size:0.9rem">' + item.name + '</div>' +
-                            '<div class="text-muted small" style="opacity:0.8">$' + item.price.toFixed(2) + ' c/u</div>' +
+            html += '<div class="ticket-item flex-column align-items-stretch" style="border-bottom: 1px solid var(--border); padding: 0.75rem 0;">' +
+                        '<div class="d-flex justify-content-between align-items-center">' +
+                            '<div style="flex-grow:1">' +
+                                '<div class="fw-bold" style="font-size:0.9rem">' + item.name + '</div>' +
+                                '<div class="text-muted small" style="opacity:0.8">$' + item.price.toFixed(2) + ' c/u</div>' +
+                            '</div>' +
+                            '<div class="d-flex align-items-center gap-2" style="background:rgba(255,255,255,0.08); padding:2px 8px; border-radius:8px">' +
+                                '<button type="button" class="btn btn-sm btn-link text-muted p-0" style="text-decoration:none" onclick="changeQty(' + item.id + ', -1)"><i class="bi bi-dash-lg"></i></button>' +
+                                '<span class="px-2" style="font-size:0.9rem; font-weight:700; color:#fff">' + item.cantidad + '</span>' +
+                                '<button type="button" class="btn btn-sm btn-link text-muted p-0" style="text-decoration:none" onclick="changeQty(' + item.id + ', 1)"><i class="bi bi-plus-lg"></i></button>' +
+                            '</div>' +
+                            '<div class="ms-3 text-end" style="min-width:70px">' +
+                                '<div class="fw-bold" style="color:var(--text-main)">$' + sub.toFixed(2) + '</div>' +
+                            '</div>' +
                         '</div>' +
-                        '<div class="d-flex align-items-center gap-2" style="background:rgba(255,255,255,0.08); padding:2px 8px; border-radius:8px">' +
-                            '<button type="button" class="btn btn-sm btn-link text-muted p-0" style="text-decoration:none" onclick="changeQty(' + item.id + ', -1)"><i class="bi bi-dash-lg"></i></button>' +
-                            '<span class="px-2" style="font-size:0.9rem; font-weight:700; color:#fff">' + item.cantidad + '</span>' +
-                            '<button type="button" class="btn btn-sm btn-link text-muted p-0" style="text-decoration:none" onclick="changeQty(' + item.id + ', 1)"><i class="bi bi-plus-lg"></i></button>' +
-                        '</div>' +
-                        '<div class="ms-3 text-end" style="min-width:70px">' +
-                            '<div class="fw-bold" style="color:var(--text-main)">$' + sub.toFixed(2) + '</div>' +
+                        '<div class="mt-2">' +
+                            '<input type="text" class="form-control form-control-sm border-0" style="background:rgba(255,255,255,0.03); color:var(--primary); font-size:0.75rem; border-radius:6px" placeholder="Instrucción especial..." value="' + notaVal + '" oninput="updateNota(' + item.id + ', this.value)">' +
                         '</div>' +
                     '</div>';
-            
-            inputsHtml += '<input type="hidden" name="productoId" value="' + item.id + '">';
-            inputsHtml += '<input type="hidden" name="cantidadVendida" value="' + item.cantidad + '">';
         });
 
         container.innerHTML = html;
-        hiddenInputs.innerHTML = inputsHtml;
         document.getElementById('total').innerText = '$' + total.toFixed(2);
         document.getElementById('subtotal').innerText = '$' + total.toFixed(2);
+        renderHiddenInputs();
     }
 </script>
 

@@ -42,11 +42,12 @@ public class VentaController {
     @PostMapping("/venta-multiple")
     public String procesarVentaMultiple(@RequestParam("productoId") List<Long> productoIds,
             @RequestParam("cantidadVendida") List<Integer> cantidades,
+            @RequestParam(value = "notas", required = false) List<String> notas,
             Authentication auth,
             RedirectAttributes flash) {
         try {
             Usuario usuarioAuth = usuarioService.buscarPorUsername(auth.getName()).orElseThrow();
-            com.tuapp.restaurante.models.Venta v = ventaService.procesarVentasMultiples(productoIds, cantidades, usuarioAuth.getId());
+            com.tuapp.restaurante.models.Venta v = ventaService.procesarVentasMultiples(productoIds, cantidades, notas, usuarioAuth.getId());
             flash.addFlashAttribute("mensajeExito", "¡Ticket procesado con éxito!");
             flash.addFlashAttribute("ultimoTicketId", v.getId());
         } catch (RuntimeException re) {
@@ -63,14 +64,21 @@ public class VentaController {
         return "pos/ticket";
     }
 
+    @GetMapping("/cocina/{id}")
+    public String verTicketCocina(@PathVariable Long id, Model model) {
+        model.addAttribute("venta", ventaRepository.findById(id).orElseThrow());
+        return "pos/cocina";
+    }
+
     @PostMapping("/vender")
     public String procesarVenta(@RequestParam("productoId") Long productoId,
             @RequestParam(value = "cantidadVendida", defaultValue = "1") Integer cantidadVendida,
+            @RequestParam(value = "nota", required = false) String nota,
             Authentication auth,
             RedirectAttributes flash) {
         try {
             Usuario usuarioAuth = usuarioService.buscarPorUsername(auth.getName()).orElseThrow();
-            com.tuapp.restaurante.models.Venta v = ventaService.procesarVenta(productoId, cantidadVendida, usuarioAuth.getId());
+            com.tuapp.restaurante.models.Venta v = ventaService.procesarVenta(productoId, cantidadVendida, nota, usuarioAuth.getId());
             flash.addFlashAttribute("mensajeExito", "¡Venta completada!");
             flash.addFlashAttribute("ultimoTicketId", v.getId());
         } catch (RuntimeException re) {

@@ -22,7 +22,7 @@ public class VentaService {
     private final UsuarioRepository usuarioRepository;
 
     @Transactional
-    public Venta procesarVentasMultiples(List<Long> productoIds, List<Integer> cantidades, Long usuarioId) {
+    public Venta procesarVentasMultiples(List<Long> productoIds, List<Integer> cantidades, List<String> notas, Long usuarioId) {
         if (productoIds.isEmpty()) throw new RuntimeException("No hay productos seleccionados.");
 
         Usuario usuario = usuarioRepository.findById(usuarioId)
@@ -39,6 +39,7 @@ public class VentaService {
         for (int i = 0; i < productoIds.size(); i++) {
             Long pId = productoIds.get(i);
             Integer cant = cantidades.get(i);
+            String nota = (notas != null && notas.size() > i) ? notas.get(i) : null;
             BigDecimal bCant = new BigDecimal(cant);
             Producto producto = productoRepository.findById(pId)
                     .orElseThrow(() -> new RuntimeException("Producto no encontrado: ID " + pId));
@@ -52,6 +53,7 @@ public class VentaService {
             detalle.setProducto(producto);
             detalle.setCantidad(cant);
             detalle.setPrecioUnidad(producto.getPrecioVenta());
+            detalle.setNotas(nota);
             
             BigDecimal subtotal = producto.getPrecioVenta().multiply(bCant);
             detalle.setSubtotal(subtotal);
@@ -97,7 +99,7 @@ public class VentaService {
     }
 
     @Transactional
-    public Venta procesarVenta(Long productoId, Integer cantidadVendida, Long usuarioId) {
-        return procesarVentasMultiples(List.of(productoId), List.of(cantidadVendida), usuarioId);
+    public Venta procesarVenta(Long productoId, Integer cantidadVendida, String nota, Long usuarioId) {
+        return procesarVentasMultiples(List.of(productoId), List.of(cantidadVendida), List.of(nota != null ? nota : ""), usuarioId);
     }
 }

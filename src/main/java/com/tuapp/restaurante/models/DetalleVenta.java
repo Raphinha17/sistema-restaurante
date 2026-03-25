@@ -28,4 +28,7 @@ public class DetalleVenta {
 
     @Column(nullable = false)
     private BigDecimal subtotal;
+
+    @Column(length = 255)
+    private String notas;
 }

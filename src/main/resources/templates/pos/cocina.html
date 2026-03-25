@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>COMANDA COCINA #<span th:text="${venta.id}">0</span></title>
+    <style>
+        body { font-family: 'Courier New', Courier, monospace; width: 80mm; margin: 0 auto; padding: 5px; color: #000; line-height: 1.1; }
+        .text-center { text-align: center; }
+        .header { border-bottom: 2px solid #000; padding: 10px 0; margin-bottom: 10px; }
+        .header h1 { margin: 0; font-size: 26px; }
+        .order-info { font-size: 16px; margin-bottom: 10px; font-weight: bold; }
+        .items-table { width: 100%; border-collapse: collapse; margin-top: 5px; }
+        .items-table th { border-bottom: 1px solid #000; text-align: left; padding: 5px; font-size: 18px; }
+        .items-table td { padding: 10px 5px; vertical-align: top; border-bottom: 1px dashed #ddd; }
+        .qty { font-size: 24px; font-weight: 900; }
+        .prod-name { font-size: 22px; text-transform: uppercase; font-weight: bold; }
+        .footer { margin-top: 25px; border-top: 2px solid #000; padding-top: 10px; text-align: center; font-size: 14px; }
+        @media print {
+            .no-print { display: none; }
+            body { width: 80mm; margin: 0; padding: 2px; }
+        }
+        .btn-print { background: #E85520; color: #fff; padding: 12px 20px; border: none; cursor: pointer; border-radius: 8px; font-weight: bold; margin: 20px 0; font-size: 16px; width: 100%; }
+        .btn-pos { background: #333; color: #fff; padding: 10px 20px; border: none; cursor: pointer; border-radius: 8px; width: 100%; text-decoration: none; display: block; text-align: center; margin-bottom: 30px; }
+    </style>
+</head>
+<body>
+    <div class="no-print">
+        <button onclick="window.print()" class="btn-print">IMPRIMIR A COCINA</button>
+        <a href="/pos" class="btn-pos">Volver al POS</a>
+    </div>
+
+    <div class="header text-center">
+        <h1>-- COCINA --</h1>
+        <p>RESTAURANTE PRO</p>
+    </div>
+
+    <div class="order-info">
+        <div style="font-size: 28px; background: #000; color: #fff; text-align: center; padding: 5px; margin-bottom: 10px;">
+            ORDEN #<span th:text="${venta.id}">001</span>
+        </div>
+        <p>HORA: <span th:text="${#temporals.format(venta.fecha, 'HH:mm:ss')}">00:00</span></p>
+        <p>MESERO: <span th:text="${venta.usuario.username}">User</span></p>
+    </div>
+
+    <table class="items-table">
+        <thead>
+            <tr>
+                <th style="width: 25%;">CANT</th>
+                <th>DESCRIPCIÓN</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="det : ${venta.detalles}">
+                <td class="qty" th:text="${det.cantidad}">1</td>
+                <td class="prod-name">
+                    <span th:text="${det.producto.nombre}">Platillo Name</span>
+                    <div th:if="${det.notas != null and not #strings.isEmpty(det.notas)}" 
+                         style="font-size: 16px; color: #333; font-style: italic; margin-top: 5px; border-left: 3px solid #000; padding-left: 8px;">
+                        Nota: <span th:text="${det.notas}">Instrucción</span>
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="footer">
+        <p>*** FIN DE COMANDA ***</p>
+        <p th:text="${#temporals.format(venta.fecha, 'dd/MM/yyyy HH:mm')}"></p>
+    </div>
+
+</body>
+</html>
