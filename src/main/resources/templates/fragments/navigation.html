@@ -80,6 +80,10 @@
            th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/usuarios') ? 'activo' : ''}">
             <i class="bi bi-people-fill"></i> Usuarios
         </a>
+        <a th:href="@{/configuracion}" class="nav-link-custom" 
+           th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/configuracion') ? 'activo' : ''}">
+            <i class="bi bi-gear-fill"></i> Configuración
+        </a>
     </div>
     
     <!-- User Profile & Logout -->

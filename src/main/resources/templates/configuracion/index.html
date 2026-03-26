@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${titulo} + ' - RestaurantePRO'">Ajustes de Empresa y Perfil</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <style>
+        .main-content { margin-left: var(--sidebar-w); min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 4rem 2rem; }
+        .card-form { background: var(--card-bg); border: 1px solid var(--border); border-radius: 20px; padding: 2.5rem; width: 100%; max-width: 850px; box-shadow: 0 10px 40px rgba(0,0,0,0.3); }
+        .btn-submit { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); border: none; color: #fff; border-radius: 12px; padding: 0.9rem; font-weight: 700; font-size: 1rem; width: 100%; box-shadow: 0 4px 15px rgba(255,107,53,0.3); transition: all 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; cursor: pointer; }
+        .btn-submit:hover { transform: translateY(-1px); color: white;}
+        .form-control, .form-select { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: #fff; border-radius: 10px; padding: 0.75rem 1rem; }
+        .form-control:focus, .form-select:focus { background: rgba(255,255,255,0.08); border-color: var(--primary); color: #fff; box-shadow: 0 0 0 0.25rem rgba(255,107,53,0.2); }
+        .form-label { color: #A2A8BA; font-size: 0.72rem; text-transform: uppercase; font-weight: 600; margin-bottom: 0.5rem; display: block; letter-spacing: 0.05em;}
+        option { background-color: #1A1D2E; color: #E8EAF0; }
+        .section-header { border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; margin-bottom: 1.5rem; margin-top: 2rem; color: #fff; font-weight: 600; display: flex; align-items: center; gap: 0.5rem; }
+    </style>
+</head>
+<body>
+<nav th:replace="~{fragments/navigation :: sidebar}"></nav>
+
+<main class="main-content">
+    <div class="card-form">
+        <!-- Título -->
+        <div class="text-center mb-4">
+            <div style="font-size:3rem; margin-bottom:.5rem;">⚙️</div>
+            <h2 class="fw-bold mb-1" th:text="${titulo}">Ajustes Generales</h2>
+            <p style="color:var(--text-muted); font-size:.85rem;">Configuración regional, de ticket y fiscales del negocio</p>
+        </div>
+
+        <div th:if="${mensajeExito}" class="alert alert-success" style="border-radius: 12px; background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.2); color: #34d399;" th:text="${mensajeExito}"></div>
+        <div th:if="${mensajeError}" class="alert alert-danger" style="border-radius: 12px; background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.2); color: #f87171;" th:text="${mensajeError}"></div>
+
+        <form th:action="@{/configuracion/guardar}" th:object="${configuracion}" method="post">
+            
+            <div class="section-header">
+                <i class="bi bi-shop text-primary fs-5"></i> Identidad del Negocio
+            </div>
+            
+            <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                    <label class="form-label">Nombre Comercial *</label>
+                    <input type="text" th:field="*{nombreNegocio}" class="form-control" placeholder="RestaurantePRO" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Slogan o Lema</label>
+                    <input type="text" th:field="*{slogan}" class="form-control" placeholder="El mejor sabor">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">RFC / NIT / Identificador Fiscal</label>
+                    <input type="text" th:field="*{rfc}" class="form-control" placeholder="XAXX010101000">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Teléfono Local</label>
+                    <input type="text" th:field="*{telefono}" class="form-control" placeholder="55 1234 5678">
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Dirección Completa</label>
+                    <textarea th:field="*{direccion}" class="form-control" rows="2" placeholder="Calle, Número, Colonia, Ciudad, C.P."></textarea>
+                </div>
+            </div>
+
+            <div class="section-header mt-5">
+                <i class="bi bi-cash-coin text-warning fs-5"></i> Finanzas y Moneda
+            </div>
+            
+            <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                    <label class="form-label">Código Moneda (ISO)</label>
+                    <input type="text" th:field="*{moneda}" class="form-control" placeholder="MXN, USD, EUR..." maxlength="5">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Símbolo</label>
+                    <input type="text" th:field="*{simboloMoneda}" class="form-control" placeholder="$, €, £..." maxlength="5">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Porcentaje Impuesto (%)</label>
+                    <input type="number" th:field="*{porcentajeIva}" class="form-control" step="0.01" placeholder="16.00">
+                </div>
+                
+                <div class="col-md-6 mt-4">
+                    <div class="form-check form-switch d-flex align-items-center gap-2">
+                        <input class="form-check-input" type="checkbox" role="switch" id="ivaIncluidoCheck" th:field="*{ivaIncluido}" style="width: 2.5rem; height: 1.2rem; cursor: pointer;">
+                        <div>
+                            <label class="form-check-label text-white mb-0" for="ivaIncluidoCheck" style="font-weight: 500;">Precios ya incluyen Impuestos</label>
+                            <div style="font-size: 0.75rem; color: var(--text-muted);">Si se activa, el IVA se desglosará internamente en lugar de sumarse al final.</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6 mt-4">
+                    <div class="form-check form-switch d-flex align-items-center gap-2">
+                        <input class="form-check-input" type="checkbox" role="switch" id="descCheck" th:field="*{permitirDescuentos}" style="width: 2.5rem; height: 1.2rem; cursor: pointer;">
+                        <div>
+                            <label class="form-check-label text-white mb-0" for="descCheck" style="font-weight: 500;">Permitir Descuentos Manuales</label>
+                            <div style="font-size: 0.75rem; color: var(--text-muted);">Habilita o deshabilita la opción en el POS.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section-header mt-5">
+                <i class="bi bi-receipt-cutoff text-success fs-5"></i> Ticket de Venta
+            </div>
+
+            <div class="row g-3 mb-5">
+                <div class="col-12">
+                    <label class="form-label">Mensaje al pie del Ticket</label>
+                    <textarea th:field="*{mensajeTicket}" class="form-control" rows="2" placeholder="¡Vuelva pronto! Síguenos en FB: @Restaurante"></textarea>
+                    <small style="color:var(--text-muted); font-size: 0.75rem;">Este texto aparecerá al final de todos los recibos impresos para los clientes.</small>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end mt-4">
+                <button type="submit" class="btn-submit" style="width: auto; padding-left: 3rem; padding-right: 3rem;">
+                    <i class="bi bi-floppy-fill me-2"></i> Guardar Ajustes
+                </button>
+            </div>
+        </form>
+    </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
