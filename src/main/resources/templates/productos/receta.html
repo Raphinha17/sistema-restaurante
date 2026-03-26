@@ -5,81 +5,60 @@
     <title th:text="${titulo} + ' - RestaurantePRO'">Armar Escandallo / Receta</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
     <style>
-        :root {
-            --primary: #FF6B35; --primary-dark: #E85520; --secondary: #2D3561;
-            --sidebar-bg: #0F1117; --content-bg: #13161F; --card-bg: #1A1D2E;
-            --border: rgba(255,255,255,0.07); --text-main: #E8EAF0;
-            --text-muted: rgba(255,255,255,0.4); --sidebar-w: 260px;
-        }
-        * { box-sizing: border-box; }
-        body { font-family: 'Inter', sans-serif; background: var(--content-bg); color: var(--text-main); margin: 0; min-height: 100vh; }
-        .sidebar { position: fixed; top: 0; left: 0; width: var(--sidebar-w); height: 100vh; background: var(--sidebar-bg); border-right: 1px solid var(--border); display: flex; flex-direction: column; z-index: 100; overflow-y: auto; }
-        .sidebar-brand { padding: 1.75rem 1.5rem 1.25rem; border-bottom: 1px solid var(--border); }
-        .sidebar-brand h2 { font-size: 1.15rem; font-weight: 700; color: #fff; margin: 0; }
-        .sidebar-brand span { font-size: 0.72rem; color: var(--text-muted); }
-        .nav-section-label { padding: 1.25rem 1.5rem 0.4rem; font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); }
-        .nav-link-custom { display: flex; align-items: center; gap: 0.75rem; padding: 0.65rem 1.5rem; color: rgba(255,255,255,0.6); text-decoration: none; font-size: 0.9rem; font-weight: 500; border-left: 3px solid transparent; transition: all 0.18s; }
-        .nav-link-custom:hover { color: #fff; background: rgba(255,107,53,0.08); border-left-color: var(--primary); }
-        .nav-link-custom.activo { color: var(--primary); background: rgba(255,107,53,0.12); border-left-color: var(--primary); }
-        .nav-link-custom i { font-size: 1.05rem; width: 20px; }
-        .sidebar-user { margin-top: auto; padding: 1.25rem 1.5rem; border-top: 1px solid var(--border); display: flex; align-items: center; gap: 0.75rem; }
-        .user-avatar { width: 36px; height: 36px; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
-        .user-name { font-size: 0.85rem; font-weight: 600; color: #fff; }
-        .user-role { font-size: 0.72rem; color: var(--text-muted); }
-        .btn-logout { background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 0.25rem; transition: color 0.15s; margin-left: auto; }
-        .btn-logout:hover { color: #ff7e7e; }
-        .main-content { margin-left: var(--sidebar-w); min-height: 100vh; padding: 2rem 2.5rem; }
-        .page-header h1 { font-size: 1.6rem; font-weight: 700; color: #fff; }
-        .card-custom { background: var(--card-bg); border: 1px solid var(--border); border-radius: 16px; padding: 2rem; }
-        .form-control, .form-select { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: #fff; border-radius: 10px; padding: 0.7rem 1rem;}
-        .form-control:focus, .form-select:focus { background: rgba(255,255,255,0.08); border-color: var(--primary); color: #fff; box-shadow: 0 0 0 1px var(--primary); outline: none; }
-        .btn-primary-custom { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); border: none; color: #fff; border-radius: 10px; padding: 0.6rem 1.5rem; font-weight: 600; display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer; transition: all 0.2s;}
-        .table-custom { --bs-table-bg: transparent; --bs-table-color: var(--text-main); color: var(--text-main); border-color: var(--border); }
-        .table-custom thead th { background: rgba(255,255,255,.04) !important; color: rgba(255,255,255,.5); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.07em; padding: 0.85rem 1rem; border-bottom: 1px solid var(--border); }
-        .table-custom tbody td { padding: 0.85rem 1rem; vertical-align: middle; border-bottom: 1px solid var(--border); background: transparent !important; color: var(--text-main); }
-        .badge-info { background: rgba(59,130,246,0.15); color: #60a5fa; padding: 0.4rem 0.8rem; border-radius: 6px; font-weight: 600; font-size: 0.85rem; }
+        .main-content { margin-left: var(--sidebar-w); min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 4rem 2rem; }
+        .card-form { background: var(--card-bg); border: 1px solid var(--border); border-radius: 20px; padding: 2.5rem; width: 100%; max-width: 800px; box-shadow: 0 10px 40px rgba(0,0,0,0.3); }
+        .btn-submit { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); border: none; color: #fff; border-radius: 12px; padding: 0.9rem; font-weight: 700; font-size: 1rem; width: 100%; box-shadow: 0 4px 15px rgba(255,107,53,0.3); transition: all 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; cursor: pointer; }
+        .btn-submit:hover { transform: translateY(-1px); color: white;}
+        .form-control, .form-select { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: #fff; border-radius: 10px; padding: 0.75rem 1rem; }
+        .form-control:focus, .form-select:focus { background: rgba(255,255,255,0.08); border-color: var(--primary); color: #fff; box-shadow: 0 0 0 0.25rem rgba(255,107,53,0.2); }
+        .form-label { color: #A2A8BA; font-size: 0.72rem; text-transform: uppercase; font-weight: 600; margin-bottom: 0.5rem; display: block; letter-spacing: 0.05em;}
         option { background-color: #1A1D2E; color: #E8EAF0; }
+        .btn-cancel { background:rgba(255,255,255,0.05); color:#fff; border-radius:12px; padding:.9rem 1.5rem; font-weight:600; display: inline-flex; align-items: center; transition: all 0.2s; text-decoration: none; border: none; }
+        .btn-cancel:hover { background:rgba(255,255,255,0.1); color:#fff; }
+        .table-custom { --bs-table-bg: transparent; --bs-table-color: var(--text-main); color: var(--text-main); border-color: var(--border); margin-top: 1.5rem; margin-bottom: 0; }
+        .table-custom thead th { background: rgba(255,255,255,.04) !important; color: rgba(255,255,255,.5); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.07em; padding: 0.85rem 1rem; border-bottom: 1px solid var(--border); border-top: 1px solid var(--border); }
+        .table-custom tbody td { padding: 0.85rem 1rem; vertical-align: middle; border-bottom: 1px solid var(--border); background: transparent !important; color: var(--text-main); font-size: 0.9rem; }
+        .badge-info { background: rgba(59,130,246,0.15); color: #60a5fa; padding: 0.5rem 1rem; border-radius: 8px; font-weight: 600; font-size: 0.9rem; border: 1px solid rgba(59,130,246,0.2); display: flex; align-items: center; gap: 0.5rem;}
     </style>
 </head>
 <body>
 <nav th:replace="~{fragments/navigation :: sidebar}"></nav>
 
 <main class="main-content">
-    <div class="page-header d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h1 th:text="'Receta: ' + ${producto.nombre}">Platillo</h1>
-            <span style="color:var(--text-muted)">Estructura de costos e insumos (Escandallo)</span>
+    <div class="card-form">
+        <!-- Título -->
+        <div class="text-center mb-4">
+            <div style="font-size:3rem; margin-bottom:.5rem;">🍲</div>
+            <h2 class="fw-bold mb-1" th:text="'Receta: ' + ${producto.nombre}">Platillo</h2>
+            <p style="color:var(--text-muted); font-size:.85rem;">Estructura de costos e insumos (Escandallo)</p>
         </div>
-        <a th:href="@{/productos}" class="btn btn-outline-secondary" style="border-radius: 10px;">
-            <i class="bi bi-arrow-left"></i> Volver al Menú
-        </a>
-    </div>
 
-    <div class="card-custom">
-        <div th:if="${mensajeExito}" class="alert alert-success" th:text="${mensajeExito}"></div>
-        <div th:if="${mensajeError}" class="alert alert-danger" th:text="${mensajeError}"></div>
+        <div th:if="${mensajeExito}" class="alert alert-success" style="border-radius: 12px; background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.2); color: #34d399;" th:text="${mensajeExito}"></div>
+        <div th:if="${mensajeError}" class="alert alert-danger" style="border-radius: 12px; background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.2); color: #f87171;" th:text="${mensajeError}"></div>
 
-        <div class="d-flex flex-wrap gap-3 mb-4">
+        <!-- Indicadores Financieros -->
+        <div class="d-flex flex-wrap justify-content-center gap-3 mb-5 mt-2">
             <div class="badge-info">
-                P. Venta Sugerido: <span th:text="'$' + ${producto.precioVenta}">0.00</span>
+                <i class="bi bi-tag-fill"></i> P. Venta Sugerido: <span style="color:#fff;" th:text="'$' + ${producto.precioVenta}">0.00</span>
             </div>
-            <div class="badge-info" style="background: rgba(245,158,11,0.15); color: #f59e0b;">
-                Costo Production: <span th:text="'$' + ${costoProduccion}">0.00</span>
+            <div class="badge-info" style="background: rgba(245,158,11,0.1); color: #f59e0b; border-color: rgba(245,158,11,0.2);">
+                <i class="bi bi-calculator-fill"></i> Costo Producción: <span style="color:#fff;" th:text="'$' + ${costoProduccion}">0.00</span>
             </div>
             <div th:class="${(producto.precioVenta - costoProduccion) > 0 ? 'badge-info' : 'badge-info bg-danger-subtle text-danger'}" 
-                 style="background: rgba(16,185,129,0.15); color: #34d399;"
-                 th:text="'Utilidad Bruta: $' + (${#numbers.formatDecimal(producto.precioVenta - costoProduccion, 1, 2)})">
-                Margen
+                 style="background: rgba(16,185,129,0.1); color: #34d399; border-color: rgba(16,185,129,0.2);">
+                <i class="bi bi-graph-up-arrow"></i> Margen: <span style="color:#fff;" th:text="'$' + (${#numbers.formatDecimal(producto.precioVenta - costoProduccion, 1, 2)})">0.00</span>
             </div>
         </div>
 
-        <h5 class="mb-3">Añadir Insumo a la Receta</h5>
-        <form th:action="@{/recetas/agregar}" th:object="${receta}" method="post" class="row g-3 align-items-end mb-5">
+        <h5 class="mb-3" style="font-weight: 700; font-size: 1.1rem;"><i class="bi bi-plus-circle-fill me-2" style="color:var(--primary);"></i>Añadir Insumo a la Receta</h5>
+        <form th:action="@{/recetas/agregar}" th:object="${receta}" method="post" class="row g-3 align-items-end mb-5 p-4" style="background: rgba(255,255,255,0.02); border-radius: 16px; border: 1px solid rgba(255,255,255,0.05);">
             <input type="hidden" th:field="*{producto.id}">
             
-            <div class="col-md-6">
-                <label class="nav-section-label p-0 mb-2">Ingrediente / Insumo</label>
+            <div class="col-md-5">
+                <label class="form-label">Ingrediente / Insumo</label>
                 <select th:field="*{insumo}" class="form-select" required>
                     <option value="">Buscar en Inventario...</option>
                     <option th:each="ins : ${insumos}" th:value="${ins.id}" 
@@ -87,43 +66,57 @@
                 </select>
             </div>
             <div class="col-md-3">
-                <label class="nav-section-label p-0 mb-2">Cantidad</label>
+                <label class="form-label">Cantidad</label>
                 <input type="number" step="0.0001" th:field="*{cantidad}" class="form-control" placeholder="0.25" required>
             </div>
-            <div class="col-md-3">
-                <button type="submit" class="btn-primary-custom w-100 justify-content-center">Añadir Insumo</button>
+            <div class="col-md-4">
+                <button type="submit" class="btn-submit" style="padding: 0.75rem;">
+                    <i class="bi bi-plus-lg"></i> Añadir a Receta
+                </button>
             </div>
         </form>
 
-        <h5 class="mb-3">Composición de la Receta</h5>
-        <table class="table table-custom">
-            <thead>
-                <tr>
-                    <th>Insumo</th>
-                    <th>Cantidad Requerida</th>
-                    <th>Costo Parcial</th>
-                    <th class="text-center">Acciones</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr th:each="rec: ${producto.ingredientes}">
-                    <td class="fw-bold" th:text="${rec.insumo.nombre}">Tomate</td>
-                    <td th:text="${rec.cantidad} + ' ' + ${rec.insumo.unidadMedida}">0.5 Kg</td>
-                    <td style="color: #34d399;" th:text="'$' + (${#numbers.formatDecimal(rec.cantidad * rec.insumo.costoUnitario, 1, 2)})">$5.00</td>
-                    <td class="text-center">
-                        <button type="button" class="btn btn-sm btn-outline-danger border-0"
-                                th:data-id="${rec.id}"
-                                th:data-nombre="${rec.insumo.nombre}"
-                                onclick="abrirModalEliminar(this)">
-                            <i class="bi bi-trash"></i>
-                        </button>
-                    </td>
-                </tr>
-                <tr th:if="${#lists.isEmpty(producto.ingredientes)}">
-                    <td colspan="4" class="text-center text-muted py-4">Aún no has añadido ingredientes a esta receta.</td>
-                </tr>
-            </tbody>
-        </table>
+        <h5 class="mb-0" style="font-weight: 700; font-size: 1.1rem;"><i class="bi bi-list-ul me-2 text-info"></i>Composición de la Receta</h5>
+        <div class="table-responsive">
+            <table class="table table-custom">
+                <thead>
+                    <tr>
+                        <th style="border-top-left-radius: 10px;">Insumo</th>
+                        <th>Cantidad Requerida</th>
+                        <th>Costo Parcial</th>
+                        <th class="text-center" style="border-top-right-radius: 10px;">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="rec: ${producto.ingredientes}">
+                        <td class="fw-bold" style="color:#fff;" th:text="${rec.insumo.nombre}">Tomate</td>
+                        <td th:text="${rec.cantidad} + ' ' + ${rec.insumo.unidadMedida}">0.5 Kg</td>
+                        <td style="color: #34d399; font-weight: 600;" th:text="'$' + (${#numbers.formatDecimal(rec.cantidad * rec.insumo.costoUnitario, 1, 2)})">$5.00</td>
+                        <td class="text-center">
+                            <button type="button" class="btn btn-sm btn-outline-danger border-0"
+                                    style="border-radius: 8px;"
+                                    th:data-id="${rec.id}"
+                                    th:data-nombre="${rec.insumo.nombre}"
+                                    onclick="abrirModalEliminar(this)">
+                                <i class="bi bi-trash-fill"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(producto.ingredientes)}">
+                        <td colspan="4" class="text-center text-muted py-5">
+                            <i class="bi bi-inbox fs-4 d-block mb-2"></i>
+                            Aún no has añadido ingredientes a esta receta.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="d-flex justify-content-center mt-5">
+            <a th:href="@{/productos}" class="btn-cancel" style="padding: 0.8rem 2rem;">
+                <i class="bi bi-arrow-left me-2"></i> Volver al Menú
+            </a>
+        </div>
     </div>
 </main>
 

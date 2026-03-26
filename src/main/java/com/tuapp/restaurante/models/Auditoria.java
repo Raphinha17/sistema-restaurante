@@ -1,14 +1,10 @@
 package com.tuapp.restaurante.models;
 
 import jakarta.persistence.*;
-import lombok.Data;
-import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "auditoria")
-@Data
-@NoArgsConstructor
 public class Auditoria {
 
     @Id
@@ -29,6 +25,8 @@ public class Auditoria {
 
     private String modulo; // Inventario, POS, Menú, etc.
 
+    public Auditoria() {}
+
     public Auditoria(String usuario, String modulo, String accion, String descripcion) {
         this.usuario = usuario;
         this.modulo = modulo;
@@ -36,4 +34,17 @@ public class Auditoria {
         this.descripcion = descripcion;
         this.fecha = LocalDateTime.now();
     }
+
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
+    public String getUsuario() { return usuario; }
+    public void setUsuario(String usuario) { this.usuario = usuario; }
+    public String getAccion() { return accion; }
+    public void setAccion(String accion) { this.accion = accion; }
+    public String getDescripcion() { return descripcion; }
+    public void setDescripcion(String descripcion) { this.descripcion = descripcion; }
+    public LocalDateTime getFecha() { return fecha; }
+    public void setFecha(LocalDateTime fecha) { this.fecha = fecha; }
+    public String getModulo() { return modulo; }
+    public void setModulo(String modulo) { this.modulo = modulo; }
 }

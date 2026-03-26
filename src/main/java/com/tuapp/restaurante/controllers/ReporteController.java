@@ -2,7 +2,6 @@ package com.tuapp.restaurante.controllers;
 
 import com.tuapp.restaurante.models.Venta;
 import com.tuapp.restaurante.repositories.VentaRepository;
-import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -18,8 +17,13 @@ import java.util.List;
 
 @Controller
 @RequestMapping("/reportes")
-@RequiredArgsConstructor
 public class ReporteController {
+
+
+    public ReporteController(VentaRepository ventaRepository, com.tuapp.restaurante.repositories.InsumoRepository insumoRepository) {
+        this.ventaRepository = ventaRepository;
+        this.insumoRepository = insumoRepository;
+    }
 
     private final VentaRepository ventaRepository;
     private final com.tuapp.restaurante.repositories.InsumoRepository insumoRepository;

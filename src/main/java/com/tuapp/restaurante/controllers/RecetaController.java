@@ -5,7 +5,6 @@ import com.tuapp.restaurante.services.InsumoService;
 import com.tuapp.restaurante.services.ProductoService;
 import com.tuapp.restaurante.services.RecetaService;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -16,8 +15,14 @@ import java.math.BigDecimal;
 
 @Controller
 @RequestMapping("/recetas")
-@RequiredArgsConstructor
 public class RecetaController {
+
+
+    public RecetaController(RecetaService recetaService, ProductoService productoService, InsumoService insumoService) {
+        this.recetaService = recetaService;
+        this.productoService = productoService;
+        this.insumoService = insumoService;
+    }
 
     private final RecetaService recetaService;
     private final ProductoService productoService;

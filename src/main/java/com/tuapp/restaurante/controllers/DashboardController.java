@@ -5,7 +5,6 @@ import com.tuapp.restaurante.models.MovimientoInventario;
 import com.tuapp.restaurante.repositories.InsumoRepository;
 import com.tuapp.restaurante.repositories.MovimientoInventarioRepository;
 import com.tuapp.restaurante.repositories.ProductoRepository;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,8 +12,16 @@ import org.springframework.web.bind.annotation.GetMapping;
 import java.util.List;
 
 @Controller
-@RequiredArgsConstructor
 public class DashboardController {
+
+
+    public DashboardController(ProductoRepository productoRepository, InsumoRepository insumoRepository, MovimientoInventarioRepository movimientoRepository, com.tuapp.restaurante.repositories.VentaRepository ventaRepository, com.tuapp.restaurante.repositories.GastoRepository gastoRepository) {
+        this.productoRepository = productoRepository;
+        this.insumoRepository = insumoRepository;
+        this.movimientoRepository = movimientoRepository;
+        this.ventaRepository = ventaRepository;
+        this.gastoRepository = gastoRepository;
+    }
 
     private final ProductoRepository productoRepository;
     private final InsumoRepository insumoRepository;

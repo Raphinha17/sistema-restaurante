@@ -3,7 +3,6 @@ package com.tuapp.restaurante.controllers;
 import com.tuapp.restaurante.models.Mesa;
 import com.tuapp.restaurante.repositories.MesaRepository;
 import com.tuapp.restaurante.services.AuditoriaService;
-import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -15,8 +14,13 @@ import java.util.List;
 
 @Controller
 @RequestMapping("/mesas")
-@RequiredArgsConstructor
 public class MesaController {
+
+
+    public MesaController(MesaRepository mesaRepository, AuditoriaService auditoriaService) {
+        this.mesaRepository = mesaRepository;
+        this.auditoriaService = auditoriaService;
+    }
 
     private final MesaRepository mesaRepository;
     private final AuditoriaService auditoriaService;

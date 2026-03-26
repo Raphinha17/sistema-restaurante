@@ -1,13 +1,11 @@
 package com.tuapp.restaurante.models;
 
 import jakarta.persistence.*;
-import lombok.Data;
-import java.time.LocalDateTime;
+import java.io.Serializable;
 
 @Entity
 @Table(name = "mesas")
-@Data
-public class Mesa {
+public class Mesa implements Serializable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -19,26 +17,35 @@ public class Mesa {
     @Column(nullable = false)
     private Integer capacidad = 4;
 
-    /**
-     * LIBRE → disponible para sentarse.
-     * OCUPADA → hay clientes, cuenta abierta.
-     * SUCIA → clientes se fueron, pendiente de limpieza.
-     * RESERVADA → reservación futura.
-     */
     @Column(nullable = false)
     private String estado = "LIBRE";
 
-    /** Zona del restaurante (Interior, Terraza, Bar, etc.) */
     private String zona;
 
-    /** Momento en que se abrió la cuenta actual */
-    private LocalDateTime horaApertura;
+    private java.time.LocalDateTime horaApertura;
 
-    /** Nombre del mozo/cajero que abrió la cuenta */
     private String mozo;
 
-    /** Referencia a la Venta asociada cuando se cierra la cuenta */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "venta_id")
     private Venta ventaActual;
+
+    public Mesa() {}
+
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
+    public Integer getNumero() { return numero; }
+    public void setNumero(Integer numero) { this.numero = numero; }
+    public Integer getCapacidad() { return capacidad; }
+    public void setCapacidad(Integer capacidad) { this.capacidad = capacidad; }
+    public String getEstado() { return estado; }
+    public void setEstado(String estado) { this.estado = estado; }
+    public String getZona() { return zona; }
+    public void setZona(String zona) { this.zona = zona; }
+    public java.time.LocalDateTime getHoraApertura() { return horaApertura; }
+    public void setHoraApertura(java.time.LocalDateTime horaApertura) { this.horaApertura = horaApertura; }
+    public String getMozo() { return mozo; }
+    public void setMozo(String mozo) { this.mozo = mozo; }
+    public Venta getVentaActual() { return ventaActual; }
+    public void setVentaActual(Venta ventaActual) { this.ventaActual = ventaActual; }
 }

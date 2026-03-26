@@ -6,7 +6,6 @@ import com.tuapp.restaurante.services.InsumoService;
 import com.tuapp.restaurante.services.MovimientoInventarioService;
 import com.tuapp.restaurante.services.UsuarioService;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -16,8 +15,14 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 @RequestMapping("/movimientos")
-@RequiredArgsConstructor
 public class MovimientoInventarioController {
+
+
+    public MovimientoInventarioController(MovimientoInventarioService movimientoService, InsumoService insumoService, UsuarioService usuarioService) {
+        this.movimientoService = movimientoService;
+        this.insumoService = insumoService;
+        this.usuarioService = usuarioService;
+    }
 
     private final MovimientoInventarioService movimientoService;
     private final InsumoService insumoService;

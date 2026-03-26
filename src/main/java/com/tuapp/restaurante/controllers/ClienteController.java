@@ -2,7 +2,6 @@ package com.tuapp.restaurante.controllers;
 
 import com.tuapp.restaurante.models.Cliente;
 import com.tuapp.restaurante.repositories.ClienteRepository;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -13,8 +12,12 @@ import java.util.List;
 
 @Controller
 @RequestMapping("/clientes")
-@RequiredArgsConstructor
 public class ClienteController {
+
+
+    public ClienteController(ClienteRepository clienteRepository) {
+        this.clienteRepository = clienteRepository;
+    }
 
     private final ClienteRepository clienteRepository;
 

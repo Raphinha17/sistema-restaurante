@@ -2,7 +2,6 @@ package com.tuapp.restaurante.services;
 
 import com.tuapp.restaurante.models.Categoria;
 import com.tuapp.restaurante.repositories.CategoriaRepository;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,8 +15,12 @@ import java.util.Optional;
  * @Transactional → Gestión automática de transacciones.
  */
 @Service
-@RequiredArgsConstructor
 public class CategoriaService {
+
+
+    public CategoriaService(CategoriaRepository categoriaRepository) {
+        this.categoriaRepository = categoriaRepository;
+    }
 
     private final CategoriaRepository categoriaRepository;
 

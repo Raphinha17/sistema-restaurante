@@ -3,7 +3,6 @@ package com.tuapp.restaurante.controllers;
 import com.tuapp.restaurante.models.Proveedor;
 import com.tuapp.restaurante.services.ProveedorService;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -16,8 +15,12 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
  */
 @Controller
 @RequestMapping("/proveedores")
-@RequiredArgsConstructor
 public class ProveedorController {
+
+
+    public ProveedorController(ProveedorService proveedorService) {
+        this.proveedorService = proveedorService;
+    }
 
     private final ProveedorService proveedorService;
 

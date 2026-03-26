@@ -4,7 +4,6 @@ import com.tuapp.restaurante.models.Gasto;
 import com.tuapp.restaurante.models.Usuario;
 import com.tuapp.restaurante.repositories.GastoRepository;
 import com.tuapp.restaurante.services.UsuarioService;
-import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -15,8 +14,13 @@ import java.time.LocalDateTime;
 
 @Controller
 @RequestMapping("/gastos")
-@RequiredArgsConstructor
 public class GastoController {
+
+
+    public GastoController(GastoRepository gastoRepository, UsuarioService usuarioService) {
+        this.gastoRepository = gastoRepository;
+        this.usuarioService = usuarioService;
+    }
 
     private final GastoRepository gastoRepository;
     private final UsuarioService usuarioService;

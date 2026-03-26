@@ -4,15 +4,19 @@ import com.tuapp.restaurante.models.Insumo;
 import com.tuapp.restaurante.models.MovimientoInventario;
 import com.tuapp.restaurante.repositories.InsumoRepository;
 import com.tuapp.restaurante.repositories.MovimientoInventarioRepository;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 @Service
-@RequiredArgsConstructor
 public class MovimientoInventarioService {
+
+
+    public MovimientoInventarioService(MovimientoInventarioRepository movimientoRepository, InsumoRepository insumoRepository) {
+        this.movimientoRepository = movimientoRepository;
+        this.insumoRepository = insumoRepository;
+    }
 
     private final MovimientoInventarioRepository movimientoRepository;
     private final InsumoRepository insumoRepository;

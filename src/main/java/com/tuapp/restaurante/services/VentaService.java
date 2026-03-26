@@ -2,7 +2,6 @@ package com.tuapp.restaurante.services;
 
 import com.tuapp.restaurante.models.*;
 import com.tuapp.restaurante.repositories.*;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,8 +11,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Service
-@RequiredArgsConstructor
 public class VentaService {
+
+
+    public VentaService(ProductoRepository productoRepository, InsumoRepository insumoRepository, MovimientoInventarioRepository movimientoInventarioRepository, VentaRepository ventaRepository, UsuarioRepository usuarioRepository, AuditoriaService auditoriaService) {
+        this.productoRepository = productoRepository;
+        this.insumoRepository = insumoRepository;
+        this.movimientoInventarioRepository = movimientoInventarioRepository;
+        this.ventaRepository = ventaRepository;
+        this.usuarioRepository = usuarioRepository;
+        this.auditoriaService = auditoriaService;
+    }
 
     private final ProductoRepository productoRepository;
     private final InsumoRepository insumoRepository;

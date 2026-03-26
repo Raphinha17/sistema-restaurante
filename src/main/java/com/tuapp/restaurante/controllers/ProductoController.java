@@ -5,7 +5,6 @@ import com.tuapp.restaurante.services.AuditoriaService;
 import com.tuapp.restaurante.services.CategoriaService;
 import com.tuapp.restaurante.services.ProductoService;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -14,8 +13,14 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 @RequestMapping("/productos")
-@RequiredArgsConstructor
 public class ProductoController {
+
+
+    public ProductoController(ProductoService productoService, CategoriaService categoriaService, AuditoriaService auditoriaService) {
+        this.productoService = productoService;
+        this.categoriaService = categoriaService;
+        this.auditoriaService = auditoriaService;
+    }
 
     private final ProductoService productoService;
     private final CategoriaService categoriaService;

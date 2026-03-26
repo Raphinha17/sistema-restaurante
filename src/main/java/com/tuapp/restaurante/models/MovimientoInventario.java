@@ -1,18 +1,9 @@
 package com.tuapp.restaurante.models;
 
 import jakarta.persistence.*;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-import lombok.AllArgsConstructor;
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
 @Entity
 @Table(name = "movimiento_inventario")
 public class MovimientoInventario {
@@ -29,13 +20,11 @@ public class MovimientoInventario {
     @JoinColumn(name = "usuario_id", nullable = false)
     private Usuario usuario;
 
-    @NotBlank(message = "El tipo de movimiento es obligatorio")
     @Column(name = "tipo_movimiento", nullable = false, length = 50)
     private String tipoMovimiento; // "ENTRADA", "SALIDA", "AJUSTE"
 
-    @NotNull(message = "La cantidad es obligatoria")
     @Column(name = "cantidad", nullable = false, precision = 10, scale = 2)
-    private BigDecimal cantidad; // Puede ser negativa en caso de "SALIDA" contable si se diseña así, pero aquí guardaremos positivo y el tipo_movimiento decide
+    private BigDecimal cantidad;
 
     @Column(name = "fecha", nullable = false, updatable = false)
     private LocalDateTime fecha;
@@ -43,10 +32,27 @@ public class MovimientoInventario {
     @Column(name = "comentario", columnDefinition = "TEXT")
     private String comentario;
 
+    public MovimientoInventario() {}
+
     @PrePersist
     protected void onCreate() {
         if (fecha == null) {
             fecha = LocalDateTime.now();
         }
     }
+
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
+    public Insumo getInsumo() { return insumo; }
+    public void setInsumo(Insumo insumo) { this.insumo = insumo; }
+    public Usuario getUsuario() { return usuario; }
+    public void setUsuario(Usuario usuario) { this.usuario = usuario; }
+    public String getTipoMovimiento() { return tipoMovimiento; }
+    public void setTipoMovimiento(String tipoMovimiento) { this.tipoMovimiento = tipoMovimiento; }
+    public BigDecimal getCantidad() { return cantidad; }
+    public void setCantidad(BigDecimal cantidad) { this.cantidad = cantidad; }
+    public LocalDateTime getFecha() { return fecha; }
+    public void setFecha(LocalDateTime fecha) { this.fecha = fecha; }
+    public String getComentario() { return comentario; }
+    public void setComentario(String comentario) { this.comentario = comentario; }
 }

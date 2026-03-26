@@ -2,7 +2,6 @@ package com.tuapp.restaurante.services;
 
 import com.tuapp.restaurante.models.Proveedor;
 import com.tuapp.restaurante.repositories.ProveedorRepository;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,8 +12,12 @@ import java.util.Optional;
  * Servicio de Proveedores con lógica CRUD básica.
  */
 @Service
-@RequiredArgsConstructor
 public class ProveedorService {
+
+
+    public ProveedorService(ProveedorRepository proveedorRepository) {
+        this.proveedorRepository = proveedorRepository;
+    }
 
     private final ProveedorRepository proveedorRepository;
 

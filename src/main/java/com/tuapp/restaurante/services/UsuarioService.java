@@ -2,7 +2,6 @@ package com.tuapp.restaurante.services;
 
 import com.tuapp.restaurante.models.Usuario;
 import com.tuapp.restaurante.repositories.UsuarioRepository;
-import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -17,8 +16,13 @@ import java.util.List;
 import java.util.Optional;
 
 @Service
-@RequiredArgsConstructor
 public class UsuarioService implements UserDetailsService {
+
+
+    public UsuarioService(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder) {
+        this.usuarioRepository = usuarioRepository;
+        this.passwordEncoder = passwordEncoder;
+    }
 
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;

@@ -3,7 +3,6 @@ package com.tuapp.restaurante.services;
 import com.tuapp.restaurante.models.Producto;
 import com.tuapp.restaurante.models.Receta;
 import com.tuapp.restaurante.repositories.ProductoRepository;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,8 +11,12 @@ import java.util.List;
 import java.util.Optional;
 
 @Service
-@RequiredArgsConstructor
 public class ProductoService {
+
+
+    public ProductoService(ProductoRepository productoRepository) {
+        this.productoRepository = productoRepository;
+    }
 
     private final ProductoRepository productoRepository;
 

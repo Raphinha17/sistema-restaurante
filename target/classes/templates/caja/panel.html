@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Corte de Caja - RestaurantePRO</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <style>
+        h1 { font-size: 2.2rem; font-weight: 800; color: #fff; letter-spacing: -0.02em; }
+        .caja-status { border-radius: 20px; padding: 2rem; border: 1px solid; text-align: center; }
+        .caja-abierta { background: rgba(16,185,129,0.07); border-color: rgba(16,185,129,0.3); }
+        .caja-cerrada { background: rgba(255,255,255,0.03); border-color: var(--border); }
+        .stat-box { background: rgba(255,255,255,0.04); border: 1px solid var(--border); border-radius: 14px; padding: 1.25rem; text-align: center; }
+        .stat-box .val { font-size: 1.6rem; font-weight: 800; }
+        .stat-box .lbl { font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 0.2rem; }
+        .table-custom { width: 100%; border-collapse: collapse; color: var(--text-main); }
+        .table-custom th { background: rgba(255,255,255,0.03); color: rgba(255,255,255,0.55); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.07em; padding: 0.85rem 1rem; border-bottom: 1px solid var(--border); }
+        .table-custom td { padding: 0.9rem 1rem; border-bottom: 1px solid var(--border); color: var(--text-main); vertical-align: middle; }
+        .badge-abierto { background: rgba(16,185,129,0.15); color: #34d399; padding: 0.25rem 0.75rem; border-radius: 20px; font-size: 0.72rem; font-weight: 700; }
+        .badge-cerrado { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.5); padding: 0.25rem 0.75rem; border-radius: 20px; font-size: 0.72rem; font-weight: 700; }
+        .diff-positivo { color: #34d399; font-weight: 700; }
+        .diff-negativo { color: #f87171; font-weight: 700; }
+    </style>
+</head>
+<body>
+<nav th:replace="~{fragments/navigation :: sidebar}"></nav>
+
+<main class="main-content">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-end mb-4">
+        <div>
+            <h1>💰 Corte de Caja</h1>
+            <p style="color:var(--text-muted); margin:0; font-size:.88rem;">Apertura, cierre y arqueo de turnos</p>
+        </div>
+        <div th:if="${cajaActiva == null}">
+            <a href="/caja/abrir" class="btn-primary-custom">
+                <i class="bi bi-cash-coin"></i> Abrir Turno
+            </a>
+        </div>
+    </div>
+
+    <!-- Flash -->
+    <div th:if="${mensajeExito}" class="alert border-0 mb-4 d-flex gap-2 align-items-center"
+         style="background:rgba(16,185,129,0.12); color:#34d399; border-radius:14px; font-weight:600;">
+        <i class="bi bi-check-circle-fill fs-5"></i><span th:text="${mensajeExito}"></span>
+    </div>
+    <div th:if="${mensajeError}" class="alert border-0 mb-4"
+         style="background:rgba(239,68,68,0.12); color:#f87171; border-radius:14px;" th:text="${mensajeError}"></div>
+
+    <!-- Estado de Caja Activa -->
+    <div class="row g-4 mb-4">
+        <div class="col-12">
+            <div th:if="${cajaActiva != null}" class="card-custom caja-abierta p-3">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                    <div>
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <span style="width:10px;height:10px;background:#34d399;border-radius:50%;display:inline-block;"></span>
+                            <span style="font-size:.75rem; font-weight:700; color:#34d399; text-transform:uppercase; letter-spacing:.08em;">TURNO ACTIVO</span>
+                        </div>
+                        <div style="font-size:1.4rem; font-weight:800; color:#fff;">
+                            Cajero: <span th:text="${cajaActiva.cajero != null ? cajaActiva.cajero.username : 'Sistema'}">admin</span>
+                        </div>
+                        <div style="color:var(--text-muted); font-size:.85rem;">
+                            Apertura: <span th:text="${#temporals.format(cajaActiva.fechaApertura, 'dd/MM/yyyy HH:mm')}">00:00</span>
+                            &nbsp;|&nbsp; Fondo inicial: <strong style="color:#fff;" th:text="'$' + ${cajaActiva.montoInicial}">$0</strong>
+                        </div>
+                    </div>
+                    <a th:href="|/caja/cerrar/${cajaActiva.id}|" class="btn"
+                       style="background:rgba(255,107,53,.2); color:#ff6b35; border:1px solid rgba(255,107,53,.4); border-radius:12px; font-weight:700; padding:.75rem 1.5rem;">
+                        <i class="bi bi-lock-fill me-1"></i> Realizar Corte
+                    </a>
+                </div>
+            </div>
+            <div th:unless="${cajaActiva != null}" class="card-custom caja-cerrada p-3 text-center">
+                <i class="bi bi-cash-stack fs-1 mb-2" style="color:var(--text-muted);"></i>
+                <p style="color:var(--text-muted); margin:0;">No hay un turno abierto actualmente.</p>
+                <a href="/caja/abrir" class="btn-primary-custom mt-3 d-inline-flex">
+                    <i class="bi bi-play-circle-fill"></i> Iniciar Turno
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Historial de Cortes -->
+    <div class="card-custom p-0" style="overflow:hidden;">
+        <div class="p-4 border-bottom" style="border-color: var(--border)!important;">
+            <h5 class="mb-0 fw-bold" style="color:#fff;">📋 Historial de Turnos</h5>
+        </div>
+        <div class="table-responsive">
+            <table class="table-custom w-100">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Cajero</th>
+                        <th>Apertura</th>
+                        <th>Cierre</th>
+                        <th>Fondo Inicial</th>
+                        <th>Ventas Totales</th>
+                        <th>Diferencia</th>
+                        <th>Estado</th>
+                        <th class="text-center">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="c : ${historial}">
+                        <td style="font-weight:700;" th:text="${c.id}">1</td>
+                        <td>
+                            <span class="fw-600" th:text="${c.cajero != null ? c.cajero.username : 'N/A'}">admin</span>
+                        </td>
+                        <td style="font-size:.85rem;" th:text="${#temporals.format(c.fechaApertura, 'dd/MM HH:mm')}">-</td>
+                        <td style="font-size:.85rem; color:var(--text-muted);"
+                            th:text="${c.fechaCierre != null ? #temporals.format(c.fechaCierre, 'dd/MM HH:mm') : '—'}">—</td>
+                        <td th:text="'$' + ${c.montoInicial}">$0</td>
+                        <td style="color:#34d399; font-weight:700;"
+                            th:text="${c.totalVentas != null ? '$' + c.totalVentas : '—'}">—</td>
+                        <td>
+                            <span th:if="${c.diferencia != null}"
+                                  th:classappend="${c.diferencia >= 0 ? 'diff-positivo' : 'diff-negativo'}"
+                                  th:text="'$' + ${c.diferencia}">$0</span>
+                            <span th:unless="${c.diferencia != null}" style="color:var(--text-muted);">—</span>
+                        </td>
+                        <td>
+                            <span th:if="${c.estado == 'ABIERTO'}" class="badge-abierto">🟢 ABIERTO</span>
+                            <span th:unless="${c.estado == 'ABIERTO'}" class="badge-cerrado">✓ CERRADO</span>
+                        </td>
+                        <td class="text-center">
+                            <a th:if="${c.estado == 'ABIERTO'}"
+                               th:href="|/caja/cerrar/${c.id}|"
+                               style="color:#ff6b35; font-size:.8rem; font-weight:700; text-decoration:none;">
+                                <i class="bi bi-lock-fill"></i> Corte
+                            </a>
+                            <span th:unless="${c.estado == 'ABIERTO'}" style="color:var(--text-muted); font-size:.8rem;">—</span>
+                        </td>
+                    </tr>
+                    <tr th:if="${historial.isEmpty()}">
+                        <td colspan="9" class="text-center" style="color:var(--text-muted); padding:2rem;">
+                            Aún no se han registrado turnos.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

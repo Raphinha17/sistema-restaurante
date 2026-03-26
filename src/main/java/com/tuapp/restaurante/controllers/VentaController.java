@@ -6,7 +6,6 @@ import com.tuapp.restaurante.services.VentaService;
 import com.tuapp.restaurante.services.CategoriaService;
 import com.tuapp.restaurante.models.Usuario;
 import com.tuapp.restaurante.repositories.VentaRepository;
-import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -17,8 +16,16 @@ import java.util.List;
 
 @Controller
 @RequestMapping("/pos")
-@RequiredArgsConstructor
 public class VentaController {
+
+
+    public VentaController(VentaService ventaService, ProductoService productoService, UsuarioService usuarioService, CategoriaService categoriaService, VentaRepository ventaRepository) {
+        this.ventaService = ventaService;
+        this.productoService = productoService;
+        this.usuarioService = usuarioService;
+        this.categoriaService = categoriaService;
+        this.ventaRepository = ventaRepository;
+    }
 
     private final VentaService ventaService;
     private final ProductoService productoService;

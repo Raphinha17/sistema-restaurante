@@ -2,15 +2,18 @@ package com.tuapp.restaurante.services;
 
 import com.tuapp.restaurante.models.Auditoria;
 import com.tuapp.restaurante.repositories.AuditoriaRepository;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.time.LocalDateTime;
 
 @Service
-@RequiredArgsConstructor
 public class AuditoriaService {
+
+
+    public AuditoriaService(AuditoriaRepository auditRepo) {
+        this.auditRepo = auditRepo;
+    }
 
     private final AuditoriaRepository auditRepo;
 

@@ -3,17 +3,7 @@ package com.tuapp.restaurante.models;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-import lombok.AllArgsConstructor;
 
-/**
- * Entidad JPA que mapea la tabla 'categoria' en PostgreSQL.
- * Representa las categorías de ingredientes o productos del restaurante.
- */
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
 @Entity
 @Table(name = "categoria")
 public class Categoria {
@@ -27,10 +17,20 @@ public class Categoria {
     @Column(name = "nombre", nullable = false, length = 100)
     private String nombre;
 
-    /**
-     * @Lob → Para campos de texto largo (TEXT en PostgreSQL).
-     * Es opcional aquí, pero columnDefinition = "TEXT" es más explícito.
-     */
     @Column(name = "descripcion", columnDefinition = "TEXT")
     private String descripcion;
+
+    public Categoria() {}
+    public Categoria(Long id, String nombre, String descripcion) {
+        this.id = id;
+        this.nombre = nombre;
+        this.descripcion = descripcion;
+    }
+
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
+    public String getNombre() { return nombre; }
+    public void setNombre(String nombre) { this.nombre = nombre; }
+    public String getDescripcion() { return descripcion; }
+    public void setDescripcion(String descripcion) { this.descripcion = descripcion; }
 }

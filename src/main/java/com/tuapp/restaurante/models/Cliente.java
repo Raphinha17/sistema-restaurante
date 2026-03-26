@@ -1,14 +1,13 @@
 package com.tuapp.restaurante.models;
 
 import jakarta.persistence.*;
-import lombok.Data;
+import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "clientes")
-@Data
-public class Cliente {
+public class Cliente implements Serializable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -20,45 +19,25 @@ public class Cliente {
     private String email;
     private String telefono;
 
-    /**
-     * Tipo de cliente: NORMAL o VIP.
-     * Los clientes VIP tienen acceso a crédito diferido (cuentas corrientes).
-     */
     @Column(nullable = false)
     private String tipo = "NORMAL"; // NORMAL, VIP
 
-    /**
-     * Sistema de puntos de lealtad.
-     * Cada compra puede otorgar puntos canjeables por descuentos.
-     */
     @Column(nullable = false)
     private Integer puntos = 0;
 
-    /**
-     * Crédito disponible para clientes VIP (cuanto les queda por usar).
-     * Se va reduciendo conforme consumen a crédito.
-     */
     @Column(precision = 10, scale = 2, nullable = false)
     private BigDecimal saldoCredito = BigDecimal.ZERO;
 
-    /**
-     * Límite máximo de crédito que el restaurante otorga al cliente VIP.
-     * El dueño lo configura por cliente.
-     */
     @Column(precision = 10, scale = 2, nullable = false)
     private BigDecimal limiteCredito = BigDecimal.ZERO;
 
-    /**
-     * Total acumulado que el cliente ha gastado en el restaurante (para métricas).
-     */
     @Column(precision = 12, scale = 2, nullable = false)
     private BigDecimal totalGastado = BigDecimal.ZERO;
 
-    /**
-     * Fecha de registro del cliente.
-     */
     @Column(nullable = false)
     private LocalDateTime fechaRegistro;
+
+    public Cliente() {}
 
     @PrePersist
     public void prePersist() {
@@ -66,4 +45,25 @@ public class Cliente {
             fechaRegistro = LocalDateTime.now();
         }
     }
+
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
+    public String getNombre() { return nombre; }
+    public void setNombre(String nombre) { this.nombre = nombre; }
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
+    public String getTelefono() { return telefono; }
+    public void setTelefono(String telefono) { this.telefono = telefono; }
+    public String getTipo() { return tipo; }
+    public void setTipo(String tipo) { this.tipo = tipo; }
+    public Integer getPuntos() { return puntos; }
+    public void setPuntos(Integer puntos) { this.puntos = puntos; }
+    public BigDecimal getSaldoCredito() { return saldoCredito; }
+    public void setSaldoCredito(BigDecimal saldoCredito) { this.saldoCredito = saldoCredito; }
+    public BigDecimal getLimiteCredito() { return limiteCredito; }
+    public void setLimiteCredito(BigDecimal limiteCredito) { this.limiteCredito = limiteCredito; }
+    public BigDecimal getTotalGastado() { return totalGastado; }
+    public void setTotalGastado(BigDecimal totalGastado) { this.totalGastado = totalGastado; }
+    public LocalDateTime getFechaRegistro() { return fechaRegistro; }
+    public void setFechaRegistro(LocalDateTime fechaRegistro) { this.fechaRegistro = fechaRegistro; }
 }

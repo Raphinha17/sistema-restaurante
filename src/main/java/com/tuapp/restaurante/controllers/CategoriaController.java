@@ -3,7 +3,6 @@ package com.tuapp.restaurante.controllers;
 import com.tuapp.restaurante.models.Categoria;
 import com.tuapp.restaurante.services.CategoriaService;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -19,8 +18,12 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
  */
 @Controller
 @RequestMapping("/categorias")
-@RequiredArgsConstructor
 public class CategoriaController {
+
+
+    public CategoriaController(CategoriaService categoriaService) {
+        this.categoriaService = categoriaService;
+    }
 
     private final CategoriaService categoriaService;
 

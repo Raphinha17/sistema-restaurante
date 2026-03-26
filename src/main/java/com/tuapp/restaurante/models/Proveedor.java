@@ -4,17 +4,7 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-import lombok.AllArgsConstructor;
 
-/**
- * Entidad JPA que mapea la tabla 'proveedor' en PostgreSQL.
- * Representa los proveedores de insumos del restaurante.
- */
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
 @Entity
 @Table(name = "proveedor")
 public class Proveedor {
@@ -36,11 +26,28 @@ public class Proveedor {
     @Column(name = "telefono", length = 20)
     private String telefono;
 
-    /**
-     * @Email → Valida que el formato del correo sea válido.
-     */
     @Email(message = "El formato del email no es válido")
     @Size(max = 100, message = "El email no puede exceder 100 caracteres")
     @Column(name = "email", length = 100)
     private String email;
+
+    public Proveedor() {}
+    public Proveedor(Long id, String nombreEmpresa, String contactoNombre, String telefono, String email) {
+        this.id = id;
+        this.nombreEmpresa = nombreEmpresa;
+        this.contactoNombre = contactoNombre;
+        this.telefono = telefono;
+        this.email = email;
+    }
+
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
+    public String getNombreEmpresa() { return nombreEmpresa; }
+    public void setNombreEmpresa(String nombreEmpresa) { this.nombreEmpresa = nombreEmpresa; }
+    public String getContactoNombre() { return contactoNombre; }
+    public void setContactoNombre(String contactoNombre) { this.contactoNombre = contactoNombre; }
+    public String getTelefono() { return telefono; }
+    public void setTelefono(String telefono) { this.telefono = telefono; }
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
 }
