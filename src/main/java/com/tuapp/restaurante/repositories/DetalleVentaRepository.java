@@ -6,4 +6,5 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface DetalleVentaRepository extends JpaRepository<DetalleVenta, Long> {
+    java.util.List<DetalleVenta> findByEstadoInOrderByVenta_FechaAsc(java.util.List<String> estados);
 }

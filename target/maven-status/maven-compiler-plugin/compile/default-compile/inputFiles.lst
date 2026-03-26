@@ -49,12 +49,14 @@ C:\Users\byraf\OneDrive\Desktop\ISC\ISC 6\Desarrollo web\Proyecto\src\main\java\
 C:\Users\byraf\OneDrive\Desktop\ISC\ISC 6\Desarrollo web\Proyecto\src\main\java\com\tuapp\restaurante\models\Cliente.java
 C:\Users\byraf\OneDrive\Desktop\ISC\ISC 6\Desarrollo web\Proyecto\src\main\java\com\tuapp\restaurante\repositories\ProveedorRepository.java
 C:\Users\byraf\OneDrive\Desktop\ISC\ISC 6\Desarrollo web\Proyecto\src\main\java\com\tuapp\restaurante\services\InsumoService.java
+C:\Users\byraf\OneDrive\Desktop\ISC\ISC 6\Desarrollo web\Proyecto\src\main\java\com\tuapp\restaurante\config\DatabaseFixer.java
 C:\Users\byraf\OneDrive\Desktop\ISC\ISC 6\Desarrollo web\Proyecto\src\main\java\com\tuapp\restaurante\controllers\CategoriaController.java
 C:\Users\byraf\OneDrive\Desktop\ISC\ISC 6\Desarrollo web\Proyecto\src\main\java\com\tuapp\restaurante\controllers\ConfiguracionController.java
 C:\Users\byraf\OneDrive\Desktop\ISC\ISC 6\Desarrollo web\Proyecto\src\main\java\com\tuapp\restaurante\controllers\ReporteController.java
 C:\Users\byraf\OneDrive\Desktop\ISC\ISC 6\Desarrollo web\Proyecto\src\main\java\com\tuapp\restaurante\models\Categoria.java
 C:\Users\byraf\OneDrive\Desktop\ISC\ISC 6\Desarrollo web\Proyecto\src\main\java\com\tuapp\restaurante\models\Gasto.java
 C:\Users\byraf\OneDrive\Desktop\ISC\ISC 6\Desarrollo web\Proyecto\src\main\java\com\tuapp\restaurante\repositories\MesaRepository.java
+C:\Users\byraf\OneDrive\Desktop\ISC\ISC 6\Desarrollo web\Proyecto\src\main\java\com\tuapp\restaurante\controllers\KdsController.java
 C:\Users\byraf\OneDrive\Desktop\ISC\ISC 6\Desarrollo web\Proyecto\src\main\java\com\tuapp\restaurante\controllers\RecetaController.java
 C:\Users\byraf\OneDrive\Desktop\ISC\ISC 6\Desarrollo web\Proyecto\src\main\java\com\tuapp\restaurante\repositories\ProductoRepository.java
 C:\Users\byraf\OneDrive\Desktop\ISC\ISC 6\Desarrollo web\Proyecto\src\main\java\com\tuapp\restaurante\services\AuditoriaService.java

@@ -37,6 +37,11 @@
        th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/reportes') ? 'activo' : ''}">
         <i class="bi bi-bar-chart-line-fill"></i> Reportes Diarios
     </a>
+    <a th:href="@{/kds}" class="nav-link-custom" 
+       sec:authorize="hasAnyRole('ADMIN','COCINERO')"
+       th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/kds') ? 'activo' : ''}">
+        <i class="bi bi-display"></i> KDS Cocina
+    </a>
 
     <!-- Operaciones (Visible for Admin/Gerente) -->
     <div sec:authorize="hasAnyRole('ADMIN','GERENTE')">

@@ -30,6 +30,9 @@ public class DetalleVenta {
     @Column(length = 255)
     private String notas;
 
+    @Column(length = 50, nullable = false)
+    private String estado = "PENDIENTE"; // PENDIENTE, PREPARANDO, LISTO, ENTREGADO
+
     public DetalleVenta() {}
 
     public Long getId() { return id; }
@@ -46,4 +49,6 @@ public class DetalleVenta {
     public void setSubtotal(BigDecimal subtotal) { this.subtotal = subtotal; }
     public String getNotas() { return notas; }
     public void setNotas(String notas) { this.notas = notas; }
+    public String getEstado() { return estado; }
+    public void setEstado(String estado) { this.estado = estado; }
 }

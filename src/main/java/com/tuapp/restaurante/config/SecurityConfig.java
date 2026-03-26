@@ -58,17 +58,19 @@ public class SecurityConfig {
                         // Rutas PÚBLICAS
                         .requestMatchers("/login", "/css/**", "/js/**", "/images/**", "/webjars/**").permitAll()
 
-                        // Usuarios: Solo ADMIN
-                        .requestMatchers("/usuarios/**").hasRole("ADMIN")
+                        // Usuarios y Configuración: Solo ADMIN
+                        .requestMatchers("/usuarios/**", "/configuracion/**").hasRole("ADMIN")
 
-                        // Operaciones Generales (Inventario, Recetas, Categorías, Proveedores): ADMIN o
-                        // GERENTE
+                        // Operaciones Generales (Inventario, Recetas, Categorías, Proveedores): ADMIN o GERENTE
                         .requestMatchers("/insumos/**", "/proveedores/**", "/categorias/**",
-                                "/productos/**", "/recetas/**", "/movimientos/**", "/dashboard/**")
+                                "/productos/**", "/recetas/**", "/movimientos/**", "/dashboard/**", "/clientes/**", "/gastos/**")
                         .hasAnyRole("ADMIN", "GERENTE")
 
-                        // Punto de Venta: Todos los roles autenticados
-                        .requestMatchers("/pos/**").hasAnyRole("ADMIN", "GERENTE", "EMPLEADO")
+                        // Punto de Venta y Mesas:
+                        .requestMatchers("/pos/**", "/mesas/**", "/caja/**").hasAnyRole("ADMIN", "GERENTE", "EMPLEADO", "MESERO")
+
+                        // KDS Cocina:
+                        .requestMatchers("/kds/**").hasAnyRole("ADMIN", "COCINERO")
 
                         // CUALQUIER otra ruta requiere autenticación
                         .anyRequest().authenticated())
