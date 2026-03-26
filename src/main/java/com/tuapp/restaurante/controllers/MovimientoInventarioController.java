@@ -17,16 +17,17 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @RequestMapping("/movimientos")
 public class MovimientoInventarioController {
 
+    private final MovimientoInventarioService movimientoService;
+    private final InsumoService insumoService;
+    private final UsuarioService usuarioService;
 
-    public MovimientoInventarioController(MovimientoInventarioService movimientoService, InsumoService insumoService, UsuarioService usuarioService) {
+    public MovimientoInventarioController(MovimientoInventarioService movimientoService,
+                                          InsumoService insumoService,
+                                          UsuarioService usuarioService) {
         this.movimientoService = movimientoService;
         this.insumoService = insumoService;
         this.usuarioService = usuarioService;
     }
-
-    private final MovimientoInventarioService movimientoService;
-    private final InsumoService insumoService;
-    private final UsuarioService usuarioService;
 
     @GetMapping("/insumo/{insumoId}")
     public String listarPorInsumo(@PathVariable Long insumoId, Model model, RedirectAttributes flash) {
@@ -61,29 +62,19 @@ public class MovimientoInventarioController {
                           Authentication auth,
                           RedirectAttributes flash,
                           Model model) {
-        
         if (result.hasErrors()) {
             model.addAttribute("titulo", "Registrar Movimiento");
             return "movimientos/registrar";
         }
-
         try {
-            // Asignar el usuario actual que hizo el movimiento
             Usuario usuarioActual = usuarioService.buscarPorUsername(auth.getName())
                     .orElseThrow(() -> new RuntimeException("Usuario autenticado no existe en BD"));
-            
             movimiento.setUsuario(usuarioActual);
-            
-            // Si es SALIDA o AJUSTE se podría recibir el número en positivo y aquí determinar
-            // O directamente confiar en que "ENTRADA" suma y "SALIDA" resta (lógica en el service)
-            // Si el user metió negativo en AJUSTE o SALIDA, depende de la vista. Se asume que el user ingresa valores positivos siempre y el tipo manda.
-            
             movimientoService.registrarMovimiento(movimiento);
             flash.addFlashAttribute("mensajeExito", "Movimiento registrado y stock actualizado.");
         } catch (Exception e) {
             flash.addFlashAttribute("mensajeError", "Error al registrar: " + e.getMessage());
         }
-
         return "redirect:/insumos";
     }
 }

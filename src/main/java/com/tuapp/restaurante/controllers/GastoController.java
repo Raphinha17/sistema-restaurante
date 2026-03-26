@@ -16,14 +16,13 @@ import java.time.LocalDateTime;
 @RequestMapping("/gastos")
 public class GastoController {
 
+    private final GastoRepository gastoRepository;
+    private final UsuarioService usuarioService;
 
     public GastoController(GastoRepository gastoRepository, UsuarioService usuarioService) {
         this.gastoRepository = gastoRepository;
         this.usuarioService = usuarioService;
     }
-
-    private final GastoRepository gastoRepository;
-    private final UsuarioService usuarioService;
 
     @GetMapping
     public String listar(Model model) {
@@ -46,7 +45,6 @@ public class GastoController {
             Usuario usuario = usuarioService.buscarPorUsername(auth.getName()).orElseThrow();
             gasto.setUsuario(usuario);
             if (gasto.getFecha() == null) gasto.setFecha(LocalDateTime.now());
-            
             gastoRepository.save(gasto);
             flash.addFlashAttribute("mensajeExito", "¡Gasto registrado con éxito!");
         } catch (Exception e) {
