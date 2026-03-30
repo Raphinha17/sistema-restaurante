@@ -42,20 +42,6 @@
             min-height: 100vh;
         }
 
-        /* ========== HEADER MÓVIL (NUEVO) ========== */
-        .mobile-header {
-            display: none;
-            position: fixed;
-            top: 0; left: 0; right: 0;
-            height: 60px;
-            background: var(--sidebar-bg);
-            border-bottom: 1px solid var(--border);
-            z-index: 1000;
-            padding: 0 1rem;
-            align-items: center;
-            justify-content: space-between;
-        }
-
         /* ========== SIDEBAR ========== */
         .sidebar {
             position: fixed;
@@ -66,8 +52,7 @@
             border-right: 1px solid var(--border);
             display: flex;
             flex-direction: column;
-            z-index: 1100; /* Mayor que mobile-header */
-            transition: transform 0.3s ease;
+            z-index: 100;
             overflow-y: auto;
         }
 
@@ -171,7 +156,6 @@
             margin-left: var(--sidebar-w);
             min-height: 100vh;
             padding: 2rem 2.5rem;
-            transition: margin-left 0.3s ease;
         }
 
         /* Encabezado de página */
@@ -240,7 +224,6 @@
             font-weight: 600;
             transition: transform 0.15s, box-shadow 0.15s;
             box-shadow: 0 4px 14px rgba(255,107,53,0.3);
-            text-decoration: none;
         }
 
         .btn-primary-custom:hover {
@@ -265,6 +248,49 @@
         }
 
         .btn-sm-icon:hover { background: rgba(255,255,255,0.08); color: #fff; }
+        .btn-sm-icon.editar:hover  { border-color: #4e95ff; color: #4e95ff; }
+        .btn-sm-icon.eliminar:hover { border-color: #ff7e7e; color: #ff7e7e; }
+
+        /* Alertas de flash */
+        .alerta-flash {
+            border-radius: 12px;
+            font-size: 0.88rem;
+            border: none;
+            padding: 0.85rem 1.25rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .alerta-exito { background: rgba(25,135,84,0.2);  color: #6ee7b4; }
+        .alerta-error { background: rgba(220,53,69,0.2);  color: #ff9ca6; }
+
+        /* Formularios */
+        .form-label-custom {
+            color: rgba(255,255,255,0.65);
+            font-size: 0.8rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .form-control-custom {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: #fff;
+            padding: 0.7rem 1rem;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+
+        .form-control-custom:focus {
+            background: rgba(255,255,255,0.08);
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(255,107,53,0.15);
+            color: #fff;
+        }
+
+        .form-control-custom::placeholder { color: rgba(255,255,255,0.2); }
+        .form-control-custom.is-invalid { border-color: #ff6b6b !important; }
 
         /* Badge de rol */
         .badge-rol {
@@ -278,52 +304,9 @@
         .badge-admin   { background: rgba(255,107,53,0.2);  color: var(--primary); }
         .badge-gerente { background: rgba(78,149,255,0.2);  color: #4e95ff; }
         .badge-empleado{ background: rgba(110,231,180,0.2); color: #6ee7b4; }
-
-        /* ========== MEDIA QUERIES (RESPONSIVE) ========== */
-        @media (max-width: 992px) {
-            .mobile-header {
-                display: flex;
-            }
-            .sidebar {
-                transform: translateX(-100%);
-            }
-            .sidebar.show {
-                transform: translateX(0);
-            }
-            .main-content {
-                margin-left: 0;
-                padding: 5.5rem 1rem 2rem;
-            }
-            .sidebar-overlay {
-                display: none;
-                position: fixed;
-                top: 0; left: 0; right: 0; bottom: 0;
-                background: rgba(0,0,0,0.5);
-                backdrop-filter: blur(4px);
-                z-index: 1050;
-            }
-            .sidebar-overlay.show {
-                display: block;
-            }
-        }
     </style>
 </head>
 <body>
-
-<!-- Overlay para cerrar sidebar móvil -->
-<div class="sidebar-overlay" id="sidebarOverlay"></div>
-
-<!-- Header móvil -->
-<div class="mobile-header">
-    <div class="d-flex align-items-center gap-2">
-        <span style="font-size:1.4rem">🍽️</span>
-        <h2 style="font-size:1rem; margin:0; color:#fff; font-weight:700;">RestaurantePRO</h2>
-    </div>
-    <button class="btn border-0 p-2" id="toggleSidebar" style="color:#fff; background:rgba(255,255,255,0.05); border-radius:10px;">
-        <i class="bi bi-list fs-3"></i>
-    </button>
-</div>
-
 <!-- ========================
      SIDEBAR
 ======================== -->
@@ -338,25 +321,5 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script>
-    // Lógica para el menú móvil
-    const sidebar = document.querySelector('.sidebar');
-    const overlay = document.getElementById('sidebarOverlay');
-    const toggleBtn = document.getElementById('toggleSidebar');
-
-    if (toggleBtn) {
-        toggleBtn.addEventListener('click', () => {
-            sidebar.classList.toggle('show');
-            overlay.classList.toggle('show');
-        });
-    }
-
-    if (overlay) {
-        overlay.addEventListener('click', () => {
-            sidebar.classList.remove('show');
-            overlay.classList.remove('show');
-        });
-    }
-</script>
 </body>
 </html>
