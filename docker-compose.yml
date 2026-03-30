@@ -1,0 +1,32 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: restaurante_db
+    restart: always
+    environment:
+      POSTGRES_DB: restaurante_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: hirofis17
+    ports:
+      - "5432:5432"
+    volumes:
+      - restaurante_data:/var/lib/postgresql/data
+
+  app:
+    build: .
+    container_name: restaurante_app
+    restart: always
+    depends_on:
+      - db
+    environment:
+      - DB_URL=jdbc:postgresql://db:5432/restaurante_db
+      - DB_USER=postgres
+      - DB_PASSWORD=hirofis17
+      - PORT=8080
+    ports:
+      - "8080:8080"
+
+volumes:
+  restaurante_data:

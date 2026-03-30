@@ -35,7 +35,12 @@ public class UsuarioService implements UserDetailsService {
                 .orElseThrow(() -> new UsernameNotFoundException(
                         "Usuario no encontrado: " + username));
 
-        SimpleGrantedAuthority autoridad = new SimpleGrantedAuthority(usuario.getRol());
+        // hasRole("MESERO") en Spring Security busca "ROLE_MESERO".
+        // Si el rol en BD ya tiene "ROLE_" no se duplica; si no, se agrega.
+        String rolConPrefijo = usuario.getRol().startsWith("ROLE_")
+                ? usuario.getRol()
+                : "ROLE_" + usuario.getRol();
+        SimpleGrantedAuthority autoridad = new SimpleGrantedAuthority(rolConPrefijo);
 
         return new User(
                 usuario.getUsername(),

@@ -251,7 +251,8 @@
                         <span style="color:rgba(255,255,255,0.7)">💵 Saldo en Efectivo</span>
                         <span class="fw-bold" id="mixto-efectivo-display" style="color:#34d399">$0.00</span>
                     </div>
-                    <div class="d-flex justify-content-between p-3" id="mixto-alerta" style="background:rgba(239,68,68,0.1); border-radius:12px; border:1px solid rgba(239,68,68,0.2); display:none!important">
+                    <div class="justify-content-between p-3 d-none" id="mixto-alerta"
+                         style="background:rgba(239,68,68,0.1); border-radius:12px; border:1px solid rgba(239,68,68,0.2);">
                         <span style="color:#f87171"><i class="bi bi-exclamation-triangle"></i> Tarjeta excede el total</span>
                     </div>
                 </div>
@@ -420,9 +421,20 @@
     function calcularMixto() {
         const total = calcCurrentTotal();
         const tarjeta = parseFloat(document.getElementById('inp-mixto-tarjeta').value) || 0;
-        const efectivo = total - tarjeta;
-        document.getElementById('mixto-efectivo-display').textContent = '$' + Math.max(0, efectivo).toFixed(2);
-        document.getElementById('mixto-alerta').style.display = tarjeta > total ? 'flex' : 'none';
+        const excede = tarjeta > total;
+        const efectivo = excede ? 0 : total - tarjeta;
+        document.getElementById('mixto-efectivo-display').textContent = '$' + efectivo.toFixed(2);
+        // Mostrar/ocultar alerta de exceso
+        const alerta = document.getElementById('mixto-alerta');
+        if (excede) {
+            alerta.classList.remove('d-none');
+            alerta.classList.add('d-flex');
+        } else {
+            alerta.classList.add('d-none');
+            alerta.classList.remove('d-flex');
+        }
+        // Deshabilitar botón confirmar si excede
+        document.getElementById('btn-confirmar-pago').disabled = excede;
     }
 
     function confirmarPago() {
@@ -439,7 +451,14 @@
             tarjeta = total;
         } else { // mixto
             const t = parseFloat(document.getElementById('inp-mixto-tarjeta').value) || 0;
-            if (t > total) { alert('El monto con tarjeta no puede exceder el total.'); return; }
+            if (t > total) {
+                alert('⚠️ El monto con tarjeta ($' + t.toFixed(2) + ') no puede exceder el total ($' + total.toFixed(2) + ').');
+                return;
+            }
+            if (t <= 0) {
+                alert('⚠️ Ingrese un monto válido para tarjeta.');
+                return;
+            }
             metodo = 'MIXTO';
             tarjeta = t;
             efectivo = total - t;
@@ -449,6 +468,9 @@
         document.getElementById('field-montoEfectivo').value = efectivo.toFixed(2);
         document.getElementById('field-montoTarjeta').value = tarjeta.toFixed(2);
         renderHiddenInputs();
+
+        // Enviar el formulario — el servidor redirigirá al ticket
+        // Para recibir el ticketId usamos el endpoint que redirige a /pos/ticket/{id}
         document.getElementById('checkout-form').submit();
     }
 

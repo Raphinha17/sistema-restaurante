@@ -3,6 +3,7 @@ package com.tuapp.restaurante.controllers;
 import com.tuapp.restaurante.models.Usuario;
 import com.tuapp.restaurante.repositories.VentaRepository;
 import com.tuapp.restaurante.services.CategoriaService;
+import com.tuapp.restaurante.services.ConfiguracionService;
 import com.tuapp.restaurante.services.ProductoService;
 import com.tuapp.restaurante.services.UsuarioService;
 import com.tuapp.restaurante.services.VentaService;
@@ -24,15 +25,17 @@ public class VentaController {
     private final UsuarioService usuarioService;
     private final CategoriaService categoriaService;
     private final VentaRepository ventaRepository;
+    private final ConfiguracionService configuracionService;
 
     public VentaController(VentaService ventaService, ProductoService productoService,
                            UsuarioService usuarioService, CategoriaService categoriaService,
-                           VentaRepository ventaRepository) {
+                           VentaRepository ventaRepository, ConfiguracionService configuracionService) {
         this.ventaService = ventaService;
         this.productoService = productoService;
         this.usuarioService = usuarioService;
         this.categoriaService = categoriaService;
         this.ventaRepository = ventaRepository;
+        this.configuracionService = configuracionService;
     }
 
     @GetMapping
@@ -51,7 +54,15 @@ public class VentaController {
     @GetMapping("/ticket/{id}")
     public String verTicket(@PathVariable Long id, Model model) {
         model.addAttribute("venta", ventaRepository.findById(id).orElseThrow());
+        model.addAttribute("config", configuracionService.obtener());
         return "pos/ticket";
+    }
+
+    @GetMapping("/cocina/{id}")
+    public String verComandaCocina(@PathVariable Long id, Model model) {
+        model.addAttribute("venta", ventaRepository.findById(id).orElseThrow());
+        model.addAttribute("config", configuracionService.obtener());
+        return "pos/cocina";
     }
 
     @PostMapping("/venta-multiple")
@@ -69,7 +80,8 @@ public class VentaController {
             com.tuapp.restaurante.models.Venta v = ventaService.procesarVentasMultiples(
                     productoIds, cantidades, notas, usuarioAuth.getId(),
                     metodoPago, montoEfectivo, montoTarjeta);
-            flash.addFlashAttribute("mensajeExito", "¡Ticket procesado con éxito!");
+            
+            flash.addFlashAttribute("mensajeExito", "¡Venta procesada con éxito!");
             flash.addFlashAttribute("ultimoTicketId", v.getId());
         } catch (RuntimeException re) {
             flash.addFlashAttribute("mensajeError", "Error al procesar pedido: " + re.getMessage());

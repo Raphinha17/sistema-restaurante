@@ -45,8 +45,11 @@
             <form th:action="@{/reportes}" method="get" class="d-flex align-items-center gap-2">
                 <input type="date" name="fecha" th:value="${fechaSeleccionada}" class="form-control-dark" onchange="this.form.submit()">
             </form>
+            <a th:href="@{/reportes/ventas/pdf(fecha=${fechaSeleccionada})}" class="btn-primary-custom btn-print-action" style="background: linear-gradient(135deg, #FF6B35, #E85520); text-decoration: none;">
+                <i class="bi bi-file-earmark-pdf-fill"></i> Vista Imprimible / PDF
+            </a>
             <button onclick="window.print()" class="btn-primary-custom btn-print-action">
-                <i class="bi bi-printer-fill"></i> Imprimir Reporte
+                <i class="bi bi-printer-fill"></i> Imprimir Rápido
             </button>
         </div>
     </div>
