@@ -21,7 +21,7 @@ body {
     min-height: 100vh; 
 }
 
-/* Sidebar Styling */
+/* ========== SIDEBAR ========== */
 .sidebar { 
     position: fixed; 
     top: 0; 
@@ -32,8 +32,37 @@ body {
     border-right: 1px solid var(--border); 
     display: flex; 
     flex-direction: column; 
-    z-index: 100; 
+    z-index: 1100; 
     overflow-y: auto; 
+    transition: transform 0.3s ease;
+}
+
+/* ========== MOBILE HEADER ========== */
+.mobile-header {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 60px;
+    background: var(--sidebar-bg);
+    border-bottom: 1px solid var(--border);
+    z-index: 1000;
+    padding: 0 1rem;
+    align-items: center;
+    justify-content: space-between;
+}
+
+/* Sidebar overlay */
+.sidebar-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5);
+    backdrop-filter: blur(4px);
+    z-index: 1050;
+}
+
+.sidebar-overlay.show {
+    display: block;
 }
 
 .sidebar-brand { 
@@ -143,6 +172,7 @@ body {
     margin-left: var(--sidebar-w); 
     min-height: 100vh; 
     padding: 2.5rem; 
+    transition: margin-left 0.3s ease;
 }
 
 .card-custom { 
@@ -230,3 +260,21 @@ body {
 .form-control::placeholder { 
     color: rgba(255,255,255,0.35); 
 }
+
+/* ========== MEDIA QUERIES (RESPONSIVE) ========== */
+@media (max-width: 992px) {
+    .mobile-header {
+        display: flex;
+    }
+    .sidebar {
+        transform: translateX(-100%);
+    }
+    .sidebar.show {
+        transform: translateX(0);
+    }
+    .main-content {
+        margin-left: 0;
+        padding: 5.5rem 1rem 2rem;
+    }
+}
+

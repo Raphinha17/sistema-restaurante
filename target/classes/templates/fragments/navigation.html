@@ -1,113 +1,140 @@
-<nav xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" 
-     th:fragment="sidebar" class="sidebar">
-    <!-- Branding -->
-    <div class="sidebar-brand">
+<!-- Fragmento de navegación: Incluye Header Móvil, Overlay y Sidebar -->
+<th:block th:fragment="sidebar">
+    <!-- Overlay para cerrar sidebar móvil -->
+    <div class="sidebar-overlay" id="sidebarOverlay" 
+         onclick="document.querySelector('.sidebar').classList.remove('show'); document.getElementById('sidebarOverlay').classList.remove('show');"></div>
+
+    <!-- Header móvil (visible solo en pantallas pequeñas < 992px) -->
+    <div class="mobile-header">
         <div class="d-flex align-items-center gap-2">
-            <span style="font-size:1.6rem">🍽️</span>
-            <div><h2>RestaurantePRO</h2><span>Sistema de Gestión</span></div>
+            <span style="font-size:1.4rem">🍽️</span>
+            <h2 style="font-size:1rem; margin:0; color:#fff; font-weight:700;">RestaurantePRO</h2>
         </div>
+        <button class="btn border-0 p-2" type="button" 
+                onclick="document.querySelector('.sidebar').classList.add('show'); document.getElementById('sidebarOverlay').classList.add('show');"
+                style="color:#fff; background:rgba(255,255,255,0.05); border-radius:10px;">
+            <i class="bi bi-list fs-3"></i>
+        </button>
     </div>
-    
-    <!-- Principal -->
-    <div class="nav-section-label">Principal</div>
-    <a th:href="@{/dashboard}" class="nav-link-custom" 
-       sec:authorize="hasAnyRole('ADMIN','GERENTE')"
-       th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI == '/dashboard' ? 'activo' : ''}">
-        <i class="bi bi-grid-1x2-fill"></i> Dashboard
-    </a>
-    <a th:href="@{/pos}" class="nav-link-custom"
-       sec:authorize="hasAnyRole('ADMIN','GERENTE','EMPLEADO','MESERO')"
-       th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI == '/pos' ? 'activo' : ''}">
-        <i class="bi bi-cart-fill"></i> Punto de Venta
-    </a>
-    <a th:href="@{/mesas}" class="nav-link-custom"
-       sec:authorize="hasAnyRole('ADMIN','GERENTE','EMPLEADO','MESERO')"
-       th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/mesas') ? 'activo' : ''}">
-        <i class="bi bi-grid-3x3-gap-fill"></i> Mapa de Mesas
-    </a>
-    <a th:href="@{/caja}" class="nav-link-custom"
-       sec:authorize="hasAnyRole('ADMIN','GERENTE','EMPLEADO','MESERO')"
-       th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/caja') ? 'activo' : ''}">
-        <i class="bi bi-cash-coin"></i> Corte de Caja
-    </a>
-    <a th:href="@{/pos/historial}" class="nav-link-custom" 
-       sec:authorize="hasAnyRole('ADMIN','GERENTE')"
-       th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI == '/pos/historial' ? 'activo' : ''}">
-        <i class="bi bi-clock-history"></i> Historial Ventas
-    </a>
-    <a th:href="@{/reportes}" class="nav-link-custom" 
-       sec:authorize="hasAnyRole('ADMIN','GERENTE')"
-       th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/reportes') ? 'activo' : ''}">
-        <i class="bi bi-bar-chart-line-fill"></i> Reportes Diarios
-    </a>
-    <a th:href="@{/kds}" class="nav-link-custom" 
-       sec:authorize="hasAnyRole('ADMIN','COCINERO')"
-       th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/kds') ? 'activo' : ''}">
-        <i class="bi bi-display"></i> KDS Cocina
-    </a>
 
-    <!-- Operaciones (Visible for Admin/Gerente) -->
-    <div sec:authorize="hasAnyRole('ADMIN','GERENTE')">
-        <div class="nav-section-label">Operaciones</div>
-        <a th:href="@{/insumos}" class="nav-link-custom" 
-           th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/insumos') ? 'activo' : ''}">
-            <i class="bi bi-box-seam"></i> Inventario
-        </a>
-        <a th:href="@{/productos}" class="nav-link-custom" 
-           th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/productos') ? 'activo' : ''}">
-            <i class="bi bi-journal-code"></i> Menú y Recetas
-        </a>
-
-        <div class="nav-section-label">Catálogos</div>
-        <a th:href="@{/categorias}" class="nav-link-custom" 
-           th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/categorias') ? 'activo' : ''}">
-            <i class="bi bi-tags-fill"></i> Categorías
-        </a>
-        <a th:href="@{/proveedores}" class="nav-link-custom" 
-           th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/proveedores') ? 'activo' : ''}">
-            <i class="bi bi-truck"></i> Proveedores
-        </a>
+    <!-- Sidebar Principal -->
+    <nav class="sidebar">
+        <!-- Branding -->
+        <div class="sidebar-brand">
+            <div class="d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center gap-2">
+                    <span style="font-size:1.6rem">🍽️</span>
+                    <div><h2 style="margin:0">RestaurantePRO</h2><span style="font-size:0.7rem; color:rgba(255,255,255,0.4)">Sistema de Gestión</span></div>
+                </div>
+                <!-- Botón de cerrar solo visible en móvil -->
+                <button class="btn d-lg-none border-0 p-1 text-white opacity-50" 
+                        onclick="document.querySelector('.sidebar').classList.remove('show'); document.getElementById('sidebarOverlay').classList.remove('show');">
+                    <i class="bi bi-x-lg fs-4"></i>
+                </button>
+            </div>
+        </div>
         
-        <div class="nav-section-label">Finanzas</div>
-        <a th:href="@{/gastos}" class="nav-link-custom" 
-           th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/gastos') ? 'activo' : ''}">
-            <i class="bi bi-cash-stack"></i> Control de Gastos
+        <!-- Principal -->
+        <div class="nav-section-label">Principal</div>
+        <a th:href="@{/dashboard}" class="nav-link-custom" 
+           sec:authorize="hasAnyRole('ADMIN','GERENTE')"
+           th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI == '/dashboard' ? 'activo' : ''}">
+            <i class="bi bi-grid-1x2-fill"></i> Dashboard
+        </a>
+        <a th:href="@{/pos}" class="nav-link-custom"
+           sec:authorize="hasAnyRole('ADMIN','GERENTE','EMPLEADO','MESERO')"
+           th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI == '/pos' ? 'activo' : ''}">
+            <i class="bi bi-cart-fill"></i> Punto de Venta
+        </a>
+        <a th:href="@{/mesas}" class="nav-link-custom"
+           sec:authorize="hasAnyRole('ADMIN','GERENTE','EMPLEADO','MESERO')"
+           th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/mesas') ? 'activo' : ''}">
+            <i class="bi bi-grid-3x3-gap-fill"></i> Mapa de Mesas
+        </a>
+        <a th:href="@{/caja}" class="nav-link-custom"
+           sec:authorize="hasAnyRole('ADMIN','GERENTE','EMPLEADO','MESERO')"
+           th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/caja') ? 'activo' : ''}">
+            <i class="bi bi-cash-coin"></i> Corte de Caja
+        </a>
+        <a th:href="@{/pos/historial}" class="nav-link-custom" 
+           sec:authorize="hasAnyRole('ADMIN','GERENTE')"
+           th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI == '/pos/historial' ? 'activo' : ''}">
+            <i class="bi bi-clock-history"></i> Historial Ventas
+        </a>
+        <a th:href="@{/reportes}" class="nav-link-custom" 
+           sec:authorize="hasAnyRole('ADMIN','GERENTE')"
+           th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/reportes') ? 'activo' : ''}">
+            <i class="bi bi-bar-chart-line-fill"></i> Reportes Diarios
+        </a>
+        <a th:href="@{/kds}" class="nav-link-custom" 
+           sec:authorize="hasAnyRole('ADMIN','COCINERO')"
+           th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/kds') ? 'activo' : ''}">
+            <i class="bi bi-display"></i> KDS Cocina
         </a>
 
-        <div class="nav-section-label">CRM</div>
-        <a th:href="@{/clientes}" class="nav-link-custom"
-           th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/clientes') ? 'activo' : ''}">
-            <i class="bi bi-people-fill"></i> Clientes Frecuentes
-        </a>
-    </div>
+        <!-- Operaciones (Visible for Admin/Gerente) -->
+        <div sec:authorize="hasAnyRole('ADMIN','GERENTE')">
+            <div class="nav-section-label">Operaciones</div>
+            <a th:href="@{/insumos}" class="nav-link-custom" 
+               th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/insumos') ? 'activo' : ''}">
+                <i class="bi bi-box-seam"></i> Inventario
+            </a>
+            <a th:href="@{/productos}" class="nav-link-custom" 
+               th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/productos') ? 'activo' : ''}">
+                <i class="bi bi-journal-code"></i> Menú y Recetas
+            </a>
 
-    <!-- Administración (Admin only) -->
-    <div sec:authorize="hasRole('ADMIN')">
-        <div class="nav-section-label">Administración</div>
-        <a th:href="@{/usuarios}" class="nav-link-custom" 
-           th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/usuarios') ? 'activo' : ''}">
-            <i class="bi bi-people-fill"></i> Usuarios
-        </a>
-        <a th:href="@{/configuracion}" class="nav-link-custom" 
-           th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/configuracion') ? 'activo' : ''}">
-            <i class="bi bi-gear-fill"></i> Configuración
-        </a>
-    </div>
-    
-    <!-- User Profile & Logout -->
-    <div class="sidebar-user">
-        <div class="user-avatar">👤</div>
-        <div class="flex-grow-1">
-            <div class="user-name" sec:authentication="name">Usuario</div>
-            <div class="user-role" style="font-size:0.72rem;color:var(--text-muted)">Sesión activa</div>
+            <div class="nav-section-label">Catálogos</div>
+            <a th:href="@{/categorias}" class="nav-link-custom" 
+               th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/categorias') ? 'activo' : ''}">
+                <i class="bi bi-tags-fill"></i> Categorías
+            </a>
+            <a th:href="@{/proveedores}" class="nav-link-custom" 
+               th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/proveedores') ? 'activo' : ''}">
+                <i class="bi bi-truck"></i> Proveedores
+            </a>
+            
+            <div class="nav-section-label">Finanzas</div>
+            <a th:href="@{/gastos}" class="nav-link-custom" 
+               th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/gastos') ? 'activo' : ''}">
+                <i class="bi bi-cash-stack"></i> Control de Gastos
+            </a>
+
+            <div class="nav-section-label">CRM</div>
+            <a th:href="@{/clientes}" class="nav-link-custom"
+               th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/clientes') ? 'activo' : ''}">
+                <i class="bi bi-people-fill"></i> Clientes Frecuentes
+            </a>
         </div>
-        <form th:action="@{/logout}" method="post" class="m-0 ms-auto">
-            <button type="submit" class="border-0 p-0" 
-                    style="background:transparent; color:rgba(255,255,255,0.7); transition: all 0.2s; cursor:pointer;" 
-                    onmouseover="this.style.color='#f87171'" 
-                    onmouseout="this.style.color='rgba(255,255,255,0.7)'">
-                <i class="bi bi-box-arrow-right fs-4"></i>
-            </button>
-        </form>
-    </div>
-</nav>
+
+        <!-- Administración (Admin only) -->
+        <div sec:authorize="hasRole('ADMIN')">
+            <div class="nav-section-label">Administración</div>
+            <a th:href="@{/usuarios}" class="nav-link-custom" 
+               th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/usuarios') ? 'activo' : ''}">
+                <i class="bi bi-people-fill"></i> Usuarios
+            </a>
+            <a th:href="@{/configuracion}" class="nav-link-custom" 
+               th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/configuracion') ? 'activo' : ''}">
+                <i class="bi bi-gear-fill"></i> Configuración
+            </a>
+        </div>
+        
+        <!-- User Profile & Logout -->
+        <div class="sidebar-user">
+            <div class="user-avatar">👤</div>
+            <div class="flex-grow-1">
+                <div class="user-name" sec:authentication="name">Usuario</div>
+                <div class="user-role" style="font-size:0.72rem;color:var(--text-muted)">Sesión activa</div>
+            </div>
+            <form th:action="@{/logout}" method="post" class="m-0 ms-auto">
+                <button type="submit" class="border-0 p-0" 
+                        style="background:transparent; color:rgba(255,255,255,0.7); transition: all 0.2s; cursor:pointer;" 
+                        onmouseover="this.style.color='#f87171'" 
+                        onmouseout="this.style.color='rgba(255,255,255,0.7)'">
+                    <i class="bi bi-box-arrow-right fs-4"></i>
+                </button>
+            </form>
+        </div>
+    </nav>
+</th:block>
