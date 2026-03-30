@@ -31,7 +31,7 @@ public class DashboardController {
 
     @GetMapping("/dashboard")
     public String dashboard(Model model) {
-        long totalProductos = productoRepository.count();
+        long totalProductos = productoRepository.countByActivoTrue();
         List<Insumo> insumosCriticos = insumoRepository.findInsumosConStockCritico();
         List<MovimientoInventario> ultimosMovimientos = movimientoRepository.findTop10ByOrderByFechaDesc();
 
@@ -40,7 +40,7 @@ public class DashboardController {
                 .map(v -> v.getTotal() != null ? v.getTotal() : java.math.BigDecimal.ZERO)
                 .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
         
-        java.math.BigDecimal totalGastos = gastoRepository.findAll().stream()
+        java.math.BigDecimal totalGastos = gastoRepository.findByActivoTrue().stream()
                 .map(com.tuapp.restaurante.models.Gasto::getMonto)
                 .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
 

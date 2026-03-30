@@ -1,12 +1,10 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head>
-    <meta charset="UTF-8">
-    <title>Egresos y Gastos - RestaurantePRO</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
-    <link rel="stylesheet" th:href="@{/css/style.css}">
-    <style>
+<html lang="es"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{base :: header}"></head>
+<body th:replace="~{base :: layout(~{::body/content()})}">
+<style>
         .page-header h1 { font-size: 1.8rem; font-weight: 700; color: #fff; margin-bottom: 0.2rem; }
         .table-custom { width: 100%; border-collapse: separate; border-spacing: 0 8px; color: var(--text-main); }
         .table-custom th { color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; padding: 1rem; border: none; font-weight: 600; }
@@ -14,10 +12,6 @@
         .table-custom tr td:first-child { border-radius: 12px 0 0 12px; }
         .table-custom tr td:last-child { border-radius: 0 12px 12px 0; }
     </style>
-</head>
-<body>
-<nav th:replace="~{fragments/navigation :: sidebar}"></nav>
-
 <main class="main-content">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
@@ -30,6 +24,7 @@
     </div>
 
     <div th:if="${mensajeExito}" class="alert alert-success border-0 mb-4" th:text="${mensajeExito}" style="background: rgba(16,185,129,0.1); color: #34d399;"></div>
+    <div th:if="${mensajeError}" class="alert alert-danger border-0 mb-4" th:text="${mensajeError}" style="background: rgba(239,68,68,0.1); color: #f87171;"></div>
 
     <div class="card-custom">
         <div class="table-responsive">
@@ -54,9 +49,12 @@
                         <td th:text="${g.usuario.username}">User</td>
                         <td class="text-end fw-bold text-danger" th:text="'-$' + ${g.monto}">$0.00</td>
                         <td class="text-center">
-                            <a th:href="@{'/gastos/eliminar/' + ${g.id}}" class="text-danger p-2" onclick="return confirm('¿Eliminar este registro?')">
+                            <button type="button" class="p-0 border-0 bg-transparent text-danger"
+                                    th:data-id="${g.id}"
+                                    th:data-descripcion="${g.descripcion}"
+                                    onclick="abrirModalEliminar(this)">
                                 <i class="bi bi-trash3-fill"></i>
-                            </a>
+                            </button>
                         </td>
                     </tr>
                     <tr th:if="${gastos.isEmpty()}">
@@ -67,6 +65,42 @@
         </div>
     </div>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- Modal de Eliminación mejorado -->
+<div class="modal fade" id="modalEliminar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="background:#1A1D2E;border:1px solid rgba(255,255,255,0.1);border-radius:20px">
+            <div class="modal-header border-0 pb-0">
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center py-4">
+                <div class="icon-box mb-3" style="font-size: 3.5rem; color: #f87171;">
+                    <i class="bi bi-exclamation-circle"></i>
+                </div>
+                <h4 class="fw-bold mb-2">¿Eliminar registro?</h4>
+                <p class="text-muted">Estás a punto de eliminar el gasto: <br> <strong id="descGasto" class="text-white"></strong></p>
+                <div class="d-flex gap-2 justify-content-center mt-4">
+                    <button type="button" class="btn btn-outline-light px-4" data-bs-dismiss="modal" style="border-radius:10px">Cancelar</button>
+                    <form id="formEliminar" method="post" th:action="@{/gastos/eliminar/0}">
+                        <button type="submit" class="btn btn-danger px-4" style="border-radius:10px; background:#ef4444; border:none">
+                            Sí, Eliminar
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function abrirModalEliminar(btn) {
+        const id = btn.dataset.id;
+        const desc = btn.dataset.descripcion;
+        document.getElementById('descGasto').textContent = desc;
+        document.getElementById('formEliminar').action = '/gastos/eliminar/' + id;
+        const modal = new bootstrap.Modal(document.getElementById('modalEliminar'));
+        modal.show();
+    }
+</script>
 </body>
 </html>

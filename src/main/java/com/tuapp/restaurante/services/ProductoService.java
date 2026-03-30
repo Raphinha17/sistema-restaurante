@@ -22,7 +22,7 @@ public class ProductoService {
 
     @Transactional(readOnly = true)
     public List<Producto> listarTodos() {
-        return productoRepository.findAll();
+        return productoRepository.findByActivoTrue();
     }
 
     @Transactional(readOnly = true)
@@ -37,6 +37,15 @@ public class ProductoService {
 
     @Transactional
     public void eliminar(Long id) {
+        productoRepository.findById(id).ifPresent(p -> {
+            p.setActivo(false);
+            productoRepository.save(p);
+        });
+    }
+    
+    // Método para borrado físico si se necesitara (opcional)
+    @Transactional
+    public void eliminarPermanente(Long id) {
         productoRepository.deleteById(id);
     }
 

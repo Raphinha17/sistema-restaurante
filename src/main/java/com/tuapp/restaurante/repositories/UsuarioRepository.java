@@ -4,7 +4,8 @@ import com.tuapp.restaurante.models.Usuario;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
-import java.util.Optional;
+import java.util.List;
+import java.util.List;
 
 /**
  * Repositorio JPA para la entidad Usuario.
@@ -18,11 +19,12 @@ import java.util.Optional;
 @Repository
 public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
+    java.util.Optional<Usuario> findByUsername(String username);
+
     /**
-     * Spring Data JPA deriva la consulta del nombre del método:
-     * SELECT * FROM usuario WHERE username = ?
+     * Busca todos los usuarios que están activos.
      */
-    Optional<Usuario> findByUsername(String username);
+    List<Usuario> findByActivoTrue();
 
     /**
      * Verifica si ya existe un usuario con ese username (para validación).

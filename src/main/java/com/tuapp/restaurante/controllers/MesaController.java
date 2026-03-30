@@ -28,7 +28,7 @@ public class MesaController {
     // ─── MAPA VISUAL ─────────────────────────────────────────────────────────────
     @GetMapping
     public String mapa(Model model) {
-        List<Mesa> todas = mesaRepository.findAllByOrderByNumeroAsc();
+        List<Mesa> todas = mesaRepository.findByActivoTrueOrderByNumeroAsc();
         long libres   = todas.stream().filter(m -> "LIBRE".equals(m.getEstado())).count();
         long ocupadas = todas.stream().filter(m -> "OCUPADA".equals(m.getEstado())).count();
         long sucias   = todas.stream().filter(m -> "SUCIA".equals(m.getEstado())).count();
@@ -112,7 +112,8 @@ public class MesaController {
                 flash.addFlashAttribute("mensajeError", "No se puede eliminar una mesa ocupada.");
                 return;
             }
-            mesaRepository.deleteById(id);
+            mesa.setActivo(false);
+            mesaRepository.save(mesa);
             flash.addFlashAttribute("mensajeExito", "Mesa eliminada correctamente.");
         });
         return "redirect:/mesas";

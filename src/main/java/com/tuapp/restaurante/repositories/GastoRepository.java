@@ -8,7 +8,8 @@ import java.util.List;
 
 @Repository
 public interface GastoRepository extends JpaRepository<Gasto, Long> {
-    List<Gasto> findByOrderByFechaDesc();
+    List<Gasto> findByActivoTrue();
+    List<Gasto> findByActivoTrueOrderByFechaDesc();
 
-    List<Gasto> findByFechaBetweenOrderByFechaDesc(LocalDateTime start, LocalDateTime end);
+    List<Gasto> findByActivoTrueAndFechaBetweenOrderByFechaDesc(LocalDateTime start, LocalDateTime end);
 }

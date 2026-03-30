@@ -24,7 +24,7 @@ public class ClienteController {
     // ─── LISTAR ─────────────────────────────────────────────────────────────────
     @GetMapping
     public String listar(Model model) {
-        List<Cliente> todos = clienteRepository.findAllByOrderByPuntosDesc();
+        List<Cliente> todos = clienteRepository.findByActivoTrue();
         long totalVip = todos.stream().filter(c -> "VIP".equals(c.getTipo())).count();
         long conDeuda = clienteRepository.findClientesConDeuda().size();
         int totalPuntos = todos.stream().mapToInt(Cliente::getPuntos).sum();
@@ -74,6 +74,9 @@ public class ClienteController {
                     }
                     if (cliente.getPuntos() == null) {
                         cliente.setPuntos(existing.getPuntos());
+                    }
+                    if (cliente.getFechaRegistro() == null) {
+                        cliente.setFechaRegistro(existing.getFechaRegistro());
                     }
                 });
             }
@@ -136,7 +139,10 @@ public class ClienteController {
     // ─── ELIMINAR ────────────────────────────────────────────────────────────────
     @PostMapping("/eliminar/{id}")
     public String eliminar(@PathVariable Long id, RedirectAttributes flash) {
-        clienteRepository.deleteById(id);
+        clienteRepository.findById(id).ifPresent(c -> {
+            c.setActivo(false);
+            clienteRepository.save(c);
+        });
         flash.addFlashAttribute("mensajeExito", "Cliente eliminado.");
         return "redirect:/clientes";
     }

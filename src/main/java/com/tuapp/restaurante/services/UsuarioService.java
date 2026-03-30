@@ -32,8 +32,9 @@ public class UsuarioService implements UserDetailsService {
     @Transactional(readOnly = true)
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
         Usuario usuario = usuarioRepository.findByUsername(username)
+                .filter(Usuario::isActivo)
                 .orElseThrow(() -> new UsernameNotFoundException(
-                        "Usuario no encontrado: " + username));
+                        "Usuario no encontrado o inactivo: " + username));
 
         // hasRole("MESERO") en Spring Security busca "ROLE_MESERO".
         // Si el rol en BD ya tiene "ROLE_" no se duplica; si no, se agrega.
@@ -90,7 +91,7 @@ public class UsuarioService implements UserDetailsService {
     /** Lista todos los usuarios. */
     @Transactional(readOnly = true)
     public List<Usuario> listarTodos() {
-        return usuarioRepository.findAll();
+        return usuarioRepository.findByActivoTrue();
     }
 
     /** Busca un usuario por ID. */
@@ -108,6 +109,9 @@ public class UsuarioService implements UserDetailsService {
     /** Elimina un usuario por ID. */
     @Transactional
     public void eliminar(Long id) {
-        usuarioRepository.deleteById(id);
+        usuarioRepository.findById(id).ifPresent(u -> {
+            u.setActivo(false);
+            usuarioRepository.save(u);
+        });
     }
 }

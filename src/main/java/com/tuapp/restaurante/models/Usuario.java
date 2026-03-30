@@ -31,6 +31,9 @@ public class Usuario implements Serializable {
     @Column(name = "rol", nullable = false, length = 50)
     private String rol;
 
+    @Column(name = "activo", nullable = false, columnDefinition = "BOOLEAN DEFAULT true")
+    private boolean activo = true;
+
     public Usuario() {}
 
     public Usuario(Long id, String username, String password, String nombreCompleto, String rol) {
@@ -51,4 +54,6 @@ public class Usuario implements Serializable {
     public void setNombreCompleto(String nombreCompleto) { this.nombreCompleto = nombreCompleto; }
     public String getRol() { return rol; }
     public void setRol(String rol) { this.rol = rol; }
+    public boolean isActivo() { return activo; }
+    public void setActivo(boolean activo) { this.activo = activo; }
 }

@@ -27,6 +27,9 @@ public class Gasto {
     @JoinColumn(name = "usuario_id")
     private Usuario usuario;
 
+    @Column(name = "activo", nullable = false, columnDefinition = "BOOLEAN DEFAULT true")
+    private boolean activo = true;
+
     public Gasto() {}
 
     public Long getId() { return id; }
@@ -41,4 +44,6 @@ public class Gasto {
     public void setCategoria(String categoria) { this.categoria = categoria; }
     public Usuario getUsuario() { return usuario; }
     public void setUsuario(Usuario usuario) { this.usuario = usuario; }
+    public boolean isActivo() { return activo; }
+    public void setActivo(boolean activo) { this.activo = activo; }
 }

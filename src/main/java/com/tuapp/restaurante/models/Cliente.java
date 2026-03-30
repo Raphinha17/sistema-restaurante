@@ -37,6 +37,9 @@ public class Cliente implements Serializable {
     @Column(nullable = false)
     private LocalDateTime fechaRegistro;
 
+    @Column(name = "activo", nullable = false, columnDefinition = "BOOLEAN DEFAULT true")
+    private boolean activo = true;
+
     public Cliente() {}
 
     @PrePersist
@@ -66,4 +69,6 @@ public class Cliente implements Serializable {
     public void setTotalGastado(BigDecimal totalGastado) { this.totalGastado = totalGastado; }
     public LocalDateTime getFechaRegistro() { return fechaRegistro; }
     public void setFechaRegistro(LocalDateTime fechaRegistro) { this.fechaRegistro = fechaRegistro; }
+    public boolean isActivo() { return activo; }
+    public void setActivo(boolean activo) { this.activo = activo; }
 }

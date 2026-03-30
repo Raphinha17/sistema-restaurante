@@ -31,6 +31,9 @@ public class Proveedor {
     @Column(name = "email", length = 100)
     private String email;
 
+    @Column(name = "activo", nullable = false, columnDefinition = "BOOLEAN DEFAULT true")
+    private boolean activo = true;
+
     public Proveedor() {}
     public Proveedor(Long id, String nombreEmpresa, String contactoNombre, String telefono, String email) {
         this.id = id;
@@ -50,4 +53,6 @@ public class Proveedor {
     public void setTelefono(String telefono) { this.telefono = telefono; }
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }
+    public boolean isActivo() { return activo; }
+    public void setActivo(boolean activo) { this.activo = activo; }
 }

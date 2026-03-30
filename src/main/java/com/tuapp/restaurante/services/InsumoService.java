@@ -11,16 +11,15 @@ import java.util.Optional;
 @Service
 public class InsumoService {
 
+    private final InsumoRepository insumoRepository;
 
     public InsumoService(InsumoRepository insumoRepository) {
         this.insumoRepository = insumoRepository;
     }
 
-    private final InsumoRepository insumoRepository;
-
     @Transactional(readOnly = true)
     public List<Insumo> listarTodos() {
-        return insumoRepository.findAll();
+        return insumoRepository.findByActivoTrueOrderByIdAsc();
     }
 
     @Transactional(readOnly = true)
@@ -35,6 +34,9 @@ public class InsumoService {
 
     @Transactional
     public void eliminar(Long id) {
-        insumoRepository.deleteById(id);
+        insumoRepository.findById(id).ifPresent(insumo -> {
+            insumo.setActivo(false);
+            insumoRepository.save(insumo);
+        });
     }
 }

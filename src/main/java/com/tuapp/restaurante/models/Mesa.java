@@ -30,6 +30,9 @@ public class Mesa implements Serializable {
     @JoinColumn(name = "venta_id")
     private Venta ventaActual;
 
+    @Column(name = "activo", nullable = false, columnDefinition = "BOOLEAN DEFAULT true")
+    private boolean activo = true;
+
     public Mesa() {}
 
     public Long getId() { return id; }
@@ -48,4 +51,6 @@ public class Mesa implements Serializable {
     public void setMozo(String mozo) { this.mozo = mozo; }
     public Venta getVentaActual() { return ventaActual; }
     public void setVentaActual(Venta ventaActual) { this.ventaActual = ventaActual; }
+    public boolean isActivo() { return activo; }
+    public void setActivo(boolean activo) { this.activo = activo; }
 }

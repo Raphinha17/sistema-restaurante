@@ -24,7 +24,7 @@ public class ProveedorService {
     /** Devuelve todos los proveedores. */
     @Transactional(readOnly = true)
     public List<Proveedor> listarTodos() {
-        return proveedorRepository.findAll();
+        return proveedorRepository.findByActivoTrue();
     }
 
     /** Busca un proveedor por su ID. */
@@ -45,9 +45,9 @@ public class ProveedorService {
     /** Elimina un proveedor por su ID. */
     @Transactional
     public void eliminar(Long id) {
-        if (!proveedorRepository.existsById(id)) {
-            throw new IllegalArgumentException("Proveedor no encontrado con ID: " + id);
-        }
-        proveedorRepository.deleteById(id);
+        proveedorRepository.findById(id).ifPresent(p -> {
+            p.setActivo(false);
+            proveedorRepository.save(p);
+        });
     }
 }

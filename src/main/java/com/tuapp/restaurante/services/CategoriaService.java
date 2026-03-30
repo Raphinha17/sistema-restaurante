@@ -27,7 +27,7 @@ public class CategoriaService {
     /** Devuelve todas las categorías ordenadas por nombre. */
     @Transactional(readOnly = true)
     public List<Categoria> listarTodas() {
-        return categoriaRepository.findAll();
+        return categoriaRepository.findByActivoTrue();
     }
 
     /** Busca una categoría por su ID. */
@@ -48,10 +48,10 @@ public class CategoriaService {
     /** Elimina una categoría por su ID. */
     @Transactional
     public void eliminar(Long id) {
-        if (!categoriaRepository.existsById(id)) {
-            throw new IllegalArgumentException("Categoría no encontrada con ID: " + id);
-        }
-        categoriaRepository.deleteById(id);
+        categoriaRepository.findById(id).ifPresent(c -> {
+            c.setActivo(false);
+            categoriaRepository.save(c);
+        });
     }
 
     /** Verifica si ya existe una categoría con el mismo nombre. */

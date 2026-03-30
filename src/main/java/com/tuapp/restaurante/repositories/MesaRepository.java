@@ -11,4 +11,5 @@ public interface MesaRepository extends JpaRepository<Mesa, Long> {
     List<Mesa> findAllByOrderByNumeroAsc();
     List<Mesa> findByEstado(String estado);
     Optional<Mesa> findByNumero(Integer numero);
+    List<Mesa> findByActivoTrueOrderByNumeroAsc();
 }

@@ -17,9 +17,12 @@ public interface ClienteRepository extends JpaRepository<Cliente, Long> {
     List<Cliente> findByTipo(String tipo);
 
     /** Clientes con saldo de crédito pendiente (deuda) */
-    @Query("SELECT c FROM Cliente c WHERE c.limiteCredito > 0 AND c.saldoCredito < c.limiteCredito ORDER BY c.saldoCredito ASC")
+    @Query("SELECT c FROM Cliente c WHERE c.activo = true AND c.saldoCredito > 0 ORDER BY c.saldoCredito DESC")
     List<Cliente> findClientesConDeuda();
 
     /** Búsqueda por nombre o teléfono (útil en POS) */
     List<Cliente> findByNombreContainingIgnoreCaseOrTelefonoContaining(String nombre, String telefono);
+
+    /** Solo clientes activos */
+    List<Cliente> findByActivoTrue();
 }

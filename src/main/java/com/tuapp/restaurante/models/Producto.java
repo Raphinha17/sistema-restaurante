@@ -33,6 +33,9 @@ public class Producto {
     @OneToMany(mappedBy = "producto", cascade = CascadeType.ALL, orphanRemoval = true)
     private java.util.List<Receta> ingredientes;
 
+    @Column(name = "activo", nullable = false, columnDefinition = "BOOLEAN DEFAULT true")
+    private boolean activo = true;
+
     public Producto() {}
 
     public Long getId() { return id; }
@@ -47,4 +50,6 @@ public class Producto {
     public void setCategoria(Categoria categoria) { this.categoria = categoria; }
     public java.util.List<Receta> getIngredientes() { return ingredientes; }
     public void setIngredientes(java.util.List<Receta> ingredientes) { this.ingredientes = ingredientes; }
+    public boolean isActivo() { return activo; }
+    public void setActivo(boolean activo) { this.activo = activo; }
 }
