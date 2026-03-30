@@ -1,0 +1,13 @@
+target/
+.git/
+.idea/
+.vscode/
+*.log
+docker-compose.yml
+Dockerfile
+.dockerignore
+.claude/
+node_modules/
+bin/
+obj/
+help/
