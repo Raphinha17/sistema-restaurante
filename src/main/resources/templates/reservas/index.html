@@ -1,0 +1,257 @@
+<html lang="es"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{base :: header}"></head>
+<body th:replace="~{base :: layout(~{::main})}">
+<main class="main-content">
+    
+    <!-- FullCalendar 6 -->
+    <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js'></script>
+    <style>
+        :root {
+            --fc-border-color: rgba(255,255,255,0.08);
+            --fc-today-bg-color: rgba(255, 107, 53, 0.05);
+            --fc-page-bg-color: transparent;
+        }
+        .main-content { padding: 2rem 2.5rem; }
+        
+        /* Estilos FullCalendar Glass */
+        .calendar-container {
+            background: rgba(26, 29, 46, 0.6);
+            backdrop-filter: blur(15px);
+            border: 1px solid var(--border);
+            border-radius: 28px;
+            padding: 2rem;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+            min-height: 650px;
+        }
+        
+        #calendar { min-height: 600px; }
+        
+        .fc { font-family: 'Inter', sans-serif; --fc-small-font-size: .85em; }
+        .fc .fc-toolbar-title { font-weight: 800; font-size: 1.5rem; color: #fff; }
+        .fc .fc-button-primary { 
+            background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: #fff; 
+            border-radius: 12px; font-weight: 600; text-transform: capitalize; padding: .5rem 1rem;
+        }
+        .fc .fc-button-primary:hover { background: var(--primary); border-color: var(--primary); }
+        .fc .fc-button-active { background: var(--primary) !important; border-color: var(--primary) !important; }
+        
+        .fc .fc-col-header-cell { padding: 12px 0; background: rgba(255,255,255,0.02); font-weight: 700; color: var(--text-muted); text-transform: uppercase; font-size: .75rem; letter-spacing: .05em; }
+        .fc-theme-standard td, .fc-theme-standard th { border: 1px solid var(--fc-border-color); }
+        
+        .fc-event { 
+            border-radius: 8px; border: none; padding: 4px 8px; font-weight: 600; font-size: .8rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2); transition: transform .2s; cursor: pointer;
+        }
+        .fc-event:hover { transform: scale(1.02); filter: brightness(1.1); }
+        
+        .fc-daygrid-day-number { font-weight: 600; padding: 10px !important; color: var(--text-muted); }
+        .fc-day-today .fc-daygrid-day-number { color: var(--primary); font-size: 1.1rem; }
+
+        /* Stats bar */
+        .reserva-stats { display: flex; gap: 1.5rem; margin-bottom: 2rem; }
+        .stat-mini { 
+            background: rgba(255,255,255,0.03); border: 1px solid var(--border); 
+            border-radius: 16px; padding: 1rem 1.5rem; display: flex; align-items: center; gap: 1rem;
+        }
+        .stat-mini .icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; }
+    </style>
+
+    <!-- Alertas Flash -->
+    <div th:if="${success}" class="alerta-flash alerta-exito d-flex align-items-center gap-2">
+        <i class="bi bi-check-circle-fill"></i> <span th:text="${success}"></span>
+    </div>
+    <div th:if="${error}" class="alerta-flash alerta-error d-flex align-items-center gap-2">
+        <i class="bi bi-exclamation-triangle-fill"></i> <span th:text="${error}"></span>
+    </div>
+
+    <div class="page-header d-flex justify-content-between align-items-center">
+        <div>
+            <h1 class="mb-1 fw-800" style="color:#fff;">📅 Calendario de Reservas</h1>
+            <p class="text-muted mb-0">Gestión visual de turnos y disponibilidad</p>
+        </div>
+        <div class="d-flex gap-3">
+            <div class="reserva-stats d-none d-md-flex mb-0">
+                <div class="stat-mini">
+                    <div class="icon" style="background:rgba(255,107,53,0.15); color:var(--primary);"><i class="bi bi-calendar-event"></i></div>
+                    <div><div class="fw-800 text-white" th:text="${reservas.size()}">0</div><div class="text-muted small">Próximas</div></div>
+                </div>
+            </div>
+            <button class="btn btn-primary-custom" data-bs-toggle="modal" data-bs-target="#modalNuevaReserva">
+                <i class="bi bi-plus-lg me-2"></i>Nueva Reserva
+            </button>
+        </div>
+    </div>
+
+    <!-- Calendario FullCalendar -->
+    <div class="calendar-container">
+        <div id="calendar"></div>
+    </div>
+
+    <!-- Leyenda de estados -->
+    <div class="mt-4 d-flex gap-4 justify-content-center">
+        <div class="d-flex align-items-center gap-2"><span style="width:12px; height:12px; border-radius:3px; background:#f59e0b; display:block;"></span> <span class="small text-muted">Pendiente</span></div>
+        <div class="d-flex align-items-center gap-2"><span style="width:12px; height:12px; border-radius:3px; background:#10b981; display:block;"></span> <span class="small text-muted">Confirmada</span></div>
+        <div class="d-flex align-items-center gap-2"><span style="width:12px; height:12px; border-radius:3px; background:#3b82f6; display:block;"></span> <span class="small text-muted">En Curso</span></div>
+        <div class="d-flex align-items-center gap-2"><span style="width:12px; height:12px; border-radius:3px; background:#ef4444; display:block;"></span> <span class="small text-muted">Cancelada</span></div>
+    </div>
+
+    <!-- Modal Nueva Reserva -->
+    <div class="modal fade" id="modalNuevaReserva" tabindex="-1" style="backdrop-filter: blur(5px);">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content" style="background:var(--card-bg); border:1px solid var(--border); border-radius:24px; box-shadow: 0 20px 60px rgba(0,0,0,0.5);">
+                <div class="modal-header border-bottom-0 pb-0 px-4 pt-4">
+                    <h5 class="modal-title fw-bold" style="font-size:1.3rem;"><i class="bi bi-calendar-plus text-primary me-2"></i>Nueva Reserva</h5>
+                    <button type="button" class="btn-close btn-close-white opacity-50" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form th:action="@{/reservas/guardar}" method="post" th:object="${reserva}">
+                    <div class="modal-body px-4 py-4">
+                        <div class="alert-chip mb-4">
+                            <i class="bi bi-info-circle-fill text-primary"></i> 
+                            <span>Completa los datos del cliente. Si el cliente ya existe, búscala en CRM, esta v1 rápida permite crearlo al vuelo.</span>
+                        </div>
+                        
+                        <div class="row g-4">
+                            <!-- Datos del Cliente (No registrado) -->
+                            <div class="col-md-6">
+                                <label class="form-label-custom">Nombre del Cliente <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" th:field="*{nombreCliente}" required placeholder="Ej. Ana Lilia Gómez">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label-custom">Teléfono Contacto <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" th:field="*{telefonoCliente}" required placeholder="10 dígitos">
+                            </div>
+                            
+                            <hr class="my-4" style="border-color:var(--border);">
+
+                            <!-- Datos de la Reserva -->
+                            <div class="col-md-4">
+                                <label class="form-label-custom">Fecha y Hora <span class="text-danger">*</span></label>
+                                <input type="datetime-local" class="form-control" th:field="*{fechaHora}" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label-custom">Número de Pax <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text border-0" style="background:rgba(255,255,255,0.05); color:var(--text-muted)"><i class="bi bi-people-fill"></i></span>
+                                    <input type="number" class="form-control border-start-0" th:field="*{numeroPersonas}" min="1" required value="2">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label-custom">Mesa (Opcional)</label>
+                                <select class="form-select" th:field="*{mesa.id}">
+                                    <option value="">-- Sin asignar --</option>
+                                    <option th:each="m : ${mesas}" th:value="${m.id}" th:text="'Mesa ' + ${m.numero} + ' (Cap: ' + ${m.capacidad} + ')'"></option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label-custom">Origen</label>
+                                <select class="form-select" th:field="*{origen}">
+                                    <option value="TELEFONO">Teléfono</option>
+                                    <option value="WEB">Web</option>
+                                    <option value="APP">App Móvil</option>
+                                    <option value="PRESENCIAL">Presencial</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label-custom">Notas Especiales</label>
+                                <input type="text" class="form-control" th:field="*{notas}" placeholder="Ej. Alergias, cumpleaños...">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-top-0 px-4 pb-4 pt-0">
+                        <button type="button" class="btn btn-outline-secondary rounded-pill px-4 ms-auto border-0" style="color:var(--text-muted);" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary-custom rounded-pill px-4"><i class="bi bi-check-lg me-1"></i> Confirmar Reserva</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+        document.addEventListener('DOMContentLoaded', function() {
+            const calendarEl = document.getElementById('calendar');
+            
+            const calendar = new FullCalendar.Calendar(calendarEl, {
+                initialView: 'dayGridMonth',
+                locale: 'es',
+                headerToolbar: {
+                    left: 'prev,next today',
+                    center: 'title',
+                    right: 'dayGridMonth,timeGridWeek,timeGridDay'
+                },
+                buttonText: {
+                    today: 'Hoy',
+                    month: 'Mes',
+                    week: 'Semana',
+                    day: 'Día'
+                },
+                editable: true, // Permitir Drag & Drop
+                selectable: true,
+                events: '/reservas/eventos',
+                
+                loading: function(isLoading) {
+                    if (isLoading) {
+                        console.log("Cargando eventos...");
+                    }
+                },
+                
+                eventSourceFailure: function(error) {
+                    console.error("Error cargando eventos:", error);
+                    alert("No se pudieron cargar las reservas. Verifique su conexión.");
+                },
+                
+                // Al mover un evento (Drag & Drop)
+                eventDrop: function(info) {
+                    actualizarHorario(info.event);
+                },
+                
+                // Al redimensionar (si permitimos duración variable)
+                eventResize: function(info) {
+                    actualizarHorario(info.event);
+                },
+                
+                // Al hacer clic en un evento
+                eventClick: function(info) {
+                    const props = info.event.extendedProps;
+                    alert(`Reserva: ${info.event.title}\nMesa: ${props.mesa}\nEstado: ${props.estado}`);
+                },
+                
+                // Personalización de renderizado
+                eventContent: function(arg) {
+                    let italicEl = document.createElement('div');
+                    italicEl.innerHTML = `<b>${arg.timeText}</b> ${arg.event.title}`;
+                    return { domNodes: [italicEl] };
+                }
+            });
+            
+            calendar.render();
+
+            function actualizarHorario(event) {
+                const formData = new FormData();
+                formData.append('id', event.id);
+                formData.append('nuevaFecha', event.start.toISOString());
+
+                fetch('/reservas/actualizar-horario', {
+                    method: 'POST',
+                    body: new URLSearchParams(formData),
+                    headers: {
+                        'X-CSRF-TOKEN': document.querySelector('input[name="_csrf"]')?.value
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'error') {
+                        alert('Error al actualizar: ' + data.message);
+                        location.reload();
+                    }
+                });
+            }
+        });
+        /*]]>*/
+    </script>
+</main>
+</body>
+</html>

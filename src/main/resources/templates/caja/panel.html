@@ -28,9 +28,9 @@
             <p style="color:var(--text-muted); margin:0; font-size:.88rem;">Apertura, cierre y arqueo de turnos</p>
         </div>
         <div th:if="${cajaActiva == null}">
-            <a href="/caja/abrir" class="btn-primary-custom">
+            <button class="btn-primary-custom" data-bs-toggle="modal" data-bs-target="#modalApertura">
                 <i class="bi bi-cash-coin"></i> Abrir Turno
-            </a>
+            </button>
         </div>
     </div>
 
@@ -69,9 +69,9 @@
             <div th:unless="${cajaActiva != null}" class="card-custom caja-cerrada p-3 text-center">
                 <i class="bi bi-cash-stack fs-1 mb-2" style="color:var(--text-muted);"></i>
                 <p style="color:var(--text-muted); margin:0;">No hay un turno abierto actualmente.</p>
-                <a href="/caja/abrir" class="btn-primary-custom mt-3 d-inline-flex">
+                <button class="btn-primary-custom mt-3 d-inline-flex" data-bs-toggle="modal" data-bs-target="#modalApertura">
                     <i class="bi bi-play-circle-fill"></i> Iniciar Turno
-                </a>
+                </button>
             </div>
         </div>
     </div>
@@ -137,5 +137,48 @@
         </div>
     </div>
 </main>
+<!-- Modal: Apertura de Turno -->
+<div class="modal fade" id="modalApertura" tabindex="-1" style="backdrop-filter: blur(5px);">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 480px;">
+        <div class="modal-content" style="background: rgba(26,29,46,0.92); border: 1px solid rgba(255,255,255,0.09); border-radius: 28px; box-shadow: 0 32px 64px rgba(0,0,0,0.55);">
+            <div class="modal-header border-0 px-4 pt-4 pb-0 d-flex align-items-center gap-3">
+                <div style="width:50px;height:50px;background:rgba(255,107,53,0.15);border:1px solid rgba(255,107,53,0.25);border-radius:14px;display:flex;align-items:center;justify-content:center;color:var(--primary);font-size:1.6rem;">
+                    <i class="bi bi-cash-coin"></i>
+                </div>
+                <div>
+                    <h4 class="fw-bold mb-0" style="color:#fff;">Apertura de Turno</h4>
+                    <div style="font-size:.85rem; color:var(--text-muted);">Ingresa el fondo inicial de la caja</div>
+                </div>
+            </div>
+
+            <form th:action="@{/caja/abrir}" method="post">
+                <div class="modal-body px-4 py-4">
+                    <div class="mb-3">
+                        <label class="form-label-custom">Fondo Inicial de Caja <span style="color:var(--primary)">*</span></label>
+                        <div class="input-group">
+                            <span class="input-group-text" style="background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,0.1); border-right:none; color:var(--primary); font-weight:700;">$</span>
+                            <input type="number" name="montoInicial" step="0.01" min="0" class="form-control"
+                                   placeholder="0.00" required autofocus
+                                   style="border-left:none;">
+                        </div>
+                        <div class="mt-2" style="font-size:.78rem; color:var(--text-muted);">
+                            Este monto es el dinero físico en caja al iniciar el turno.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer border-0 px-4 pb-4 pt-0 d-flex gap-2">
+                    <button type="button" class="btn-form-cancel flex-grow-1" data-bs-dismiss="modal">
+                        <i class="bi bi-x-lg"></i> Cancelar
+                    </button>
+                    <button type="submit" class="btn-form-submit flex-grow-1" style="background: linear-gradient(135deg, #10b981, #059669); box-shadow: 0 4px 20px rgba(16,185,129,.4);">
+                        <i class="bi bi-play-circle-fill"></i> Iniciar Turno
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 </body>
 </html>

@@ -4,24 +4,34 @@
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{base :: header}"></head>
 <body th:replace="~{base :: layout(~{::body/content()})}">
-<style>
-        h1 { font-size: 2rem; font-weight: 800; color: #fff; letter-spacing: -0.02em; }
+    <style>
+        .main-content {
+            background: linear-gradient(rgba(10,11,20,0.8), rgba(10,11,20,0.8)), url('/img/restaurant-bg.png');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            min-height: 100vh;
+        }
+        h1 { font-size: 2.2rem; font-weight: 800; color: #fff; letter-spacing: -0.02em; }
         .summary-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap: 1rem; margin-bottom: 1.5rem; }
-        .sumbox { background: rgba(255,255,255,.04); border: 1px solid var(--border); border-radius:14px; padding:1.25rem; text-align:center; }
+        .sumbox { background: rgba(255,255,255,.05); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1); border-radius:14px; padding:1.25rem; text-align:center; }
         .sumbox .val { font-size: 1.6rem; font-weight: 800; }
         .sumbox .lbl { font-size: .72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing:.06em; margin-top:.2rem; }
-        .expected-box { background: rgba(16,185,129,.07); border: 1px solid rgba(16,185,129,.25); border-radius:14px; padding:1.5rem; margin-bottom:1.5rem; }
-        .btn-close-shift { background: linear-gradient(135deg,#ff6b35,#e85520); border:none; color:#fff; border-radius:14px; padding:1rem 2rem; font-weight:800; font-size:1rem; box-shadow: 0 4px 20px rgba(255,107,53,.3); }
+        .expected-box { background: rgba(16,185,129,.1); backdrop-filter: blur(10px); border: 1px solid rgba(16,185,129,.25); border-radius:14px; padding:1.5rem; margin-bottom:1.5rem; }
+        .btn-close-shift { background: linear-gradient(135deg,#ff6b35,#e85520); border:none; color:#fff; border-radius:14px; padding:1rem 2rem; font-weight:800; font-size:1rem; box-shadow: 0 4px 20px rgba(255,107,53,.3); transition: transform .2s; }
+        .btn-close-shift:hover { transform: translateY(-2px); }
         .diff-live { font-size: 1.8rem; font-weight:800; padding:.5rem 0; }
         .text-sobrante { color:#34d399; }
         .text-faltante { color:#f87171; }
+        .card-glass { background: rgba(26,29,46,0.85); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.08); border-radius: 24px; }
     </style>
-<main class="main-content">
-    <div class="mb-4">
-        <a href="/caja" style="color:var(--text-muted); text-decoration:none; font-size:.85rem;">
-            <i class="bi bi-arrow-left me-1"></i> Volver al panel de caja
-        </a>
-    </div>
+<main class="main-content p-4">
+    <div class="container-fluid" style="max-width: 1000px; margin: auto;">
+        <div class="mb-4">
+            <a href="/caja" style="color:var(--text-muted); text-decoration:none; font-size:.85rem; background: rgba(0,0,0,0.3); padding: 0.5rem 1rem; border-radius: 10px; backdrop-filter: blur(5px);">
+                <i class="bi bi-arrow-left me-1"></i> Volver al panel de caja
+            </a>
+        </div>
 
     <h1 class="mb-1">🔒 Corte de Caja</h1>
     <p style="color:var(--text-muted); font-size:.88rem; margin-bottom:2rem;">Arqueo del turno — cuenta el dinero físico y registra el cierre.</p>
@@ -61,7 +71,7 @@
     </div>
 
     <!-- Formulario de Cierre -->
-    <div class="card-custom p-4">
+    <div class="card-glass p-4">
         <h5 class="mb-3 fw-bold" style="color:#fff;">Arqueo Final</h5>
         <form th:action="@{/caja/cerrar/{id}(id=${caja.id})}" method="post">
 

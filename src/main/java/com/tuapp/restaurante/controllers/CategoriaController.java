@@ -33,10 +33,10 @@ public class CategoriaController {
      */
     @GetMapping
     public String listar(Model model) {
-        // Agrega la lista de categorías al modelo con el nombre "categorias"
         model.addAttribute("categorias", categoriaService.listarTodas());
         model.addAttribute("titulo", "Gestión de Categorías");
-        return "categorias/lista";  // templates/categorias/lista.html
+        model.addAttribute("nuevaCategoria", new Categoria());
+        return "categorias/lista";
     }
 
     /**

@@ -1,138 +1,58 @@
 <!DOCTYPE html>
-<html lang="es"
-      xmlns:th="http://www.thymeleaf.org"
-      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{base :: header}"></head>
 <body th:replace="~{base :: layout(~{::body/content()})}">
-<style>
-        :root {
-            --primary: #FF6B35; --primary-dark: #E85520; --secondary: #2D3561;
-            --sidebar-bg: #0F1117; --content-bg: #13161F; --card-bg: #1A1D2E;
-            --border: rgba(255,255,255,0.07); --text-main: #E8EAF0;
-            --text-muted: rgba(255,255,255,0.4); --sidebar-w: 260px;
-        }
-        * { box-sizing: border-box; }
-        body { font-family: 'Inter', sans-serif; background: var(--content-bg); color: var(--text-main); margin: 0; min-height: 100vh; }
-        .sidebar { position: fixed; top: 0; left: 0; width: var(--sidebar-w); height: 100vh; background: var(--sidebar-bg); border-right: 1px solid var(--border); display: flex; flex-direction: column; z-index: 100; overflow-y: auto; }
-        .sidebar-brand { padding: 1.75rem 1.5rem 1.25rem; border-bottom: 1px solid var(--border); }
-        .sidebar-brand h2 { font-size: 1.15rem; font-weight: 700; color: #fff; margin: 0; }
-        .sidebar-brand span { font-size: 0.72rem; color: var(--text-muted); }
-        .nav-section-label { padding: 1.25rem 1.5rem 0.4rem; font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); }
-        .nav-link-custom { display: flex; align-items: center; gap: 0.75rem; padding: 0.65rem 1.5rem; color: rgba(255,255,255,0.6); text-decoration: none; font-size: 0.9rem; font-weight: 500; border-left: 3px solid transparent; transition: all 0.18s; }
-        .nav-link-custom:hover { color: #fff; background: rgba(255,107,53,0.08); border-left-color: var(--primary); }
-        .nav-link-custom.activo { color: var(--primary); background: rgba(255,107,53,0.12); border-left-color: var(--primary); }
-        .nav-link-custom i { font-size: 1.05rem; width: 20px; }
-        .sidebar-user { margin-top: auto; padding: 1.25rem 1.5rem; border-top: 1px solid var(--border); display: flex; align-items: center; gap: 0.75rem; }
-        .user-avatar { width: 36px; height: 36px; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
-        .user-name { font-size: 0.85rem; font-weight: 600; color: #fff; }
-        .user-role { font-size: 0.72rem; color: var(--text-muted); }
-        .btn-logout { background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 0.25rem; transition: color 0.15s; margin-left: auto; }
-        .btn-logout:hover { color: #ff7e7e; }
-        .main-content { margin-left: var(--sidebar-w); min-height: 100vh; padding: 2rem 2.5rem; }
-        .page-header { margin-bottom: 2rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--border); }
-        .page-header h1 { font-size: 1.6rem; font-weight: 700; color: #fff; margin-bottom: 0.2rem; }
-        .card-custom { background: var(--card-bg); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem; }
-        .table-custom { --bs-table-bg: transparent; --bs-table-color: var(--text-main); color: var(--text-main); border-color: var(--border); }
-        .table-custom thead th { background: rgba(255,255,255,.04) !important; color: rgba(255,255,255,.5); font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; border-color: var(--border); padding: 0.85rem 1rem; }
-        .table-custom tbody tr { background: transparent !important; }
-        .table-custom tbody td { padding: 0.85rem 1rem; border-color: var(--border); vertical-align: middle; font-size: 0.9rem; background: transparent !important; color: var(--text-main); }
-        .table-custom tbody tr:hover td { background: rgba(255,255,255,.03) !important; }
-        .btn-primary-custom { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); border: none; color: #fff; border-radius: 10px; padding: 0.55rem 1.2rem; font-size: 0.88rem; font-weight: 600; transition: transform 0.15s, box-shadow 0.15s; box-shadow: 0 4px 14px rgba(255,107,53,0.3); text-decoration: none; display: inline-block; }
-        .btn-primary-custom:hover { color: #fff; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(255,107,53,0.45); }
-        .btn-sm-icon{width:32px;height:32px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--border);text-decoration:none;font-size:0.9rem;transition:all 0.15s}
-        .btn-sm-icon.editar{background:rgba(78,149,255,0.1);color:#4e95ff;border-color:rgba(78,149,255,0.2)}
-        .btn-sm-icon.editar:hover{background:rgba(78,149,255,0.2);color:#4e95ff;border-color:#4e95ff}
-        .btn-sm-icon.eliminar{background:rgba(255,126,126,0.1);color:#ff7e7e;border-color:rgba(255,126,126,0.2)}
-        .btn-sm-icon.eliminar:hover{background:rgba(255,126,126,0.2);color:#ff7e7e;border-color:#ff7e7e}
-        .alerta-exito{background:rgba(25,135,84,0.2);color:#6ee7b4;border:none;border-radius:12px;padding:0.85rem 1.25rem;margin-bottom:1.5rem}
-        .alerta-error{background:rgba(220,53,69,0.2);color:#ff9ca6;border:none;border-radius:12px;padding:0.85rem 1.25rem;margin-bottom:1.5rem}
-        .badge-id{background:rgba(255,107,53,.12);color:var(--primary);padding:.25rem .6rem;border-radius:6px;font-size:.75rem;font-weight:600}
-        .badge-rol{padding:.35rem .65rem;border-radius:6px;font-size:.7rem;font-weight:600;letter-spacing:.05em}
-        .badge-admin{background:rgba(220,53,69,.15);color:#ff7e7e;border:1px solid rgba(220,53,69,.3)}
-        .badge-gerente{background:rgba(255,193,7,.15);color:#ffd54f;border:1px solid rgba(255,193,7,.3)}
-        .badge-empleado{background:rgba(25,135,84,.15);color:#6ee7b4;border:1px solid rgba(25,135,84,.3)}
-    </style>
-<!-- CONTENIDO -->
 <main class="main-content">
     <div class="page-header d-flex align-items-center justify-content-between">
         <div>
-            <h1>
-                <i class="bi bi-people-fill me-2" style="color:var(--primary)"></i>
-                <span th:text="${titulo}">Gestión de Usuarios</span>
-            </h1>
-            <p style="color:var(--text-muted);font-size:.85rem;margin:0">
-                Administra los usuarios con acceso al sistema
-            </p>
+            <h1><i class="bi bi-people-fill me-2" style="color:var(--primary)"></i><span th:text="${titulo}">Gestión de Usuarios</span></h1>
+            <p style="color:var(--text-muted);font-size:.85rem;margin:0">Administra los usuarios con acceso al sistema</p>
         </div>
-        <a th:href="@{/usuarios/nuevo}" class="btn-primary-custom">
+        <button class="btn-primary-custom" data-bs-toggle="modal" data-bs-target="#modalUsuario" onclick="abrirModalNuevo()">
             <i class="bi bi-plus-lg me-1"></i> Nuevo Usuario
-        </a>
+        </button>
     </div>
 
-    <!-- Mensajes flash -->
-    <div th:if="${mensajeExito}" class="alerta-exito">
-        <i class="bi bi-check-circle-fill me-2"></i>
-        <span th:text="${mensajeExito}"></span>
-    </div>
-    <div th:if="${mensajeError}" class="alerta-error">
-        <i class="bi bi-exclamation-triangle-fill me-2"></i>
-        <span th:text="${mensajeError}"></span>
-    </div>
+    <div th:if="${mensajeExito}" class="alerta-exito"><i class="bi bi-check-circle-fill me-2"></i><span th:text="${mensajeExito}"></span></div>
+    <div th:if="${mensajeError}" class="alerta-error"><i class="bi bi-exclamation-triangle-fill me-2"></i><span th:text="${mensajeError}"></span></div>
 
-    <!-- Tabla de Usuarios -->
     <div class="card-custom">
         <div th:if="${#lists.isEmpty(usuarios)}" class="empty-state">
             <div class="empty-icon">👥</div>
             <h5 style="color:rgba(255,255,255,.6)">No hay usuarios registrados</h5>
             <p style="font-size:.85rem">Crea el primer usuario usando el botón superior.</p>
         </div>
-
         <div th:unless="${#lists.isEmpty(usuarios)}">
             <div class="d-flex align-items-center justify-content-between mb-3">
-                <span style="font-size:.82rem;color:var(--text-muted)">
-                    Total: <strong th:text="${#lists.size(usuarios)}" style="color:#fff">0</strong> usuarios
-                </span>
+                <span style="font-size:.82rem;color:var(--text-muted)">Total: <strong th:text="${#lists.size(usuarios)}" style="color:#fff">0</strong> usuarios</span>
             </div>
-
             <table class="table table-custom table-borderless">
                 <thead>
                     <tr>
-                        <th>#ID</th>
-                        <th>Nombre Completo</th>
-                        <th>Username</th>
-                        <th>Rol</th>
-                        <th class="text-center">Acciones</th>
+                        <th>#ID</th><th>Nombre Completo</th><th>Username</th><th>Rol</th><th class="text-center">Acciones</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <tr th:each="usuario : ${usuarios}">
+                    <tr th:each="u : ${usuarios}">
+                        <td><span class="badge-id" th:text="'#' + ${u.id}">#1</span></td>
+                        <td><strong th:text="${u.nombreCompleto}">Nombre</strong></td>
+                        <td><span style="color:rgba(255,255,255,0.7);font-size:.85rem" th:text="'@' + ${u.username}">@user</span></td>
                         <td>
-                            <span class="badge-id" th:text="'#' + ${usuario.id}">#1</span>
-                        </td>
-                        <td>
-                            <strong th:text="${usuario.nombreCompleto}">Nombre Apellido</strong>
-                        </td>
-                        <td>
-                            <span style="color:rgba(255,255,255,0.7);font-size:.85rem" th:text="'@' + ${usuario.username}">@user</span>
-                        </td>
-                        <td>
-                            <span th:class="${usuario.rol == 'ROLE_ADMIN' ? 'badge-rol badge-admin' : (usuario.rol == 'ROLE_GERENTE' ? 'badge-rol badge-gerente' : 'badge-rol badge-empleado')}" 
-                                  th:text="${usuario.rol.replace('ROLE_', '')}">
-                                ROL
-                            </span>
+                            <span th:class="${u.rol == 'ROLE_ADMIN' ? 'badge-rol badge-admin' : (u.rol == 'ROLE_GERENTE' ? 'badge-rol badge-gerente' : 'badge-rol badge-empleado')}"
+                                  th:text="${u.rol.replace('ROLE_', '')}">ROL</span>
                         </td>
                         <td class="text-center">
                             <div class="d-flex gap-2 justify-content-center">
-                                <a th:href="@{/usuarios/editar/{id}(id=${usuario.id})}"
-                                   class="btn-sm-icon editar" title="Editar usuario">
+                                <button type="button" class="btn-sm-icon editar" title="Editar usuario"
+                                        th:data-id="${u.id}"
+                                        th:data-username="${u.username}"
+                                        th:data-nombre="${u.nombreCompleto}"
+                                        th:data-rol="${u.rol}"
+                                        onclick="abrirModalEditar(this)">
                                     <i class="bi bi-pencil-fill"></i>
-                                </a>
-                                <!-- Botón Eliminar: abre modal de confirmación -->
-                                <button type="button"
-                                        class="btn-sm-icon eliminar"
-                                        title="Eliminar usuario"
-                                        th:data-id="${usuario.id}"
-                                        th:data-nombre="${usuario.username}"
+                                </button>
+                                <button type="button" class="btn-sm-icon eliminar" title="Eliminar usuario"
+                                        th:data-id="${u.id}" th:data-nombre="${u.username}"
                                         onclick="abrirModalEliminar(this)">
                                     <i class="bi bi-trash3-fill"></i>
                                 </button>
@@ -145,13 +65,85 @@
     </div>
 </main>
 
-<!-- Formulario oculto para el DELETE -->
-<form id="formEliminar" method="post" th:action="@{/usuarios/eliminar/0}">
-    <input type="hidden" name="_csrf" th:value="${_csrf.token}" />
-</form>
+<style>
+    .alerta-exito{background:rgba(25,135,84,0.2);color:#6ee7b4;border:none;border-radius:12px;padding:.85rem 1.25rem;margin-bottom:1.5rem}
+    .alerta-error{background:rgba(220,53,69,0.2);color:#ff9ca6;border:none;border-radius:12px;padding:.85rem 1.25rem;margin-bottom:1.5rem}
+    .badge-id{background:rgba(255,107,53,.12);color:var(--primary);padding:.25rem .6rem;border-radius:6px;font-size:.75rem;font-weight:600}
+    .badge-rol{padding:.35rem .65rem;border-radius:6px;font-size:.7rem;font-weight:600;letter-spacing:.05em}
+    .badge-admin{background:rgba(220,53,69,.15);color:#ff7e7e;border:1px solid rgba(220,53,69,.3)}
+    .badge-gerente{background:rgba(255,193,7,.15);color:#ffd54f;border:1px solid rgba(255,193,7,.3)}
+    .badge-empleado{background:rgba(25,135,84,.15);color:#6ee7b4;border:1px solid rgba(25,135,84,.3)}
+    .btn-sm-icon{width:32px;height:32px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--border);font-size:0.9rem;transition:all 0.15s;cursor:pointer;background:transparent}
+    .btn-sm-icon.editar{background:rgba(78,149,255,0.1);color:#4e95ff;border-color:rgba(78,149,255,0.2)}
+    .btn-sm-icon.editar:hover{background:rgba(78,149,255,0.2);border-color:#4e95ff}
+    .btn-sm-icon.eliminar{background:rgba(255,126,126,0.1);color:#ff7e7e;border-color:rgba(255,126,126,0.2)}
+    .btn-sm-icon.eliminar:hover{background:rgba(255,126,126,0.2);border-color:#ff7e7e}
+</style>
 
-<!-- Modal de confirmación Bootstrap -->
-<div class="modal fade" id="modalEliminar" tabindex="-1" aria-hidden="true">
+<!-- =========== MODAL CREAR / EDITAR USUARIO =========== -->
+<div class="modal fade" id="modalUsuario" tabindex="-1" style="backdrop-filter: blur(5px);">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:560px;">
+        <div class="modal-content" style="background:rgba(26,29,46,0.92);border:1px solid rgba(255,255,255,0.09);border-radius:28px;box-shadow:0 32px 64px rgba(0,0,0,0.55);">
+            <div class="modal-header border-0 px-4 pt-4 pb-0">
+                <div class="d-flex align-items-center gap-3">
+                    <div style="width:42px;height:42px;background:rgba(255,107,53,0.15);border:1px solid rgba(255,107,53,0.25);border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--primary);font-size:1.2rem;">
+                        <i class="bi bi-person-badge-fill"></i>
+                    </div>
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0" id="modalUsuarioTitulo">Nuevo Usuario</h5>
+                        <div style="font-size:.78rem;color:var(--text-muted);">Acceso y rol en el sistema</div>
+                    </div>
+                </div>
+                <button type="button" class="btn-close btn-close-white opacity-50 ms-auto" data-bs-dismiss="modal"></button>
+            </div>
+
+            <form id="formUsuario" th:action="@{/usuarios/guardar}" method="post">
+                <input type="hidden" id="usuarioId" name="id">
+                <div class="modal-body px-4 py-4">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label-custom">Username <span style="color:var(--primary)">*</span></label>
+                            <input type="text" id="usuarioUsername" name="username" class="form-control" placeholder="ej: mario.perez" autocomplete="off" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label-custom">Nombre Completo <span style="color:var(--primary)">*</span></label>
+                            <input type="text" id="usuarioNombre" name="nombreCompleto" class="form-control" placeholder="ej: Mario Pérez" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label-custom">Rol del Sistema</label>
+                        <select id="usuarioRol" name="rol" class="form-select">
+                            <option value="ROLE_ADMIN">Administrador (Acceso total)</option>
+                            <option value="ROLE_GERENTE">Gerente (Inventarios y reportes)</option>
+                            <option value="ROLE_EMPLEADO">Empleado (Operaciones básicas)</option>
+                            <option value="ROLE_MESERO">Mesero (POS y Mesas)</option>
+                            <option value="ROLE_COCINERO">Cocinero (KDS Cocina)</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label-custom" id="labelPassword">
+                            Contraseña <span style="color:var(--primary)" id="pwRequired">*</span>
+                            <span id="pwOptional" class="d-none" style="color:var(--text-muted);font-weight:400;font-size:.78rem;text-transform:none"> — Deja en blanco para no cambiar</span>
+                        </label>
+                        <input type="password" id="usuarioPassword" name="password" class="form-control" placeholder="••••••••">
+                    </div>
+                </div>
+                <div class="modal-footer border-0 px-4 pb-4 pt-0 d-flex gap-2">
+                    <button type="button" class="btn-form-cancel" data-bs-dismiss="modal"><i class="bi bi-x-lg"></i> Cancelar</button>
+                    <button type="submit" class="btn-form-submit flex-grow-1">
+                        <i class="bi bi-save"></i> <span id="btnUsuarioLabel">Crear Usuario</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Eliminar -->
+<form id="formEliminar" method="post" th:action="@{/usuarios/eliminar/0}">
+    <input type="hidden" name="_csrf" th:value="${_csrf.token}"/>
+</form>
+<div class="modal fade" id="modalEliminar" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content" style="background:#1A1D2E;border:1px solid rgba(255,255,255,0.1);border-radius:16px">
             <div class="modal-header" style="border-bottom:1px solid rgba(255,255,255,0.08)">
@@ -159,8 +151,8 @@
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body" style="color:rgba(255,255,255,0.7)">
-                ¿Estás seguro de eliminar al usuario <strong id="nombreUsuario" style="color:#fff"></strong>?
-                <p class="mt-2 mb-0" style="font-size:.82rem;color:rgba(255,255,255,.4)">Esta acción no se puede deshacer y el usuario perderá acceso de inmediato.</p>
+                ¿Eliminar al usuario <strong id="nombreUsuario" style="color:#fff"></strong>?
+                <p class="mt-2 mb-0" style="font-size:.82rem;color:rgba(255,255,255,.4)">Perderá el acceso de inmediato. Esta acción no se puede deshacer.</p>
             </div>
             <div class="modal-footer" style="border-top:1px solid rgba(255,255,255,0.08)">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
@@ -174,15 +166,39 @@
 </div>
 
 <script>
+    function abrirModalNuevo() {
+        document.getElementById('modalUsuarioTitulo').textContent = 'Nuevo Usuario';
+        document.getElementById('btnUsuarioLabel').textContent = 'Crear Usuario';
+        document.getElementById('formUsuario').action = '/usuarios/guardar';
+        document.getElementById('usuarioId').value = '';
+        document.getElementById('usuarioUsername').value = '';
+        document.getElementById('usuarioNombre').value = '';
+        document.getElementById('usuarioRol').value = 'ROLE_EMPLEADO';
+        document.getElementById('usuarioPassword').value = '';
+        document.getElementById('usuarioPassword').required = true;
+        document.getElementById('pwRequired').classList.remove('d-none');
+        document.getElementById('pwOptional').classList.add('d-none');
+    }
+    function abrirModalEditar(btn) {
+        document.getElementById('modalUsuarioTitulo').textContent = 'Editar Usuario';
+        document.getElementById('btnUsuarioLabel').textContent = 'Guardar Cambios';
+        document.getElementById('formUsuario').action = '/usuarios/actualizar';
+        document.getElementById('usuarioId').value = btn.dataset.id;
+        document.getElementById('usuarioUsername').value = btn.dataset.username;
+        document.getElementById('usuarioNombre').value = btn.dataset.nombre;
+        document.getElementById('usuarioRol').value = btn.dataset.rol;
+        document.getElementById('usuarioPassword').value = '';
+        document.getElementById('usuarioPassword').name = 'nuevaPassword';
+        document.getElementById('usuarioPassword').required = false;
+        document.getElementById('pwRequired').classList.add('d-none');
+        document.getElementById('pwOptional').classList.remove('d-none');
+        new bootstrap.Modal(document.getElementById('modalUsuario')).show();
+    }
     function abrirModalEliminar(btn) {
-        const id     = btn.dataset.id;
-        const nombre = btn.dataset.nombre;
-        document.getElementById('nombreUsuario').textContent = '@' + nombre;
-        document.getElementById('formEliminar').action = '/usuarios/eliminar/' + id;
+        document.getElementById('nombreUsuario').textContent = '@' + btn.dataset.nombre;
+        document.getElementById('formEliminar').action = '/usuarios/eliminar/' + btn.dataset.id;
         const modal = new bootstrap.Modal(document.getElementById('modalEliminar'));
-        document.getElementById('btnConfirmarEliminar').onclick = function() {
-            document.getElementById('formEliminar').submit();
-        };
+        document.getElementById('btnConfirmarEliminar').onclick = () => document.getElementById('formEliminar').submit();
         modal.show();
     }
 </script>

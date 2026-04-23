@@ -18,9 +18,9 @@
             <h1>💸 Control de Gastos</h1>
             <p class="text-muted mb-0">Gestión de egresos y costos operativos</p>
         </div>
-        <a href="/gastos/nuevo" class="btn-primary-custom">
+        <button class="btn-primary-custom" data-bs-toggle="modal" data-bs-target="#modalNuevoGasto">
             <i class="bi bi-plus-lg"></i> Registrar Gasto
-        </a>
+        </button>
     </div>
 
     <div th:if="${mensajeExito}" class="alert alert-success border-0 mb-4" th:text="${mensajeExito}" style="background: rgba(16,185,129,0.1); color: #34d399;"></div>
@@ -102,5 +102,61 @@
         modal.show();
     }
 </script>
+
+<!-- Modal: Registrar Gasto -->
+<div class="modal fade" id="modalNuevoGasto" tabindex="-1" style="backdrop-filter: blur(5px);">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 520px;">
+        <div class="modal-content" style="background: rgba(26,29,46,0.92); border: 1px solid rgba(255,255,255,0.09); border-radius: 28px; box-shadow: 0 32px 64px rgba(0,0,0,0.55);">
+            <div class="modal-header border-0 px-4 pt-4 pb-0">
+                <div class="d-flex align-items-center gap-3">
+                    <div style="width:42px;height:42px;background:rgba(255,107,53,0.15);border:1px solid rgba(255,107,53,0.25);border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--primary);font-size:1.2rem;">
+                        <i class="bi bi-cash-stack"></i>
+                    </div>
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0">Registrar Egreso</h5>
+                        <div style="font-size:.78rem; color:var(--text-muted);">Se restará de la utilidad neta</div>
+                    </div>
+                </div>
+                <button type="button" class="btn-close btn-close-white opacity-50 ms-auto" data-bs-dismiss="modal"></button>
+            </div>
+
+            <form th:action="@{/gastos/guardar}" method="post">
+                <div class="modal-body px-4 py-4">
+                    <div class="mb-3">
+                        <label class="form-label-custom">Descripción del Gasto <span style="color:var(--primary)">*</span></label>
+                        <input type="text" name="descripcion" class="form-control" placeholder="Ej: Pago de Luz Marzo, Renta..." required>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label-custom">Categoría</label>
+                            <select name="categoria" class="form-select">
+                                <option value="Servicios">Servicios (Luz, Agua, Gas)</option>
+                                <option value="Sueldos">Sueldos y Comisiones</option>
+                                <option value="Mantenimiento">Mantenimiento</option>
+                                <option value="Renta">Renta / Alquiler</option>
+                                <option value="Mercaderia">Compra de Mercadería</option>
+                                <option value="Impuestos">Impuestos</option>
+                                <option value="Otros">Otros Egresos</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label-custom">Monto ($)</label>
+                            <input type="number" step="0.01" name="monto" class="form-control" placeholder="0.00" required>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="form-label-custom">Fecha y Hora</label>
+                        <input type="datetime-local" name="fecha" class="form-control" style="color-scheme: dark;">
+                    </div>
+                </div>
+                <div class="modal-footer border-0 px-4 pb-4 pt-0 d-flex gap-2">
+                    <button type="button" class="btn-form-cancel" data-bs-dismiss="modal"><i class="bi bi-x-lg"></i> Cancelar</button>
+                    <button type="submit" class="btn-form-submit flex-grow-1"><i class="bi bi-floppy-fill"></i> Guardar Gasto</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 </body>
 </html>

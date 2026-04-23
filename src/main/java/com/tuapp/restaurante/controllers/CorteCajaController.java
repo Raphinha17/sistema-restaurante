@@ -48,12 +48,8 @@ public class CorteCajaController {
     // ─── APERTURA DE CAJA ────────────────────────────────────────────────────────
     @GetMapping("/abrir")
     public String formularioApertura(Model model) {
-        // Verificar que no haya turno abierto
-        Optional<CorteCaja> activa = corteCajaRepository.findFirstByEstadoOrderByFechaAperturaDesc("ABIERTO");
-        if (activa.isPresent()) {
-            model.addAttribute("error", "Ya existe un turno abierto. Ciérralo antes de abrir uno nuevo.");
-        }
-        return "caja/apertura";
+        // Redirigir al panel principal ya que ahora usamos un modal para la apertura
+        return "redirect:/caja";
     }
 
     @PostMapping("/abrir")

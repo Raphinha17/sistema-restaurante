@@ -2,6 +2,8 @@
       xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{base :: header}"></head>
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <body th:replace="~{base :: layout(~{::main})}">
 <main class="main-content">
     <!-- Welcome bar -->
@@ -68,6 +70,35 @@
                      th:classappend="${#lists.size(insumosCriticos) > 0 ? 'text-danger' : 'text-success'}"
                      th:text="${#lists.size(insumosCriticos)}">0</div>
                 <div class="kpi-lbl">Alertas de Stock</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gráficos Analíticos -->
+    <div class="section-title">📈 Análisis de Rendimiento</div>
+    <div class="row g-4 mb-4">
+        <!-- Gráfico de Ventas Semanales -->
+        <div class="col-lg-8">
+            <div class="card-custom p-4" style="height: 100%;">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h5 class="mb-0 fw-bold" style="color:#fff;">Ventas de la Semana</h5>
+                    <div style="font-size:.7rem; color:var(--text-muted); background:rgba(255,255,255,0.05); padding: .3rem .7rem; border-radius: 20px;">Últimos 7 días</div>
+                </div>
+                <div style="height: 300px; position: relative;">
+                    <canvas id="chartVentas"></canvas>
+                </div>
+            </div>
+        </div>
+        <!-- Gráfico de Top Productos -->
+        <div class="col-lg-4">
+            <div class="card-custom p-4" style="height: 100%;">
+                <h5 class="mb-3 fw-bold" style="color:#fff;">Top 5 Productos</h5>
+                <div style="height: 250px; position: relative;">
+                    <canvas id="chartTopProd"></canvas>
+                </div>
+                <div class="mt-3">
+                    <div style="font-size:.75rem; color:var(--text-muted); text-align: center;">Basado en volumen de venta reciente</div>
+                </div>
             </div>
         </div>
     </div>
@@ -165,7 +196,115 @@
     </div>
 </main>
 
-<script>
+<script th:inline="javascript">
+    /*<![CDATA[*/
+    const labelsVentas = /*[[${chartLabelsVentas}]]*/ [];
+    const dataVentas = /*[[${chartDataVentas}]]*/ [];
+    const labelsTop = /*[[${chartLabelsTopProd}]]*/ [];
+    const dataTop = /*[[${chartDataTopProd}]]*/ [];
+
+    // Configuración global de Chart.js para modo oscuro
+    Chart.defaults.color = 'rgba(255, 255, 255, 0.7)';
+    Chart.defaults.font.family = "'Inter', sans-serif";
+
+    // 1. Gráfico de Ventas (Lineal con gradiente)
+    const ctxVentas = document.getElementById('chartVentas').getContext('2d');
+    const gradient = ctxVentas.createLinearGradient(0, 0, 0, 400);
+    gradient.addColorStop(0, 'rgba(255, 107, 53, 0.4)');
+    gradient.addColorStop(1, 'rgba(255, 107, 53, 0)');
+
+    new Chart(ctxVentas, {
+        type: 'line',
+        data: {
+            labels: labelsVentas,
+            datasets: [{
+                label: 'Ventas ($)',
+                data: dataVentas,
+                borderColor: '#FF6B35',
+                borderWidth: 3,
+                backgroundColor: gradient,
+                fill: true,
+                tension: 0.4,
+                pointBackgroundColor: '#FF6B35',
+                pointRadius: 4,
+                pointHoverRadius: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: 'rgba(26, 29, 46, 0.95)',
+                    titleColor: '#fff',
+                    bodyColor: '#fff',
+                    borderColor: 'rgba(255, 255, 255, 0.1)',
+                    borderWidth: 1,
+                    padding: 12,
+                    displayColors: false,
+                    callbacks: {
+                        label: function(context) {
+                            return '$ ' + context.parsed.y.toLocaleString();
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                    ticks: { callback: value => '$' + value }
+                },
+                x: {
+                    grid: { display: false }
+                }
+            }
+        }
+    });
+
+    // 2. Gráfico Top Productos (Doughnut)
+    const ctxTop = document.getElementById('chartTopProd').getContext('2d');
+    new Chart(ctxTop, {
+        type: 'doughnut',
+        data: {
+            labels: labelsTop,
+            datasets: [{
+                data: dataTop,
+                backgroundColor: [
+                    '#FF6B35',
+                    '#4e95ff',
+                    '#6ee7b4',
+                    '#fbbf24',
+                    '#a78bfa'
+                ],
+                borderWidth: 0,
+                hoverOffset: 10
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '70%',
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        padding: 20,
+                        usePointStyle: true,
+                        boxWidth: 8
+                    }
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(26, 29, 46, 0.95)',
+                    padding: 12,
+                    borderWidth: 1,
+                    borderColor: 'rgba(255, 255, 255, 0.1)'
+                }
+            }
+        }
+    });
+
     function updateClock() {
         const el = document.getElementById('live-clock');
         if (!el) return;
@@ -176,6 +315,7 @@
     }
     updateClock();
     setInterval(updateClock, 10000);
+    /*]]>*/
 </script>
 </body>
 </html>

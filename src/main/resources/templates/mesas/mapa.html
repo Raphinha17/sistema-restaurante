@@ -107,9 +107,9 @@
                 Estado en tiempo real de todas las mesas del restaurante
             </p>
         </div>
-        <a href="/mesas/nueva" class="btn-primary-custom" sec:authorize="hasAnyRole('ADMIN','GERENTE')">
+        <button class="btn-primary-custom" data-bs-toggle="modal" data-bs-target="#modalMesa" onclick="abrirModalNuevo()" sec:authorize="hasAnyRole('ADMIN','GERENTE')">
             <i class="bi bi-plus-circle-fill"></i> Nueva Mesa
-        </a>
+        </button>
     </div>
 
     <!-- Flash Messages -->
@@ -174,9 +174,9 @@
         <div style="font-size:3rem; margin-bottom:1rem;">🪑</div>
         <h4 style="color:#fff;">No hay mesas configuradas</h4>
         <p style="color:var(--text-muted);">Agrega las mesas de tu restaurante para comenzar.</p>
-        <a href="/mesas/nueva" class="btn-primary-custom mt-2" sec:authorize="hasAnyRole('ADMIN','GERENTE')">
+        <button class="btn-primary-custom mt-2" data-bs-toggle="modal" data-bs-target="#modalMesa" onclick="abrirModalNuevo()" sec:authorize="hasAnyRole('ADMIN','GERENTE')">
             <i class="bi bi-plus-circle-fill"></i> Agregar Primera Mesa
-        </a>
+        </button>
     </div>
 
     <div class="row g-3" th:unless="${mesas.isEmpty()}">
@@ -270,12 +270,16 @@
                     </th:block>
 
                     <!-- Editar (solo admin/gerente) -->
-                    <a th:href="|/mesas/editar/${m.id}|"
-                       class="mesa-btn btn-edit"
-                       sec:authorize="hasAnyRole('ADMIN','GERENTE')"
-                       title="Editar mesa">
+                    <button type="button" class="mesa-btn btn-edit" title="Editar mesa"
+                            sec:authorize="hasAnyRole('ADMIN','GERENTE')"
+                            th:data-id="${m.id}"
+                            th:data-numero="${m.numero}"
+                            th:data-capacidad="${m.capacidad}"
+                            th:data-zona="${m.zona}"
+                            th:data-estado="${m.estado}"
+                            onclick="abrirModalEditar(this)">
                         <i class="bi bi-pencil-fill"></i>
-                    </a>
+                    </button>
 
                     <!-- Eliminar (solo admin) -->
                     <form th:action="@{/mesas/eliminar/{id}(id=${m.id})}" method="post" class="d-inline" onsubmit="return confirm('¿Eliminar mesa?')">
@@ -292,6 +296,85 @@
 <script>
     // Auto-refresh del mapa cada 60 segundos
     setTimeout(() => location.reload(), 60000);
+
+    function abrirModalNuevo() {
+        document.getElementById('modalMesaTitulo').textContent = 'Nueva Mesa';
+        document.getElementById('modalMesaSub').textContent = 'Agrega una mesa al salón';
+        document.getElementById('btnMesaLabel').textContent = 'Crear Mesa';
+        document.getElementById('mesaId').value = '';
+        document.getElementById('mesaNumero').value = '';
+        document.getElementById('mesaCapacidad').value = '4';
+        document.getElementById('mesaZona').value = 'Principal';
+        document.getElementById('mesaEstado').value = 'LIBRE';
+    }
+
+    function abrirModalEditar(btn) {
+        document.getElementById('modalMesaTitulo').textContent = 'Editar Mesa';
+        document.getElementById('modalMesaSub').textContent = 'Modifica los datos de la mesa';
+        document.getElementById('btnMesaLabel').textContent = 'Guardar Cambios';
+        document.getElementById('mesaId').value = btn.dataset.id;
+        document.getElementById('mesaNumero').value = btn.dataset.numero;
+        document.getElementById('mesaCapacidad').value = btn.dataset.capacidad;
+        document.getElementById('mesaZona').value = btn.dataset.zona;
+        document.getElementById('mesaEstado').value = btn.dataset.estado;
+        new bootstrap.Modal(document.getElementById('modalMesa')).show();
+    }
 </script>
+
+<!-- Modal: Crear / Editar Mesa -->
+<div class="modal fade" id="modalMesa" tabindex="-1" style="backdrop-filter: blur(5px);">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 520px;">
+        <div class="modal-content" style="background: rgba(26,29,46,0.92); border: 1px solid rgba(255,255,255,0.09); border-radius: 28px; box-shadow: 0 32px 64px rgba(0,0,0,0.55);">
+            <div class="modal-header border-0 px-4 pt-4 pb-0">
+                <div class="d-flex align-items-center gap-3">
+                    <div style="width:42px;height:42px;background:rgba(255,107,53,0.15);border:1px solid rgba(255,107,53,0.25);border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--primary);font-size:1.2rem;">
+                        <i class="bi bi-grid-fill"></i>
+                    </div>
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0" id="modalMesaTitulo">Nueva Mesa</h5>
+                        <div style="font-size:.78rem; color:var(--text-muted);" id="modalMesaSub">Agrega una mesa al salón</div>
+                    </div>
+                </div>
+                <button type="button" class="btn-close btn-close-white opacity-50 ms-auto" data-bs-dismiss="modal"></button>
+            </div>
+
+            <form th:action="@{/mesas/guardar}" method="post">
+                <input type="hidden" id="mesaId" name="id">
+                <div class="modal-body px-4 py-4">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label-custom">Número / Nombre <span style="color:var(--primary)">*</span></label>
+                            <input type="text" id="mesaNumero" name="numero" class="form-control" placeholder="Ej. 1, 10, VIP-1" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label-custom">Capacidad <span style="color:var(--primary)">*</span></label>
+                            <input type="number" id="mesaCapacidad" name="capacidad" class="form-control" value="4" min="1" required>
+                        </div>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label-custom">Zona / Sector</label>
+                            <input type="text" id="mesaZona" name="zona" class="form-control" placeholder="Ej. Terraza, Interior">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label-custom">Estado Inicial <span style="color:var(--primary)">*</span></label>
+                            <select id="mesaEstado" name="estado" class="form-select">
+                                <option value="LIBRE">Libre</option>
+                                <option value="OCUPADA">Ocupada</option>
+                                <option value="SUCIA">Sucia / Limpieza</option>
+                                <option value="RESERVADA">Reservada</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 px-4 pb-4 pt-0 d-flex gap-2">
+                    <button type="button" class="btn-form-cancel" data-bs-dismiss="modal"><i class="bi bi-x-lg"></i> Cancelar</button>
+                    <button type="submit" class="btn-form-submit flex-grow-1" id="btnSubmitMesa"><i class="bi bi-floppy-fill"></i> <span id="btnMesaLabel">Crear Mesa</span></button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 </body>
 </html>

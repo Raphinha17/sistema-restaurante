@@ -24,6 +24,11 @@
        th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/mesas') ? 'activo' : ''}">
         <i class="bi bi-grid-3x3-gap-fill"></i> Mapa de Mesas
     </a>
+    <a th:href="@{/reservas}" class="nav-link-custom"
+       sec:authorize="hasAnyRole('ADMIN','GERENTE','EMPLEADO','MESERO')"
+       th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/reservas') ? 'activo' : ''}">
+        <i class="bi bi-calendar-check-fill"></i> Reservas
+    </a>
     <a th:href="@{/caja}" class="nav-link-custom"
        sec:authorize="hasAnyRole('ADMIN','GERENTE','EMPLEADO','MESERO')"
        th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/caja') ? 'activo' : ''}">

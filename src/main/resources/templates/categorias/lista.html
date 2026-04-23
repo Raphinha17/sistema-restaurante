@@ -36,10 +36,10 @@
                 Administra las categorías de productos e ingredientes
             </p>
         </div>
-        <!-- Botón para ir al formulario de creación -->
-        <a th:href="@{/categorias/nuevo}" class="btn-primary-custom">
+        <!-- Botón para abrir modal de creación -->
+        <button class="btn-primary-custom" data-bs-toggle="modal" data-bs-target="#modalCategoria" onclick="abrirModalNuevo()">
             <i class="bi bi-plus-lg me-1"></i> Nueva Categoría
-        </a>
+        </button>
     </div>
 
     <!--
@@ -106,12 +106,16 @@
                         </td>
                         <td class="text-center">
                             <div class="d-flex gap-2 justify-content-center">
-                                <!-- Botón Editar: pasa el id del objeto iterado a la URL -->
-                                <a th:href="@{/categorias/editar/{id}(id=${categoria.id})}"
-                                   class="btn-sm-icon editar"
-                                   title="Editar categoría">
+                                <!-- Botón Editar: abre modal compartido -->
+                                <button type="button"
+                                        class="btn-sm-icon editar"
+                                        title="Editar categoría"
+                                        th:data-id="${categoria.id}"
+                                        th:data-nombre="${categoria.nombre}"
+                                        th:data-descripcion="${categoria.descripcion}"
+                                        onclick="abrirModalEditar(this)">
                                     <i class="bi bi-pencil-fill"></i>
-                                </a>
+                                </button>
                                 <!-- Botón Eliminar: abre modal de confirmación -->
                                 <button type="button"
                                         class="btn-sm-icon eliminar"
@@ -172,5 +176,73 @@
         modal.show();
     }
 </script>
+<!-- ============================================
+     Modal: Crear / Editar Categoría
+============================================ -->
+<div class="modal fade" id="modalCategoria" tabindex="-1" style="backdrop-filter: blur(5px);">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 520px;">
+        <div class="modal-content" style="background: rgba(26,29,46,0.92); border: 1px solid rgba(255,255,255,0.09); border-radius: 28px; box-shadow: 0 32px 64px rgba(0,0,0,0.55);">
+            <div class="modal-header border-0 px-4 pt-4 pb-0">
+                <div class="d-flex align-items-center gap-3">
+                    <div style="width:42px;height:42px;background:rgba(255,107,53,0.15);border:1px solid rgba(255,107,53,0.25);border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--primary);font-size:1.2rem;">
+                        <i class="bi bi-tags-fill"></i>
+                    </div>
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0" style="font-size:1.15rem;" id="modalCategoriaTitulo">Nueva Categoría</h5>
+                        <div style="font-size:.78rem; color:var(--text-muted);" id="modalCategoriaSub">Completa los campos y guarda</div>
+                    </div>
+                </div>
+                <button type="button" class="btn-close btn-close-white opacity-50 ms-auto" data-bs-dismiss="modal"></button>
+            </div>
+
+            <form th:action="@{/categorias/guardar}" th:object="${nuevaCategoria}" method="post">
+                <input type="hidden" id="categoriaId" name="id">
+                <div class="modal-body px-4 py-4">
+
+                    <div class="mb-3">
+                        <label class="form-label-custom">Nombre de la Categoría <span style="color:var(--primary)">*</span></label>
+                        <input type="text" id="categoriaNombre" name="nombre" class="form-control" placeholder="Ej. Lácteos, Carnes, Bebidas..." required>
+                    </div>
+
+                    <div>
+                        <label class="form-label-custom">Descripción</label>
+                        <textarea id="categoriaDescripcion" name="descripcion" class="form-control" rows="3" placeholder="Describe brevemente esta categoría..."></textarea>
+                    </div>
+                </div>
+
+                <div class="modal-footer border-0 px-4 pb-4 pt-0 d-flex gap-2">
+                    <button type="button" class="btn-form-cancel" data-bs-dismiss="modal">
+                        <i class="bi bi-x-lg"></i> Cancelar
+                    </button>
+                    <button type="submit" class="btn-form-submit flex-grow-1" id="btnSubmitCategoria">
+                        <i class="bi bi-floppy-fill"></i> <span id="btnCategoriaLabel">Crear Categoría</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function abrirModalNuevo() {
+        document.getElementById('modalCategoriaTitulo').textContent = 'Nueva Categoría';
+        document.getElementById('modalCategoriaSub').textContent = 'Completa los campos y guarda';
+        document.getElementById('btnCategoriaLabel').textContent = 'Crear Categoría';
+        document.getElementById('categoriaId').value = '';
+        document.getElementById('categoriaNombre').value = '';
+        document.getElementById('categoriaDescripcion').value = '';
+    }
+
+    function abrirModalEditar(btn) {
+        document.getElementById('modalCategoriaTitulo').textContent = 'Editar Categoría';
+        document.getElementById('modalCategoriaSub').textContent = 'Modifica los datos y guarda';
+        document.getElementById('btnCategoriaLabel').textContent = 'Guardar Cambios';
+        document.getElementById('categoriaId').value = btn.dataset.id;
+        document.getElementById('categoriaNombre').value = btn.dataset.nombre;
+        document.getElementById('categoriaDescripcion').value = btn.dataset.descripcion;
+        new bootstrap.Modal(document.getElementById('modalCategoria')).show();
+    }
+</script>
+
 </body>
 </html>
