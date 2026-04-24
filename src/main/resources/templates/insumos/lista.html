@@ -42,9 +42,11 @@
                 <td th:text="${insumo.proveedor != null ? insumo.proveedor.nombreEmpresa : '—'}">Prov</td>
                 <td class="text-center">
                     <div class="d-flex gap-2 justify-content-center">
-                        <a th:href="@{/movimientos/registrar/{id}(id=${insumo.id})}" class="btn-sm-icon movimiento" title="Ajuste/Entrada/Salida">
+                        <button type="button" class="btn-sm-icon movimiento" title="Ajuste/Entrada/Salida"
+                                th:data-url="@{/movimientos/registrar/{id}(id=${insumo.id})}"
+                                onclick="abrirModalMovimiento(this.dataset.url)">
                             <i class="bi bi-arrow-left-right"></i>
-                        </a>
+                        </button>
                         <a th:href="@{/movimientos/insumo/{id}(id=${insumo.id})}" class="btn-sm-icon text-white border-secondary" title="Historial">
                             <i class="bi bi-clock-history"></i>
                         </a>
@@ -85,6 +87,8 @@
     .btn-sm-icon.eliminar:hover{background:rgba(255,126,126,0.2);border-color:#ff7e7e}
     .btn-sm-icon.movimiento{background:rgba(110,231,180,0.1);color:#6ee7b4;border-color:rgba(110,231,180,0.2)}
     .btn-sm-icon.movimiento:hover{background:rgba(110,231,180,0.2);border-color:#6ee7b4}
+    .insumo-info-box { background: rgba(255,107,53,0.1) !important; border: 1px solid rgba(255,107,53,0.2) !important; color: #fff !important; border-radius: 12px; padding: 0.8rem 1.2rem; font-size: 0.95rem; display: flex; align-items: center; font-weight: 500; margin-bottom: 1.5rem; }
+    .insumo-info-box i { color: var(--primary) !important; font-size: 1.2rem; margin-right: 0.8rem; }
 </style>
 
 <!-- =========== MODAL CREAR / EDITAR INSUMO =========== -->
@@ -237,5 +241,107 @@
         modal.show();
     }
 </script>
+
+<!-- Modal Movimiento (Dinámico AJAX) -->
+<div class="modal fade" id="modalMovimiento" tabindex="-1" style="backdrop-filter: blur(5px);">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 650px;">
+        <div class="modal-content" style="background: rgba(26,29,46,0.95); border: 1px solid rgba(255,255,255,0.09); border-radius: 28px; box-shadow: 0 32px 64px rgba(0,0,0,0.55);">
+            <div class="modal-header border-0 px-4 pt-4 pb-0">
+                <button type="button" class="btn-close btn-close-white opacity-50 ms-auto" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body px-4 py-2" id="modalMovimientoContent">
+                <!-- Contenido inyectado por JS -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let modalMovimientoInstancia = null;
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const modalEl = document.getElementById('modalMovimiento');
+        if (modalEl) {
+            modalMovimientoInstancia = new bootstrap.Modal(modalEl);
+            modalEl.addEventListener('hidden.bs.modal', function () {
+                // Solo recargar si hubo un cambio exitoso (opcional, por ahora recargamos siempre)
+                if (window.huboCambioMovimiento) {
+                    location.reload();
+                }
+            });
+        }
+    });
+
+    function abrirModalMovimiento(url) {
+        window.huboCambioMovimiento = false;
+        const contentDiv = document.getElementById('modalMovimientoContent');
+        contentDiv.innerHTML = '<div class="text-center p-5"><div class="spinner-border" style="color: var(--primary);" role="status"></div><div class="mt-3" style="color:var(--text-muted)">Cargando formulario...</div></div>';
+        modalMovimientoInstancia.show();
+        cargarHTMLMovimiento(url);
+    }
+
+    function cargarHTMLMovimiento(url, fetchPromise = null) {
+        const contentDiv = document.getElementById('modalMovimientoContent');
+        const req = fetchPromise || fetch(url);
+        
+        req.then(response => {
+            // Si la respuesta viene de una redirección (post-guardado), detectar si es la lista de insumos
+            if (response.url.endsWith('/insumos')) {
+                window.huboCambioMovimiento = true;
+                modalMovimientoInstancia.hide();
+                return;
+            }
+            return response.text();
+        })
+        .then(html => {
+            if (!html) return;
+            
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(html, 'text/html');
+            const formCard = doc.querySelector('.card-custom');
+            const header = doc.querySelector('.page-header');
+            
+            if(formCard) {
+                formCard.style.boxShadow = 'none';
+                formCard.style.border = 'none';
+                formCard.style.padding = '0 1rem 1rem 1rem';
+                formCard.style.background = 'transparent';
+                formCard.style.maxWidth = '100%';
+                
+                contentDiv.innerHTML = '';
+                
+                if (header) {
+                    header.style.marginBottom = '1.5rem';
+                    header.querySelector('h1').style.fontSize = '1.4rem';
+                    contentDiv.appendChild(header);
+                }
+                
+                contentDiv.appendChild(formCard);
+                
+                // Quitar botón cancelar original y ajustar el de procesar
+                const cancelBtn = formCard.querySelector('.btn-secondary-custom');
+                if(cancelBtn) cancelBtn.remove();
+                
+                interceptarFormularioMovimiento(contentDiv, url);
+            }
+        });
+    }
+
+    function interceptarFormularioMovimiento(container, currentUrl) {
+        const form = container.querySelector('form');
+        if (form) {
+            form.addEventListener('submit', function(e) {
+                e.preventDefault();
+                const btn = this.querySelector('button[type="submit"]');
+                if(btn) btn.disabled = true;
+                
+                const formData = new FormData(this);
+                const req = fetch(this.action, { method: 'POST', body: formData });
+                cargarHTMLMovimiento(currentUrl, req);
+            });
+        }
+    }
+</script>
+
 </body>
 </html>

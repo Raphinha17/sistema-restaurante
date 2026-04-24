@@ -6,6 +6,14 @@
 <body th:replace="~{base :: layout(~{::body/content()})}">
 <style>
         .page-header h1 { font-size: 2.2rem; font-weight: 800; color: #fff; letter-spacing: -0.02em; }
+        
+        /* Ajuste para evitar superposición del sidebar */
+        .main-content {
+            margin-left: var(--sidebar-w) !important;
+            position: relative;
+            z-index: 10;
+        }
+        .mesa-actions { position: relative; z-index: 20; }
 
         /* Tarjeta de mesa */
         .mesa-card {
@@ -97,6 +105,27 @@
         .stat-chip .lbl { font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
 
         .legend-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 0.4rem; }
+
+        /* Alerta de Inactividad (Pulso) */
+        @keyframes pulse-alert {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); border-color: rgba(239, 68, 68, 0.8); }
+            70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); border-color: rgba(255, 107, 53, 0.55); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); border-color: rgba(239, 68, 68, 0.8); }
+        }
+        .mesa-alerta { animation: pulse-alert 2s infinite; }
+        
+        /* Indicador de próxima reserva */
+        .reserva-alert {
+            font-size: 0.65rem;
+            font-weight: 700;
+            color: #a78bfa;
+            background: rgba(139,92,246,0.1);
+            padding: 0.2rem 0.5rem;
+            border-radius: 8px;
+            margin-top: 0.4rem;
+            display: inline-block;
+            border: 1px solid rgba(139,92,246,0.2);
+        }
     </style>
 <main class="main-content">
     <!-- Header -->
@@ -167,6 +196,7 @@
         <span><span class="legend-dot" style="background:#ff6b35;"></span> Ocupada</span>
         <span><span class="legend-dot" style="background:#fbbf24;"></span> Pendiente limpieza</span>
         <span><span class="legend-dot" style="background:#a78bfa;"></span> Reservada</span>
+        <span><i class="bi bi-circle-fill text-danger" style="font-size:0.5rem; vertical-align: middle;"></i> Borde parpadeante: Ocupada +60m</span>
     </div>
 
     <!-- Mapa de Mesas -->
@@ -182,7 +212,8 @@
     <div class="row g-3" th:unless="${mesas.isEmpty()}">
         <div class="col-6 col-sm-4 col-md-3 col-xl-2" th:each="m : ${mesas}">
             <div class="mesa-card"
-                 th:classappend="${'mesa-' + m.estado.toLowerCase()}">
+                 th:classappend="${'mesa-' + m.estado.toLowerCase()}"
+                 th:id="'mesa-' + ${m.id}">
 
                 <!-- Estado badge -->
                 <div class="mesa-estado-badge"
@@ -199,16 +230,21 @@
                 </div>
                 <div class="mesa-zona" th:if="${m.zona}" th:text="${m.zona}">Interior</div>
 
+                <!-- Alerta de próxima reserva -->
+                <div th:if="${proximasReservas != null and proximasReservas.containsKey(m.id)}" class="reserva-alert">
+                    <i class="bi bi-calendar-event"></i> Reservada a las <span th:text="${#temporals.format(proximasReservas.get(m.id).fechaHora, 'HH:mm')}">00:00</span>
+                </div>
+
                 <!-- Info si está ocupada -->
                 <div th:if="${m.estado == 'OCUPADA'}">
                     <div class="mesa-mozo" th:if="${m.mozo}">
                         <i class="bi bi-person-badge"></i>
                         <span th:text="${m.mozo}">Mozo</span>
                     </div>
-                    <div class="mesa-tiempo" id="timer" th:if="${m.horaApertura != null}"
-                         th:data-apertura="${#temporals.format(m.horaApertura, 'HH:mm')}">
+                    <div class="mesa-tiempo live-timer" th:if="${m.horaApertura != null}"
+                         th:data-apertura="${m.horaApertura}">
                         <i class="bi bi-clock-fill"></i>
-                        <span th:text="'Desde ' + ${#temporals.format(m.horaApertura, 'HH:mm')}">Desde 00:00</span>
+                        <span class="timer-text">Calculando...</span>
                     </div>
                 </div>
 
@@ -282,11 +318,14 @@
                     </button>
 
                     <!-- Eliminar (solo admin) -->
-                    <form th:action="@{/mesas/eliminar/{id}(id=${m.id})}" method="post" class="d-inline" onsubmit="return confirm('¿Eliminar mesa?')">
-                        <button type="submit" class="mesa-btn btn-del" sec:authorize="hasRole('ADMIN')" title="Eliminar">
-                            <i class="bi bi-trash3-fill"></i>
-                        </button>
-                    </form>
+                    <button type="button" class="mesa-btn btn-del" 
+                            sec:authorize="hasRole('ADMIN')" 
+                            th:data-id="${m.id}"
+                            onclick="eliminarMesa(this)" 
+                            title="Eliminar Mesa"
+                            style="position:relative; z-index:50;">
+                        <i class="bi bi-trash3-fill"></i>
+                    </button>
                 </div>
             </div>
         </div>
@@ -296,6 +335,65 @@
 <script>
     // Auto-refresh del mapa cada 60 segundos
     setTimeout(() => location.reload(), 60000);
+
+    // Cronómetros Activos
+    function updateLiveTimers() {
+        const timers = document.querySelectorAll('.live-timer');
+        const now = new Date();
+        
+        timers.forEach(timer => {
+            const aperturaStr = timer.getAttribute('data-apertura');
+            if (!aperturaStr) return;
+            
+            // LocalDateTime de Java a Date de JS
+            const apertura = new Date(aperturaStr);
+            const diffMs = now - apertura;
+            const diffMins = Math.floor(diffMs / 60000);
+            
+            const spanText = timer.querySelector('.timer-text');
+            
+            if (diffMins < 60) {
+                spanText.textContent = `Hace ${diffMins} min`;
+                timer.style.color = 'var(--primary)';
+            } else {
+                const hrs = Math.floor(diffMins / 60);
+                const mins = diffMins % 60;
+                spanText.textContent = `Hace ${hrs}h ${mins}m`;
+                timer.style.color = '#ef4444'; // Rojo advertencia
+                
+                // Añadir pulso a la tarjeta padre
+                const card = timer.closest('.mesa-card');
+                if (card && !card.classList.contains('mesa-alerta')) {
+                    card.classList.add('mesa-alerta');
+                }
+            }
+        });
+    }
+
+    // Actualizar cronómetros cada minuto
+    updateLiveTimers();
+    setInterval(updateLiveTimers, 60000);
+
+    let mesaIdAEliminar = null;
+    function eliminarMesa(btn) {
+        mesaIdAEliminar = btn.getAttribute('data-id');
+        const modal = new bootstrap.Modal(document.getElementById('modalConfirmarEliminar'));
+        modal.show();
+    }
+
+    // Listener para el botón de confirmación final dentro del modal
+    document.addEventListener('DOMContentLoaded', function() {
+        const btnFinal = document.getElementById('btnConfirmarEliminarFinal');
+        if (btnFinal) {
+            btnFinal.addEventListener('click', function() {
+                if (mesaIdAEliminar) {
+                    const form = document.getElementById('formEliminarMesa');
+                    form.action = '/mesas/eliminar/' + mesaIdAEliminar;
+                    form.submit();
+                }
+            });
+        }
+    });
 
     function abrirModalNuevo() {
         document.getElementById('modalMesaTitulo').textContent = 'Nueva Mesa';
@@ -372,6 +470,38 @@
                     <button type="submit" class="btn-form-submit flex-grow-1" id="btnSubmitMesa"><i class="bi bi-floppy-fill"></i> <span id="btnMesaLabel">Crear Mesa</span></button>
                 </div>
             </form>
+        </div>
+    </div>
+</div>
+
+<!-- Formulario oculto global para eliminar mesa -->
+<form id="formEliminarMesa" method="post" style="display:none;">
+    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+</form>
+
+<!-- Modal de Confirmación de Eliminación Premium -->
+<div class="modal fade" id="modalConfirmarEliminar" tabindex="-1" aria-hidden="true" style="backdrop-filter: blur(8px);">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 380px;">
+        <div class="modal-content" style="background: #1a1d2e; border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 28px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);">
+            <div class="modal-body p-4 text-center">
+                <div class="mb-3" style="width:64px; height:64px; background:rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 20px; display: flex; align-items: center; justify-content: center; color: #ef4444; font-size: 2rem; margin: 0 auto;">
+                    <i class="bi bi-trash3-fill"></i>
+                </div>
+                <h4 class="fw-bold text-white mb-2">¿Eliminar Mesa?</h4>
+                <p class="text-muted px-2" style="font-size: 0.9rem;">
+                    Esta acción es irreversible. Se eliminará la mesa y toda su configuración del sistema.
+                </p>
+                <div class="d-flex gap-2 mt-4">
+                    <button type="button" class="btn w-100 py-2" data-bs-dismiss="modal" 
+                            style="background: rgba(255,255,255,0.05); color: #fff; border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; font-weight: 600;">
+                        Cancelar
+                    </button>
+                    <button type="button" id="btnConfirmarEliminarFinal" class="btn w-100 py-2" 
+                            style="background: #ef4444; color: #fff; border: none; border-radius: 14px; font-weight: 700; box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);">
+                        Eliminar
+                    </button>
+                </div>
+            </div>
         </div>
     </div>
 </div>

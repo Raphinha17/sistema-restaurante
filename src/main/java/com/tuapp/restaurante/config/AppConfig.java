@@ -5,13 +5,18 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+
 /**
  * Configuración general de la aplicación.
  * Separamos el PasswordEncoder aquí para evitar la dependencia circular:
  *   SecurityConfig → UsuarioService → PasswordEncoder → SecurityConfig
  */
 @Configuration
-public class AppConfig {
+public class AppConfig implements WebMvcConfigurer {
 
     /**
      * Define el algoritmo de hashing de contraseñas.
@@ -20,5 +25,14 @@ public class AppConfig {
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
+    }
+
+    @Override
+    public void addResourceHandlers(ResourceHandlerRegistry registry) {
+        Path uploadDir = Paths.get("src/main/resources/static/uploads");
+        String uploadPath = uploadDir.toFile().getAbsolutePath();
+        
+        registry.addResourceHandler("/uploads/**")
+                .addResourceLocations("file:" + uploadPath + "/");
     }
 }

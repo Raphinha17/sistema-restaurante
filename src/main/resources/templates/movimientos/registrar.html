@@ -41,6 +41,8 @@
         .btn-secondary-custom:hover { background: rgba(255,255,255,0.12); color: #fff; }
         label { color: #A2A8BA; font-size: 0.72rem; text-transform: uppercase; font-weight: 600; margin-bottom: 0.5rem; display: block; letter-spacing: 0.05em;}
         option { background-color: #1A1D2E; color: #E8EAF0; }
+        .insumo-info-box { background: rgba(255,107,53,0.1) !important; border: 1px solid rgba(255,107,53,0.2) !important; color: #fff !important; border-radius: 12px; padding: 0.8rem 1.2rem; font-size: 0.95rem; display: flex; align-items: center; font-weight: 500; margin-bottom: 1.5rem; }
+        .insumo-info-box i { color: var(--primary) !important; font-size: 1.2rem; margin-right: 0.8rem; }
     </style>
 <main class="main-content">
     <div class="page-header mb-4">
@@ -54,7 +56,10 @@
             
             <div class="mb-4">
                 <label>Insumo Seleccionado</label>
-                <input type="text" class="form-control" th:value="${movimiento.insumo.nombre} + ' (Stock actual: ' + ${movimiento.insumo.stockActual} + ' ' + ${movimiento.insumo.unidadMedida} + ')'" readonly disabled>
+                <div class="insumo-info-box">
+                    <i class="bi bi-box-seam-fill"></i>
+                    <span th:text="${movimiento.insumo.nombre} + ' (Stock actual: ' + ${movimiento.insumo.stockActual} + ' ' + ${movimiento.insumo.unidadMedida} + ')'">Nombre del Insumo</span>
+                </div>
             </div>
 
             <div class="row">

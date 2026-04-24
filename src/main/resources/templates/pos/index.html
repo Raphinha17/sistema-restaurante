@@ -33,7 +33,9 @@
         .card-custom { background: var(--card-bg); border: 1px solid var(--border); border-radius: 16px; }
         .card-producto { text-align: center; height: 100%; display: flex; flex-direction: column; justify-content: space-between; transition: transform 0.2s; padding: 1.5rem; }
         .card-producto:hover { transform: scale(1.02); }
-        .producto-icon { font-size: 3rem; margin-bottom: 1rem; color: #8E95AB; }
+        .producto-icon { height: 140px; margin-bottom: 1.25rem; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 14px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); }
+        .producto-icon img { width: 100%; height: 100%; object-fit: cover; }
+        .producto-icon span { font-size: 4rem; }
         .btn-add { background: rgba(255,107,53,0.1); border: 1px solid var(--primary); color: var(--primary); border-radius: 10px; width: 100%; padding: 0.6rem; font-weight: 600; transition: all 0.2s; }
         .btn-add:hover { background: var(--primary); color: #fff; }
         .btn-add:disabled { opacity: 0.5; cursor: not-allowed; border-color: gray; color: gray; }
@@ -126,9 +128,12 @@
                     <div class="card-custom card-producto">
                         <div>
                             <div class="producto-icon">
-                                <span th:if="${producto.nombre.toLowerCase().contains('bebida') or (producto.categoria != null and producto.categoria.nombre.toLowerCase().contains('bebida'))}">🥤</span>
-                                <span th:if="${producto.nombre.toLowerCase().contains('hamburguesa')}">🍔</span>
-                                <span th:if="${not producto.nombre.toLowerCase().contains('bebida') and not producto.nombre.toLowerCase().contains('hamburguesa')}">🍽️</span>
+                                <img th:if="${producto.imagenUrl != null}" th:src="${producto.imagenUrl}" th:alt="${producto.nombre}">
+                                <th:block th:unless="${producto.imagenUrl != null}">
+                                    <span th:if="${producto.nombre.toLowerCase().contains('bebida') or (producto.categoria != null and producto.categoria.nombre.toLowerCase().contains('bebida'))}">🥤</span>
+                                    <span th:if="${producto.nombre.toLowerCase().contains('hamburguesa')}">🍔</span>
+                                    <span th:if="${not producto.nombre.toLowerCase().contains('bebida') and not producto.nombre.toLowerCase().contains('hamburguesa')}">🍽️</span>
+                                </th:block>
                             </div>
                             <h5 class="fw-bold mb-1" th:text="${producto.nombre}">Platillo</h5>
                             <p class="text-muted small mb-2" th:text="${producto.categoria != null ? producto.categoria.nombre : 'General'}">Categoría</p>

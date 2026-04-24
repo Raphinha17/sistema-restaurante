@@ -39,10 +39,10 @@ public class ProveedorController {
      */
     @GetMapping("/nuevo")
     public String mostrarFormularioNuevo(Model model) {
+        model.addAttribute("proveedores", proveedorService.listarTodos());
         model.addAttribute("proveedor", new Proveedor());
-        model.addAttribute("titulo", "Nuevo Proveedor");
-        model.addAttribute("esNuevo", true);
-        return "proveedores/formulario";
+        model.addAttribute("titulo", "Gestión de Proveedores");
+        return "proveedores/lista";
     }
 
     /**
@@ -55,9 +55,10 @@ public class ProveedorController {
                           Model model) {
 
         if (resultado.hasErrors()) {
-            model.addAttribute("titulo", proveedor.getId() == null ? "Nuevo Proveedor" : "Editar Proveedor");
-            model.addAttribute("esNuevo", proveedor.getId() == null);
-            return "proveedores/formulario";
+            model.addAttribute("proveedores", proveedorService.listarTodos());
+            model.addAttribute("titulo", "Gestión de Proveedores");
+            model.addAttribute("mensajeError", "Error al validar el proveedor.");
+            return "proveedores/lista";
         }
 
         try {
@@ -81,10 +82,10 @@ public class ProveedorController {
                                            RedirectAttributes atributosRedireccion) {
         return proveedorService.buscarPorId(id)
                 .map(proveedor -> {
+                    model.addAttribute("proveedores", proveedorService.listarTodos());
                     model.addAttribute("proveedor", proveedor);
-                    model.addAttribute("titulo", "Editar Proveedor");
-                    model.addAttribute("esNuevo", false);
-                    return "proveedores/formulario";
+                    model.addAttribute("titulo", "Gestión de Proveedores");
+                    return "proveedores/lista";
                 })
                 .orElseGet(() -> {
                     atributosRedireccion.addFlashAttribute("mensajeError",

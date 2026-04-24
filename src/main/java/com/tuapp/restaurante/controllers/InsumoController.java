@@ -32,6 +32,8 @@ public class InsumoController {
     @GetMapping
     public String listar(Model model) {
         model.addAttribute("insumos", insumoService.listarTodos());
+        model.addAttribute("categorias", categoriaService.listarTodas());
+        model.addAttribute("proveedores", proveedorService.listarTodos());
         model.addAttribute("titulo", "Gestión de Insumos");
         return "insumos/lista";
     }
@@ -43,7 +45,7 @@ public class InsumoController {
         model.addAttribute("proveedores", proveedorService.listarTodos());
         model.addAttribute("titulo", "Nuevo Insumo");
         model.addAttribute("esNuevo", true);
-        return "insumos/formulario";
+        return "insumos/lista"; // Redirigir a lista ya que el form es un modal allí
     }
 
     @PostMapping("/guardar")
@@ -53,11 +55,12 @@ public class InsumoController {
                           Model model) {
 
         if (result.hasErrors()) {
+            model.addAttribute("insumos", insumoService.listarTodos());
             model.addAttribute("categorias", categoriaService.listarTodas());
             model.addAttribute("proveedores", proveedorService.listarTodos());
-            model.addAttribute("titulo", insumo.getId() == null ? "Nuevo Insumo" : "Editar Insumo");
-            model.addAttribute("esNuevo", insumo.getId() == null);
-            return "insumos/formulario";
+            model.addAttribute("titulo", "Gestión de Insumos");
+            model.addAttribute("mensajeError", "Por favor corrija los errores en el formulario.");
+            return "insumos/lista";
         }
 
         try {
@@ -74,11 +77,12 @@ public class InsumoController {
     public String mostrarFormularioEditar(@PathVariable Long id, Model model, RedirectAttributes flash) {
         return insumoService.buscarPorId(id).map(insumo -> {
             model.addAttribute("insumo", insumo);
+            model.addAttribute("insumos", insumoService.listarTodos());
             model.addAttribute("categorias", categoriaService.listarTodas());
             model.addAttribute("proveedores", proveedorService.listarTodos());
-            model.addAttribute("titulo", "Editar Insumo");
+            model.addAttribute("titulo", "Gestión de Insumos");
             model.addAttribute("esNuevo", false);
-            return "insumos/formulario";
+            return "insumos/lista";
         }).orElseGet(() -> {
             flash.addFlashAttribute("mensajeError", "Insumo no encontrado.");
             return "redirect:/insumos";

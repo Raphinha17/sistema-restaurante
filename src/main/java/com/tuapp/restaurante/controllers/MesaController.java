@@ -17,13 +17,15 @@ import java.util.List;
 public class MesaController {
 
 
-    public MesaController(MesaRepository mesaRepository, AuditoriaService auditoriaService) {
-        this.mesaRepository = mesaRepository;
-        this.auditoriaService = auditoriaService;
-    }
-
     private final MesaRepository mesaRepository;
     private final AuditoriaService auditoriaService;
+    private final com.tuapp.restaurante.repositories.ReservaRepository reservaRepository;
+
+    public MesaController(MesaRepository mesaRepository, AuditoriaService auditoriaService, com.tuapp.restaurante.repositories.ReservaRepository reservaRepository) {
+        this.mesaRepository = mesaRepository;
+        this.auditoriaService = auditoriaService;
+        this.reservaRepository = reservaRepository;
+    }
 
     // ─── MAPA VISUAL ─────────────────────────────────────────────────────────────
     @GetMapping
@@ -34,12 +36,28 @@ public class MesaController {
         long sucias   = todas.stream().filter(m -> "SUCIA".equals(m.getEstado())).count();
         long reservadas = todas.stream().filter(m -> "RESERVADA".equals(m.getEstado())).count();
 
+        // Buscar próximas reservas en las siguientes 3 horas
+        LocalDateTime ahora = LocalDateTime.now();
+        LocalDateTime enTresHoras = ahora.plusHours(3);
+        List<com.tuapp.restaurante.models.Reserva> proximas = reservaRepository.findProximasActivas(ahora);
+        
+        java.util.Map<Long, com.tuapp.restaurante.models.Reserva> proximasReservas = new java.util.HashMap<>();
+        for (com.tuapp.restaurante.models.Reserva r : proximas) {
+            if (r.getMesa() != null && r.getFechaHora().isBefore(enTresHoras)) {
+                // Como están ordenadas por fecha, la primera que encontremos es la más próxima
+                if (!proximasReservas.containsKey(r.getMesa().getId())) {
+                    proximasReservas.put(r.getMesa().getId(), r);
+                }
+            }
+        }
+
         model.addAttribute("mesas", todas);
         model.addAttribute("totalMesas", todas.size());
         model.addAttribute("libres", libres);
         model.addAttribute("ocupadas", ocupadas);
         model.addAttribute("sucias", sucias);
         model.addAttribute("reservadas", reservadas);
+        model.addAttribute("proximasReservas", proximasReservas);
         return "mesas/mapa";
     }
 
@@ -68,6 +86,35 @@ public class MesaController {
             if (mesa.getEstado() == null || mesa.getEstado().isBlank()) {
                 mesa.setEstado("LIBRE");
             }
+            
+            // Verificar si ya existe una mesa con ese número
+            Mesa existente = mesaRepository.findByNumero(mesa.getNumero()).orElse(null);
+            
+            if (mesa.getId() == null) {
+                // CASO NUEVA MESA
+                if (existente != null) {
+                    if (!existente.isActivo()) {
+                        // Reactivar mesa existente
+                        existente.setActivo(true);
+                        existente.setCapacidad(mesa.getCapacidad());
+                        existente.setZona(mesa.getZona());
+                        existente.setEstado(mesa.getEstado());
+                        mesaRepository.save(existente);
+                        flash.addFlashAttribute("mensajeExito", "Mesa #" + mesa.getNumero() + " reactivada correctamente.");
+                        return "redirect:/mesas";
+                    } else {
+                        flash.addFlashAttribute("mensajeError", "Ya existe una mesa activa con el número " + mesa.getNumero());
+                        return "redirect:/mesas";
+                    }
+                }
+            } else {
+                // CASO EDICIÓN
+                if (existente != null && !existente.getId().equals(mesa.getId())) {
+                    flash.addFlashAttribute("mensajeError", "No puedes usar el número " + mesa.getNumero() + " porque ya pertenece a otra mesa.");
+                    return "redirect:/mesas";
+                }
+            }
+            
             mesaRepository.save(mesa);
             flash.addFlashAttribute("mensajeExito", "Mesa #" + mesa.getNumero() + " guardada correctamente.");
         } catch (Exception e) {
@@ -112,9 +159,9 @@ public class MesaController {
                 flash.addFlashAttribute("mensajeError", "No se puede eliminar una mesa ocupada.");
                 return;
             }
-            mesa.setActivo(false);
-            mesaRepository.save(mesa);
-            flash.addFlashAttribute("mensajeExito", "Mesa eliminada correctamente.");
+            // Cambiamos a eliminación REAL para evitar conflictos de número único
+            mesaRepository.delete(mesa);
+            flash.addFlashAttribute("mensajeExito", "Mesa eliminada permanentemente.");
         });
         return "redirect:/mesas";
     }

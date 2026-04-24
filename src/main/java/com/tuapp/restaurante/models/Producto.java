@@ -36,6 +36,9 @@ public class Producto {
     @Column(name = "activo", nullable = false, columnDefinition = "BOOLEAN DEFAULT true")
     private boolean activo = true;
 
+    @Column(name = "imagen_url", length = 255)
+    private String imagenUrl;
+
     public Producto() {}
 
     public Long getId() { return id; }
@@ -52,4 +55,6 @@ public class Producto {
     public void setIngredientes(java.util.List<Receta> ingredientes) { this.ingredientes = ingredientes; }
     public boolean isActivo() { return activo; }
     public void setActivo(boolean activo) { this.activo = activo; }
+    public String getImagenUrl() { return imagenUrl; }
+    public void setImagenUrl(String imagenUrl) { this.imagenUrl = imagenUrl; }
 }

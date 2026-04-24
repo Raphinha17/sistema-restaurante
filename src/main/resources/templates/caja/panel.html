@@ -60,10 +60,10 @@
                             &nbsp;|&nbsp; Fondo inicial: <strong style="color:#fff;" th:text="'$' + ${cajaActiva.montoInicial}">$0</strong>
                         </div>
                     </div>
-                    <a th:href="|/caja/cerrar/${cajaActiva.id}|" class="btn"
+                    <button type="button" th:onclick="|abrirModalCierre('/caja/cerrar/${cajaActiva.id}')|" class="btn"
                        style="background:rgba(255,107,53,.2); color:#ff6b35; border:1px solid rgba(255,107,53,.4); border-radius:12px; font-weight:700; padding:.75rem 1.5rem;">
                         <i class="bi bi-lock-fill me-1"></i> Realizar Corte
-                    </a>
+                    </button>
                 </div>
             </div>
             <div th:unless="${cajaActiva != null}" class="card-custom caja-cerrada p-3 text-center">
@@ -119,11 +119,12 @@
                             <span th:unless="${c.estado == 'ABIERTO'}" class="badge-cerrado">✓ CERRADO</span>
                         </td>
                         <td class="text-center">
-                            <a th:if="${c.estado == 'ABIERTO'}"
-                               th:href="|/caja/cerrar/${c.id}|"
-                               style="color:#ff6b35; font-size:.8rem; font-weight:700; text-decoration:none;">
+                            <button th:if="${c.estado == 'ABIERTO'}"
+                                    type="button"
+                                    th:onclick="|abrirModalCierre('/caja/cerrar/${c.id}')|"
+                                    style="background:none; border:none; color:#ff6b35; font-size:.8rem; font-weight:700; cursor:pointer;">
                                 <i class="bi bi-lock-fill"></i> Corte
-                            </a>
+                            </button>
                             <span th:unless="${c.estado == 'ABIERTO'}" style="color:var(--text-muted); font-size:.8rem;">—</span>
                         </td>
                     </tr>
@@ -137,6 +138,7 @@
         </div>
     </div>
 </main>
+
 <!-- Modal: Apertura de Turno -->
 <div class="modal fade" id="modalApertura" tabindex="-1" style="backdrop-filter: blur(5px);">
     <div class="modal-dialog modal-dialog-centered" style="max-width: 480px;">
@@ -179,6 +181,137 @@
         </div>
     </div>
 </div>
+
+<!-- Modal: Cierre de Turno (Corte de Caja) -->
+<div class="modal fade" id="modalCierre" tabindex="-1" style="backdrop-filter: blur(8px);">
+    <div class="modal-dialog modal-dialog-centered modal-xl" style="max-width: 900px;">
+        <div class="modal-content" style="background: rgba(15,17,23,0.95); border: 1px solid rgba(255,255,255,0.1); border-radius: 30px; box-shadow: 0 40px 80px rgba(0,0,0,0.6);">
+            <div class="modal-header border-0 px-4 pt-4 pb-0">
+                <button type="button" class="btn-close btn-close-white opacity-50 ms-auto" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body px-4 py-2" id="modalCierreContent">
+                <!-- Contenido dinámico -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .summary-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+    .sumbox { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,0.08); border-radius:16px; padding:1.2rem; text-align:center; }
+    .sumbox .val { font-size: 1.4rem; font-weight: 800; }
+    .sumbox .lbl { font-size: .65rem; color: var(--text-muted); text-transform: uppercase; letter-spacing:.06em; margin-top:.2rem; }
+    .expected-box { background: rgba(16,185,129,.08); border: 1px solid rgba(16,185,129,0.2); border-radius:20px; padding:1.5rem; margin-bottom:1.5rem; }
+    .diff-live { font-size: 2rem; font-weight:800; padding:.5rem 0; }
+    .text-sobrante { color:#34d399; }
+    .text-faltante { color:#f87171; }
+    .card-glass { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 20px; }
+    .btn-close-shift { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); border:none; color:#fff; border-radius:14px; padding:1rem 2rem; font-weight:800; transition: all .2s; }
+    .btn-close-shift:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(255,107,53,0.3); }
+</style>
+
+<script>
+    let modalCierreInstancia = null;
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const modalEl = document.getElementById('modalCierre');
+        if (modalEl) {
+            modalCierreInstancia = new bootstrap.Modal(modalEl);
+        }
+    });
+
+    function abrirModalCierre(url) {
+        const contentDiv = document.getElementById('modalCierreContent');
+        contentDiv.innerHTML = '<div class="text-center p-5"><div class="spinner-border" style="color: var(--primary);" role="status"></div><div class="mt-3" style="color:var(--text-muted)">Preparando arqueo de caja...</div></div>';
+        modalCierreInstancia.show();
+        cargarHTMLCierre(url);
+    }
+
+    function cargarHTMLCierre(url, fetchPromise = null) {
+        const contentDiv = document.getElementById('modalCierreContent');
+        const req = fetchPromise || fetch(url);
+        
+        req.then(response => {
+            if (response.url.endsWith('/caja')) {
+                location.reload(); // Éxito
+                return;
+            }
+            return response.text();
+        })
+        .then(html => {
+            if (!html) return;
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(html, 'text/html');
+            
+            // Extraemos los elementos que nos interesan
+            const title = doc.querySelector('h1').outerHTML;
+            const subtitle = doc.querySelector('p').outerHTML;
+            const summary = doc.querySelector('.summary-row').outerHTML;
+            const expected = doc.querySelector('.expected-box').outerHTML;
+            const form = doc.querySelector('.card-glass').outerHTML;
+            
+            contentDiv.innerHTML = `
+                <div class="text-center mb-4">
+                    ${title}
+                    ${subtitle}
+                </div>
+                ${summary}
+                ${expected}
+                ${form}
+            `;
+            
+            // Eliminar solo el botón cancelar original (el modal ya se cierra con la X o fuera)
+            const cancelBtn = contentDiv.querySelector('a[href="/caja"]');
+            if(cancelBtn) cancelBtn.remove();
+            
+            interceptarFormularioCierre(contentDiv, url);
+        });
+    }
+
+    function interceptarFormularioCierre(container, currentUrl) {
+        const form = container.querySelector('form');
+        const inputContado = container.querySelector('#montoContado');
+        
+        if (inputContado) {
+            inputContado.addEventListener('input', function() {
+                const esperado = parseFloat(this.dataset.esperado) || 0;
+                const contado = parseFloat(this.value) || 0;
+                const diff = contado - esperado;
+                const display = container.querySelector('#diff-display');
+                const label = container.querySelector('#diff-label');
+
+                if (this.value === '') { display.textContent = '—'; label.textContent = ''; return; }
+
+                display.textContent = '$' + Math.abs(diff).toFixed(2);
+                if (diff > 0) {
+                    display.className = 'diff-live text-sobrante';
+                    label.textContent = '✅ Sobrante';
+                    label.style.color = '#34d399';
+                } else if (diff < 0) {
+                    display.className = 'diff-live text-faltante';
+                    label.textContent = '⚠️ Faltante';
+                    label.style.color = '#f87171';
+                } else {
+                    display.className = 'diff-live text-sobrante';
+                    label.textContent = '✅ Perfecto — Sin diferencias';
+                    label.style.color = '#34d399';
+                }
+            });
+        }
+
+        if (form) {
+            form.addEventListener('submit', function(e) {
+                e.preventDefault();
+                const btn = this.querySelector('button[type="submit"]');
+                if(btn) btn.disabled = true;
+                
+                const formData = new FormData(this);
+                const req = fetch(this.action, { method: 'POST', body: formData });
+                cargarHTMLCierre(currentUrl, req);
+            });
+        }
+    }
+</script>
 
 </body>
 </html>

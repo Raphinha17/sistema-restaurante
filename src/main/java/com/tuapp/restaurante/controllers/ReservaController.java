@@ -27,7 +27,7 @@ public class ReservaController {
     @GetMapping
     public String index(Model model) {
         model.addAttribute("titulo", "Gestión de Reservas");
-        model.addAttribute("reservas", reservaService.getProximasActivas());
+        model.addAttribute("reservas", reservaService.getAllReservas());
         List<Mesa> mesasLibres = mesaRepository.findAll();
         model.addAttribute("mesas", mesasLibres);
         Reserva r = new Reserva();
@@ -108,6 +108,35 @@ public class ReservaController {
             flash.addFlashAttribute("success", "Estado actualizado a " + estado);
         } catch (Exception e) {
             flash.addFlashAttribute("error", "Error: " + e.getMessage());
+        }
+        return "redirect:/reservas";
+    }
+
+    @GetMapping("/{id}/editar")
+    @ResponseBody
+    public Map<String, Object> getReservaParaEditar(@PathVariable Long id) {
+        Reserva r = reservaService.getReservaById(id)
+                .orElseThrow(() -> new RuntimeException("Reserva no encontrada"));
+        Map<String, Object> data = new HashMap<>();
+        data.put("id", r.getId());
+        data.put("nombreCliente", r.getNombreCliente());
+        data.put("telefonoCliente", r.getTelefonoCliente());
+        data.put("numeroPersonas", r.getNumeroPersonas());
+        data.put("estado", r.getEstado());
+        data.put("origen", r.getOrigen());
+        data.put("notas", r.getNotas() != null ? r.getNotas() : "");
+        data.put("fechaHora", r.getFechaHora() != null ? r.getFechaHora().toString() : "");
+        data.put("mesaId", r.getMesa() != null ? r.getMesa().getId() : null);
+        return data;
+    }
+
+    @PostMapping("/{id}/eliminar")
+    public String eliminar(@PathVariable Long id, RedirectAttributes flash) {
+        try {
+            reservaService.deleteReserva(id);
+            flash.addFlashAttribute("success", "Reserva eliminada correctamente.");
+        } catch (Exception e) {
+            flash.addFlashAttribute("error", "Error al eliminar: " + e.getMessage());
         }
         return "redirect:/reservas";
     }

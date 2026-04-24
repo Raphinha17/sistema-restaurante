@@ -29,6 +29,7 @@ public class ProductoController {
     @GetMapping
     public String listar(Model model) {
         model.addAttribute("productos", productoService.listarTodos());
+        model.addAttribute("categorias", categoriaService.listarTodas());
         model.addAttribute("titulo", "Menú / Productos");
         return "productos/lista";
     }
@@ -36,26 +37,46 @@ public class ProductoController {
     @GetMapping("/nuevo")
     public String mostrarFormularioNuevo(Model model) {
         model.addAttribute("producto", new Producto());
+        model.addAttribute("productos", productoService.listarTodos());
         model.addAttribute("categorias", categoriaService.listarTodas());
-        model.addAttribute("titulo", "Nuevo Platillo");
+        model.addAttribute("titulo", "Menú / Productos");
         model.addAttribute("esNuevo", true);
-        return "productos/formulario";
+        return "productos/lista";
     }
 
     @PostMapping("/guardar")
     public String guardar(@Valid @ModelAttribute("producto") Producto producto,
                           BindingResult result,
+                          @RequestParam(value = "foto", required = false) org.springframework.web.multipart.MultipartFile foto,
+                          @RequestParam(value = "eliminarFoto", required = false, defaultValue = "false") boolean eliminarFoto,
                           RedirectAttributes flash,
                           Model model) {
 
         if (result.hasErrors()) {
+            model.addAttribute("productos", productoService.listarTodos());
             model.addAttribute("categorias", categoriaService.listarTodas());
-            model.addAttribute("titulo", producto.getId() == null ? "Nuevo Platillo" : "Editar Platillo");
-            model.addAttribute("esNuevo", producto.getId() == null);
-            return "productos/formulario";
+            model.addAttribute("titulo", "Menú / Productos");
+            model.addAttribute("mensajeError", "Por favor corrija los errores en el formulario.");
+            return "productos/lista";
         }
 
         try {
+            if (eliminarFoto) {
+                producto.setImagenUrl(null);
+            } else if (foto != null && !foto.isEmpty()) {
+                String nombreArchivo = java.util.UUID.randomUUID().toString() + "_" + foto.getOriginalFilename();
+                java.nio.file.Path rutaDirectorio = java.nio.file.Paths.get("src/main/resources/static/uploads");
+                if (!java.nio.file.Files.exists(rutaDirectorio)) {
+                    java.nio.file.Files.createDirectories(rutaDirectorio);
+                }
+                java.nio.file.Path rutaCompleta = rutaDirectorio.resolve(nombreArchivo);
+                java.nio.file.Files.copy(foto.getInputStream(), rutaCompleta, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                producto.setImagenUrl("/uploads/" + nombreArchivo);
+            } else if (producto.getId() != null) {
+                // Keep the old image if a new one wasn't uploaded during edit
+                productoService.buscarPorId(producto.getId()).ifPresent(p -> producto.setImagenUrl(p.getImagenUrl()));
+            }
+
             productoService.guardar(producto);
             flash.addFlashAttribute("mensajeExito", "Producto guardado exitosamente.");
         } catch (Exception e) {
@@ -69,10 +90,11 @@ public class ProductoController {
     public String mostrarFormularioEditar(@PathVariable Long id, Model model, RedirectAttributes flash) {
         return productoService.buscarPorId(id).map(producto -> {
             model.addAttribute("producto", producto);
+            model.addAttribute("productos", productoService.listarTodos());
             model.addAttribute("categorias", categoriaService.listarTodas());
-            model.addAttribute("titulo", "Editar Platillo");
+            model.addAttribute("titulo", "Menú / Productos");
             model.addAttribute("esNuevo", false);
-            return "productos/formulario";
+            return "productos/lista";
         }).orElseGet(() -> {
             flash.addFlashAttribute("mensajeError", "Producto no encontrado.");
             return "redirect:/productos";

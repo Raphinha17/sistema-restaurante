@@ -47,7 +47,13 @@
             <tbody>
             <tr th:each="producto : ${productos}">
                 <td th:text="${producto.id}">1</td>
-                <td th:text="${producto.nombre}">Platillo</td>
+                <td>
+                    <div class="d-flex align-items-center gap-2">
+                        <img th:if="${producto.imagenUrl != null}" th:src="${producto.imagenUrl}" alt="Foto" style="width:36px; height:36px; object-fit:cover; border-radius:8px; border:1px solid rgba(255,255,255,0.1);">
+                        <div th:unless="${producto.imagenUrl != null}" style="width:36px; height:36px; border-radius:8px; background:rgba(255,255,255,0.05); display:flex; align-items:center; justify-content:center; border:1px solid rgba(255,255,255,0.1); font-size:1rem; color:var(--text-muted);"><i class="bi bi-image"></i></div>
+                        <span th:text="${producto.nombre}">Platillo</span>
+                    </div>
+                </td>
                 <td th:text="'$' + ${producto.precioVenta}">$100.0</td>
                 <td th:text="${producto.categoria != null ? producto.categoria.nombre : '—'}">Cat</td>
                 <td>
@@ -55,15 +61,18 @@
                           th:text="${#lists.size(producto.ingredientes)} + ' insumo(s)'">0</span>
                 </td>
                 <td class="text-center d-flex gap-2 justify-content-center">
-                    <a th:href="@{/recetas/producto/{id}(id=${producto.id})}" class="btn-sm-icon receta" title="Ver / Editar Receta">
+                    <button type="button" class="btn-sm-icon receta" title="Ver / Editar Receta"
+                            th:data-url="@{/recetas/producto/{id}(id=${producto.id})}"
+                            onclick="abrirModalReceta(this.dataset.url)">
                         <i class="bi bi-journal-plus"></i>
-                    </a>
+                    </button>
                     <button type="button" class="btn-sm-icon editar" title="Editar Platillo"
                             th:data-id="${producto.id}"
                             th:data-nombre="${producto.nombre}"
                             th:data-precio="${producto.precioVenta}"
                             th:data-categoria="${producto.categoria != null ? producto.categoria.id : ''}"
                             th:data-descripcion="${producto.descripcion}"
+                            th:data-foto="${producto.imagenUrl}"
                             onclick="abrirModalEditar(this)">
                         <i class="bi bi-pencil-fill"></i>
                     </button>
@@ -139,7 +148,7 @@
                 <button type="button" class="btn-close btn-close-white opacity-50 ms-auto" data-bs-dismiss="modal"></button>
             </div>
 
-            <form th:action="@{/productos/guardar}" method="post">
+            <form th:action="@{/productos/guardar}" method="post" enctype="multipart/form-data">
                 <input type="hidden" id="productoId" name="id">
                 <div class="modal-body px-4 py-4">
                     <div class="mb-3">
@@ -158,6 +167,20 @@
                                 <option th:each="cat : ${categorias}" th:value="${cat.id}" th:text="${cat.nombre}"></option>
                             </select>
                         </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label-custom">Foto del Platillo (Opcional)</label>
+                        <div id="wrapperFotoExistente" class="d-none mb-2 p-2 border border-secondary rounded d-flex align-items-center justify-content-between" style="background: rgba(255,255,255,0.05);">
+                            <div class="d-flex align-items-center gap-2">
+                                <img id="imgPreview" src="" alt="Miniatura" style="width:40px; height:40px; object-fit:cover; border-radius:6px;">
+                                <span style="font-size: 0.8rem; color: var(--text-muted);">Foto actual</span>
+                            </div>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="eliminarFoto" name="eliminarFoto" value="true">
+                                <label class="form-check-label small text-danger" for="eliminarFoto">Eliminar</label>
+                            </div>
+                        </div>
+                        <input type="file" id="productoFoto" name="foto" class="form-control" accept="image/*">
                     </div>
                     <div>
                         <label class="form-label-custom">Descripción</label>
@@ -178,11 +201,11 @@
         document.getElementById('modalProductoTitulo').textContent = 'Nuevo Platillo';
         document.getElementById('modalProductoSub').textContent = 'Agrega un nuevo producto al menú';
         document.getElementById('btnProductoLabel').textContent = 'Crear Platillo';
-        document.getElementById('productoId').value = '';
-        document.getElementById('productoNombre').value = '';
-        document.getElementById('productoPrecio').value = '';
         document.getElementById('productoCategoria').value = '';
         document.getElementById('productoDescripcion').value = '';
+        document.getElementById('productoFoto').value = '';
+        document.getElementById('wrapperFotoExistente').classList.add('d-none');
+        document.getElementById('eliminarFoto').checked = false;
     }
 
     function abrirModalEditar(btn) {
@@ -194,7 +217,149 @@
         document.getElementById('productoPrecio').value = btn.dataset.precio;
         document.getElementById('productoCategoria').value = btn.dataset.categoria;
         document.getElementById('productoDescripcion').value = btn.dataset.descripcion;
+        document.getElementById('productoFoto').value = '';
+        
+        const fotoUrl = btn.dataset.foto;
+        const wrapper = document.getElementById('wrapperFotoExistente');
+        if (fotoUrl && fotoUrl !== 'null' && fotoUrl !== '') {
+            wrapper.classList.remove('d-none');
+            document.getElementById('imgPreview').src = fotoUrl;
+        } else {
+            wrapper.classList.add('d-none');
+        }
+        document.getElementById('eliminarFoto').checked = false;
+        
         new bootstrap.Modal(document.getElementById('modalProducto')).show();
+    }
+</script>
+
+<!-- Modal Receta (Dinámico AJAX) -->
+<div class="modal fade" id="modalReceta" tabindex="-1" style="backdrop-filter: blur(5px);">
+    <div class="modal-dialog modal-dialog-centered modal-lg" style="max-width: 850px;">
+        <div class="modal-content" style="background: rgba(26,29,46,0.95); border: 1px solid rgba(255,255,255,0.09); border-radius: 28px; box-shadow: 0 32px 64px rgba(0,0,0,0.55);">
+            <div class="modal-header border-0 px-4 pt-4 pb-0">
+                <button type="button" class="btn-close btn-close-white opacity-50 ms-auto" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body px-4 py-2" id="modalRecetaContent">
+                <!-- Contenido inyectado por JS -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let modalRecetaInstancia = null;
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const modalEl = document.getElementById('modalReceta');
+        modalRecetaInstancia = new bootstrap.Modal(modalEl);
+        
+        // Recargar página al cerrar para actualizar conteo de ingredientes
+        modalEl.addEventListener('hidden.bs.modal', function () {
+            location.reload();
+        });
+    });
+
+    function abrirModalReceta(url) {
+        const contentDiv = document.getElementById('modalRecetaContent');
+        contentDiv.innerHTML = '<div class="text-center p-5"><div class="spinner-border" style="color: var(--primary);" role="status"></div><div class="mt-3" style="color:var(--text-muted)">Cargando receta...</div></div>';
+        modalRecetaInstancia.show();
+        cargarHTMLReceta(url);
+    }
+
+    function cargarHTMLReceta(url, fetchPromise = null) {
+        const contentDiv = document.getElementById('modalRecetaContent');
+        const req = fetchPromise || fetch(url);
+        
+        req.then(response => response.text())
+           .then(html => {
+               const parser = new DOMParser();
+               const doc = parser.parseFromString(html, 'text/html');
+               const formCard = doc.querySelector('.card-form');
+               
+               if(formCard) {
+                   // Limpiar estilos innecesarios de la vista completa
+                   formCard.style.boxShadow = 'none';
+                   formCard.style.border = 'none';
+                   formCard.style.padding = '0 1rem 1rem 1rem';
+                   formCard.style.background = 'transparent';
+                   
+                   // Quitar botón volver
+                   const backBtn = formCard.querySelector('.btn-cancel');
+                   if(backBtn) {
+                       const wrapper = backBtn.closest('.d-flex');
+                       if (wrapper) wrapper.remove();
+                   }
+                   
+                   contentDiv.innerHTML = '';
+                   contentDiv.appendChild(formCard);
+                   
+                   // Extraer formulario de eliminación oculto
+                   const formEliminar = doc.querySelector('#formEliminar');
+                   if(formEliminar) {
+                       formEliminar.style.display = 'none';
+                       contentDiv.appendChild(formEliminar);
+                   }
+                   
+                   interceptarFormulariosReceta(contentDiv, url);
+               } else {
+                   contentDiv.innerHTML = '<div class="alert alert-danger m-4">Error al procesar el contenido de la receta.</div>';
+               }
+           })
+           .catch(error => {
+               contentDiv.innerHTML = `<div class="alert alert-danger m-4">Error de conexión: ${error.message}</div>`;
+           });
+    }
+
+    function interceptarFormulariosReceta(container, currentUrl) {
+        // Interceptar formulario de agregar
+        const formAgregar = container.querySelector('form[action*="/recetas/agregar"]');
+        if (formAgregar) {
+            formAgregar.addEventListener('submit', function(e) {
+                e.preventDefault();
+                const btnSubmit = this.querySelector('button[type="submit"]');
+                if(btnSubmit) btnSubmit.disabled = true;
+                
+                const formData = new FormData(this);
+                const req = fetch(this.action, { method: 'POST', body: formData });
+                cargarHTMLReceta(currentUrl, req);
+            });
+        }
+        
+        // Interceptar botones de eliminar (Insumos de la receta)
+        // Usamos un selector más específico para no confundir con otros botones
+        const deleteBtns = container.querySelectorAll('button.btn-outline-danger');
+        deleteBtns.forEach(btn => {
+            // MUY IMPORTANTE: Eliminar el atributo onclick original que abriría el modal de la página separada
+            btn.removeAttribute('onclick');
+            
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                
+                const id = this.dataset.id;
+                const nombre = this.dataset.nombre;
+                
+                if (confirm(`¿Deseas quitar el insumo "${nombre}" de la receta?`)) {
+                    const formEliminar = container.querySelector('#formEliminar');
+                    if (formEliminar) {
+                        // Construir la URL correcta de eliminación
+                        const actionUrl = '/recetas/eliminar/' + id;
+                        
+                        // Preparar los datos (productoId y CSRF)
+                        const formData = new FormData(formEliminar);
+                        
+                        const req = fetch(actionUrl, { 
+                            method: 'POST', 
+                            body: formData 
+                        });
+                        cargarHTMLReceta(currentUrl, req);
+                    } else {
+                        console.error("No se encontró el formulario #formEliminar");
+                    }
+                }
+            });
+        });
     }
 </script>
 

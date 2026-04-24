@@ -11,7 +11,7 @@
         <div>
             <div class="d-flex align-items-center gap-2 mb-1">
                 <span class="welcome-badge-pro">PRO</span>
-                <span style="font-size:.8rem; color:var(--text-muted);">RestaurantePRO Dashboard</span>
+                <span style="font-size:.8rem; color:var(--text-muted);">Ventro Resto Dashboard</span>
             </div>
             <h1 style="font-size:1.7rem; font-weight:800; color:#fff; margin:0; letter-spacing:-.02em;">
                 ¡Bienvenido, <span sec:authentication="name">Admin</span>! 👋
@@ -194,128 +194,127 @@
             </div>
         </div>
     </div>
-</main>
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+        const labelsVentas = /*[[${chartLabelsVentas}]]*/ [];
+        const dataVentas = /*[[${chartDataVentas}]]*/ [];
+        const labelsTop = /*[[${chartLabelsTopProd}]]*/ [];
+        const dataTop = /*[[${chartDataTopProd}]]*/ [];
 
-<script th:inline="javascript">
-    /*<![CDATA[*/
-    const labelsVentas = /*[[${chartLabelsVentas}]]*/ [];
-    const dataVentas = /*[[${chartDataVentas}]]*/ [];
-    const labelsTop = /*[[${chartLabelsTopProd}]]*/ [];
-    const dataTop = /*[[${chartDataTopProd}]]*/ [];
+        // Configuración global de Chart.js para modo oscuro
+        Chart.defaults.color = 'rgba(255, 255, 255, 0.7)';
+        Chart.defaults.font.family = "'Inter', sans-serif";
 
-    // Configuración global de Chart.js para modo oscuro
-    Chart.defaults.color = 'rgba(255, 255, 255, 0.7)';
-    Chart.defaults.font.family = "'Inter', sans-serif";
+        // 1. Gráfico de Ventas (Lineal con gradiente)
+        const ctxVentas = document.getElementById('chartVentas').getContext('2d');
+        const gradient = ctxVentas.createLinearGradient(0, 0, 0, 400);
+        gradient.addColorStop(0, 'rgba(255, 107, 53, 0.4)');
+        gradient.addColorStop(1, 'rgba(255, 107, 53, 0)');
 
-    // 1. Gráfico de Ventas (Lineal con gradiente)
-    const ctxVentas = document.getElementById('chartVentas').getContext('2d');
-    const gradient = ctxVentas.createLinearGradient(0, 0, 0, 400);
-    gradient.addColorStop(0, 'rgba(255, 107, 53, 0.4)');
-    gradient.addColorStop(1, 'rgba(255, 107, 53, 0)');
-
-    new Chart(ctxVentas, {
-        type: 'line',
-        data: {
-            labels: labelsVentas,
-            datasets: [{
-                label: 'Ventas ($)',
-                data: dataVentas,
-                borderColor: '#FF6B35',
-                borderWidth: 3,
-                backgroundColor: gradient,
-                fill: true,
-                tension: 0.4,
-                pointBackgroundColor: '#FF6B35',
-                pointRadius: 4,
-                pointHoverRadius: 6
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: { display: false },
-                tooltip: {
-                    backgroundColor: 'rgba(26, 29, 46, 0.95)',
-                    titleColor: '#fff',
-                    bodyColor: '#fff',
-                    borderColor: 'rgba(255, 255, 255, 0.1)',
-                    borderWidth: 1,
-                    padding: 12,
-                    displayColors: false,
-                    callbacks: {
-                        label: function(context) {
-                            return '$ ' + context.parsed.y.toLocaleString();
+        new Chart(ctxVentas, {
+            type: 'line',
+            data: {
+                labels: labelsVentas,
+                datasets: [{
+                    label: 'Ventas ($)',
+                    data: dataVentas,
+                    borderColor: '#FF6B35',
+                    borderWidth: 3,
+                    backgroundColor: gradient,
+                    fill: true,
+                    tension: 0.4,
+                    pointBackgroundColor: '#FF6B35',
+                    pointRadius: 4,
+                    pointHoverRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: 'rgba(26, 29, 46, 0.95)',
+                        titleColor: '#fff',
+                        bodyColor: '#fff',
+                        borderColor: 'rgba(255, 255, 255, 0.1)',
+                        borderWidth: 1,
+                        padding: 12,
+                        displayColors: false,
+                        callbacks: {
+                            label: function(context) {
+                                return '$ ' + context.parsed.y.toLocaleString();
+                            }
                         }
                     }
-                }
-            },
-            scales: {
-                y: {
-                    beginAtZero: true,
-                    grid: { color: 'rgba(255, 255, 255, 0.05)' },
-                    ticks: { callback: value => '$' + value }
                 },
-                x: {
-                    grid: { display: false }
-                }
-            }
-        }
-    });
-
-    // 2. Gráfico Top Productos (Doughnut)
-    const ctxTop = document.getElementById('chartTopProd').getContext('2d');
-    new Chart(ctxTop, {
-        type: 'doughnut',
-        data: {
-            labels: labelsTop,
-            datasets: [{
-                data: dataTop,
-                backgroundColor: [
-                    '#FF6B35',
-                    '#4e95ff',
-                    '#6ee7b4',
-                    '#fbbf24',
-                    '#a78bfa'
-                ],
-                borderWidth: 0,
-                hoverOffset: 10
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            cutout: '70%',
-            plugins: {
-                legend: {
-                    position: 'bottom',
-                    labels: {
-                        padding: 20,
-                        usePointStyle: true,
-                        boxWidth: 8
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                        ticks: { callback: value => '$' + value }
+                    },
+                    x: {
+                        grid: { display: false }
                     }
-                },
-                tooltip: {
-                    backgroundColor: 'rgba(26, 29, 46, 0.95)',
-                    padding: 12,
-                    borderWidth: 1,
-                    borderColor: 'rgba(255, 255, 255, 0.1)'
                 }
             }
-        }
-    });
+        });
 
-    function updateClock() {
-        const el = document.getElementById('live-clock');
-        if (!el) return;
-        const now = new Date();
-        const opts = { weekday:'long', year:'numeric', month:'long', day:'numeric',
-                       hour:'2-digit', minute:'2-digit' };
-        el.textContent = now.toLocaleDateString('es-MX', opts);
-    }
-    updateClock();
-    setInterval(updateClock, 10000);
-    /*]]>*/
-</script>
+        // 2. Gráfico Top Productos (Doughnut)
+        const ctxTop = document.getElementById('chartTopProd').getContext('2d');
+        new Chart(ctxTop, {
+            type: 'doughnut',
+            data: {
+                labels: labelsTop,
+                datasets: [{
+                    data: dataTop,
+                    backgroundColor: [
+                        '#FF6B35',
+                        '#4e95ff',
+                        '#6ee7b4',
+                        '#fbbf24',
+                        '#a78bfa'
+                    ],
+                    borderWidth: 0,
+                    hoverOffset: 10
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '70%',
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 20,
+                            usePointStyle: true,
+                            boxWidth: 8
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(26, 29, 46, 0.95)',
+                        padding: 12,
+                        borderWidth: 1,
+                        borderColor: 'rgba(255, 255, 255, 0.1)'
+                    }
+                }
+            }
+        });
+
+        function updateClock() {
+            const el = document.getElementById('live-clock');
+            if (!el) return;
+            const now = new Date();
+            const opts = { weekday:'long', year:'numeric', month:'long', day:'numeric',
+                           hour:'2-digit', minute:'2-digit' };
+            el.textContent = now.toLocaleDateString('es-MX', opts);
+        }
+        updateClock();
+        setInterval(updateClock, 10000);
+        /*]]>*/
+    </script>
+</main>
 </body>
 </html>

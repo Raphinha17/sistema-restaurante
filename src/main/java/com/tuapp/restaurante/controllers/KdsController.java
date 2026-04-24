@@ -43,4 +43,43 @@ public class KdsController {
         }
         return "redirect:/kds";
     }
+
+    // Nuevo endpoint para AJAX - KDS 2.0
+    @GetMapping("/api/datos")
+    @ResponseBody
+    public java.util.Map<String, Object> obtenerDatosKds() {
+        List<DetalleVenta> pedidos = detalleVentaRepository.findByEstadoInOrderByVenta_FechaAsc(
+                Arrays.asList("PENDIENTE", "PREPARANDO"));
+        
+        long pendientes = pedidos.stream().filter(p -> p.getEstado().equals("PENDIENTE")).count();
+        long preparando = pedidos.stream().filter(p -> p.getEstado().equals("PREPARANDO")).count();
+        
+        // Calcular urgentes (más de 10 minutos)
+        java.time.LocalDateTime hace10Min = java.time.LocalDateTime.now().minusMinutes(10);
+        long urgentes = pedidos.stream()
+                .filter(p -> p.getVenta().getFecha().isBefore(hace10Min))
+                .count();
+
+        java.util.Map<String, Object> response = new java.util.HashMap<>();
+        response.put("pedidos", pedidos.stream().map(p -> {
+            java.util.Map<String, Object> map = new java.util.HashMap<>();
+            map.put("id", p.getId());
+            map.put("ventaId", p.getVenta().getId());
+            map.put("productoNombre", p.getProducto().getNombre());
+            map.put("cantidad", p.getCantidad());
+            map.put("estado", p.getEstado());
+            map.put("notas", p.getNotas());
+            map.put("fecha", p.getVenta().getFecha().toString());
+            map.put("usuario", p.getVenta().getUsuario().getUsername());
+            return map;
+        }).toList());
+        
+        response.put("stats", java.util.Map.of(
+            "pendientes", pendientes,
+            "preparando", preparando,
+            "urgentes", urgentes
+        ));
+        
+        return response;
+    }
 }

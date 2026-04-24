@@ -10,7 +10,11 @@
 <head th:fragment="header">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title th:text="${titulo != null ? titulo + ' — RestaurantePRO' : 'RestaurantePRO'}">RestaurantePRO</title>
+    <title th:text="${titulo != null ? titulo + ' — Ventro Resto' : 'Ventro Resto'}">Ventro Resto</title>
+    
+    <!-- CSRF Meta Tags for AJAX -->
+    <meta th:if="${_csrf}" name="_csrf" th:content="${_csrf.token}"/>
+    <meta th:if="${_csrf}" name="_csrf_header" th:content="${_csrf.headerName}"/>
 
     <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -46,109 +50,89 @@
             position: fixed;
             top: 0; left: 0;
             width: var(--sidebar-w);
+            max-width: var(--sidebar-w);
             height: 100vh;
             background: var(--sidebar-bg);
             border-right: 1px solid var(--border);
             display: flex;
             flex-direction: column;
-            z-index: 100;
+            z-index: 1000;
             overflow-y: auto;
+            overflow-x: hidden;
+            pointer-events: none;
+            transition: transform 0.3s cubic-bezier(0.16,1,0.3,1);
         }
+        .sidebar > * { pointer-events: auto; }
 
         .sidebar-brand {
             padding: 1.75rem 1.5rem 1.25rem;
             border-bottom: 1px solid var(--border);
         }
-
-        .sidebar-brand .brand-icon {
-            font-size: 1.6rem;
-        }
-
-        .sidebar-brand h2 {
-            font-size: 1.15rem;
-            font-weight: 700;
-            color: #fff;
-            margin: 0;
-        }
-
-        .sidebar-brand span {
-            font-size: 0.72rem;
-            color: var(--text-muted);
-        }
+        .sidebar-brand h2 { font-size: 1.15rem; font-weight: 700; color: #fff; margin: 0; }
+        .sidebar-brand span { font-size: 0.72rem; color: var(--text-muted); }
 
         /* Grupos de navegación */
         .nav-section-label {
             padding: 1.25rem 1.5rem 0.4rem;
-            font-size: 0.68rem;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.1em;
+            font-size: 0.68rem; font-weight: 600;
+            text-transform: uppercase; letter-spacing: 0.1em;
             color: var(--text-muted);
         }
-
         .nav-link-custom {
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
+            display: flex; align-items: center; gap: 0.75rem;
             padding: 0.65rem 1.5rem;
             color: rgba(255,255,255,0.6);
-            text-decoration: none;
-            font-size: 0.9rem;
-            font-weight: 500;
-            border-radius: 0;
-            transition: all 0.18s;
+            text-decoration: none; font-size: 0.9rem; font-weight: 500;
+            border-radius: 0; transition: all 0.18s;
             border-left: 3px solid transparent;
         }
-
-        .nav-link-custom:hover {
-            color: #fff;
-            background: rgba(255,107,53,0.08);
-            border-left-color: var(--primary);
-        }
-
-        .nav-link-custom.activo {
-            color: var(--primary);
-            background: rgba(255,107,53,0.12);
-            border-left-color: var(--primary);
-        }
-
+        .nav-link-custom:hover { color: #fff; background: rgba(255,107,53,0.08); border-left-color: var(--primary); }
+        .nav-link-custom.activo { color: var(--primary); background: rgba(255,107,53,0.12); border-left-color: var(--primary); }
         .nav-link-custom i { font-size: 1.05rem; width: 20px; }
 
-        /* Info del usuario en sidebar */
         .sidebar-user {
-            margin-top: auto;
-            padding: 1.25rem 1.5rem;
+            margin-top: auto; padding: 1.25rem 1.5rem;
             border-top: 1px solid var(--border);
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
+            display: flex; align-items: center; gap: 0.75rem;
         }
-
         .user-avatar {
-            width: 36px;
-            height: 36px;
+            width: 36px; height: 36px;
             background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-            border-radius: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1rem;
-            flex-shrink: 0;
+            border-radius: 10px; display: flex; align-items: center;
+            justify-content: center; font-size: 1rem; flex-shrink: 0;
         }
-
         .user-name  { font-size: 0.85rem; font-weight: 600; color: #fff; }
         .user-role  { font-size: 0.72rem; color: var(--text-muted); }
-
-        .btn-logout {
-            background: none;
-            border: none;
-            color: var(--text-muted);
-            cursor: pointer;
-            padding: 0.25rem;
-            transition: color 0.15s;
-            margin-left: auto;
-        }
+        .btn-logout { background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 0.25rem; transition: color 0.15s; margin-left: auto; }
         .btn-logout:hover { color: #ff7e7e; }
+
+        /* ── Hamburger toggle ── */
+        .btn-sidebar-toggle {
+            display: none;
+            position: fixed;
+            top: 1rem; left: 1rem;
+            z-index: 1100;
+            background: var(--sidebar-bg);
+            border: 1px solid var(--border);
+            color: #fff;
+            width: 42px; height: 42px;
+            border-radius: 12px;
+            align-items: center; justify-content: center;
+            cursor: pointer; font-size: 1.2rem;
+            transition: all 0.15s;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        .btn-sidebar-toggle:hover { background: rgba(255,107,53,0.15); border-color: var(--primary); color: var(--primary); }
+
+        /* ── Overlay (dark backdrop on mobile) ── */
+        .sidebar-overlay {
+            display: none;
+            position: fixed; inset: 0;
+            background: rgba(0,0,0,0.6);
+            z-index: 999;
+            backdrop-filter: blur(2px);
+        }
+        .sidebar-overlay.active { display: block; }
 
         /* ========== CONTENIDO PRINCIPAL ========== */
         .main-content {
@@ -541,9 +525,119 @@
             margin-bottom: 1.5rem;
             line-height: 1.5;
         }
+
+        /* ========================================
+           RESPONSIVE — Mobile & Tablet
+        ======================================== */
+
+        /* Tablet (≤ 1024px): shrink sidebar width */
+        @media (max-width: 1024px) and (min-width: 769px) {
+            :root { --sidebar-w: 220px; }
+            .main-content { padding: 1.5rem 2rem; }
+            .kpi-val { font-size: 1.7rem; }
+            .welcome-bar { padding: 1.25rem 1.5rem; }
+        }
+
+        /* Mobile (≤ 768px): sidebar becomes slide-in overlay */
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+                pointer-events: none;
+                box-shadow: none;
+            }
+            .sidebar.open {
+                transform: translateX(0);
+                pointer-events: auto;
+                box-shadow: 8px 0 30px rgba(0,0,0,0.5);
+            }
+            .sidebar > * { pointer-events: auto; }
+
+            .btn-sidebar-toggle { display: flex; }
+
+            .main-content {
+                margin-left: 0;
+                padding: 1rem;
+                padding-top: 4.5rem; /* space for hamburger button */
+            }
+
+            /* Stack columns vertically */
+            .row > [class*="col-lg-"] {
+                flex: 0 0 100% !important;
+                max-width: 100% !important;
+            }
+
+            /* Welcome bar stacks */
+            .welcome-bar {
+                flex-direction: column;
+                align-items: flex-start;
+                padding: 1rem;
+                gap: 0.75rem;
+            }
+            .welcome-bar h1 { font-size: 1.3rem !important; }
+
+            /* Page header stacks */
+            .page-header { flex-direction: column !important; align-items: flex-start !important; gap: 0.75rem; }
+            .page-header .d-flex { flex-wrap: wrap; }
+
+            /* KPI cards: 2 per row */
+            .row .col-6 { flex: 0 0 50% !important; max-width: 50% !important; }
+
+            /* Tables: horizontal scroll */
+            .table-responsive { overflow-x: auto; }
+            .table-custom thead th, .table-custom tbody td { font-size: 0.78rem; padding: 0.6rem; }
+
+            /* Cards */
+            .card-custom { border-radius: 14px; padding: 1.25rem; }
+
+            /* Quick actions: 2 per row */
+            .qa-grid { grid-template-columns: repeat(2, 1fr); }
+
+            /* Hide reserva-stats on mobile */
+            .reserva-stats { display: none !important; }
+
+            /* Forms */
+            .form-page-wrapper { margin-left: 0; padding: 1rem; }
+            .form-glass-card { border-radius: 18px; padding: 1.5rem; }
+
+            /* Mesa map grid */
+            #mesasGrid { grid-template-columns: repeat(2, 1fr) !important; }
+
+            /* Modals */
+            .modal-dialog { margin: 0.5rem; }
+            .modal-content { border-radius: 18px !important; }
+
+            /* Section title text */
+            .section-title { font-size: 0.68rem; }
+
+            /* Calendar compact */
+            .calendar-container { padding: 0.75rem; border-radius: 18px; }
+
+            /* Reservas: stack calendar above list */
+            .col-lg-8, .col-lg-4 {
+                flex: 0 0 100% !important;
+                max-width: 100% !important;
+            }
+        }
+
+        /* Small mobile (≤ 480px) */
+        @media (max-width: 480px) {
+            .main-content { padding: 0.75rem; padding-top: 4.25rem; }
+            .kpi-val { font-size: 1.5rem; }
+            .kpi-card { padding: 1rem; border-radius: 14px; }
+            .btn-primary-custom { font-size: 0.8rem; padding: 0.5rem 0.9rem; }
+            #mesasGrid { grid-template-columns: 1fr 1fr !important; }
+        }
     </style>
 </head>
 <body th:fragment="layout(contenido)">
+<!-- Hamburger button (visible on mobile only) -->
+<button class="btn-sidebar-toggle" id="btnToggleSidebar" aria-label="Abrir menú">
+    <i class="bi bi-list"></i>
+</button>
+
+<!-- Overlay behind sidebar on mobile -->
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
 <!-- ========================
      SIDEBAR
 ======================== -->
@@ -552,9 +646,26 @@
 <!-- ========================
      CONTENIDO PRINCIPAL
 ======================== -->
-<!-- Contenido dinámico de cada vista. La vista hija debe proveer <main class="main-content"> -->
 <th:block th:replace="${contenido}"></th:block>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    (function () {
+        const toggle   = document.getElementById('btnToggleSidebar');
+        const sidebar  = document.querySelector('.sidebar');
+        const overlay  = document.getElementById('sidebarOverlay');
+
+        function openSidebar()  { sidebar.classList.add('open');    overlay.classList.add('active');    toggle.innerHTML = '<i class="bi bi-x-lg"></i>'; }
+        function closeSidebar() { sidebar.classList.remove('open'); overlay.classList.remove('active'); toggle.innerHTML = '<i class="bi bi-list"></i>'; }
+
+        toggle.addEventListener('click',  () => sidebar.classList.contains('open') ? closeSidebar() : openSidebar());
+        overlay.addEventListener('click', closeSidebar);
+
+        // Close sidebar when a nav link is clicked (on mobile)
+        sidebar.querySelectorAll('.nav-link-custom').forEach(link => {
+            link.addEventListener('click', () => { if (window.innerWidth <= 768) closeSidebar(); });
+        });
+    })();
+</script>
 </body>
 </html>

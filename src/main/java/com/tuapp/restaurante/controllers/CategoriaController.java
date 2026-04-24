@@ -44,36 +44,30 @@ public class CategoriaController {
      */
     @GetMapping("/nuevo")
     public String mostrarFormularioNuevo(Model model) {
-        // Pasamos un objeto vacio al formulario para el binding
-        model.addAttribute("categoria", new Categoria());
-        model.addAttribute("titulo", "Nueva Categoría");
-        model.addAttribute("esNuevo", true);
-        return "categorias/formulario";  // templates/categorias/formulario.html
+        model.addAttribute("categorias", categoriaService.listarTodas());
+        model.addAttribute("nuevaCategoria", new Categoria());
+        model.addAttribute("titulo", "Gestión de Categorías");
+        return "categorias/lista";
     }
 
     /**
      * POST /categorias/guardar → Procesa el formulario de creación/edición.
-     *
-     * @Valid           → Activa las validaciones de Bean Validation (@NotBlank, etc.)
-     * BindingResult   → Contiene los errores de validación (si los hay)
-     * RedirectAttributes → Pasa mensajes flash entre redirecciones
      */
     @PostMapping("/guardar")
-    public String guardar(@Valid @ModelAttribute("categoria") Categoria categoria,
+    public String guardar(@Valid @ModelAttribute("nuevaCategoria") Categoria categoria,
                           BindingResult resultado,
                           RedirectAttributes atributosRedireccion,
                           Model model) {
 
-        // Si hay errores de validación, regresamos al formulario con los errores
         if (resultado.hasErrors()) {
-            model.addAttribute("titulo", categoria.getId() == null ? "Nueva Categoría" : "Editar Categoría");
-            model.addAttribute("esNuevo", categoria.getId() == null);
-            return "categorias/formulario";
+            model.addAttribute("categorias", categoriaService.listarTodas());
+            model.addAttribute("titulo", "Gestión de Categorías");
+            model.addAttribute("mensajeError", "Error al validar la categoría.");
+            return "categorias/lista";
         }
 
         try {
             categoriaService.guardar(categoria);
-            // addFlashAttribute → El atributo persiste solo en la siguiente petición (POST-Redirect-GET)
             atributosRedireccion.addFlashAttribute("mensajeExito",
                     "Categoría guardada exitosamente.");
         } catch (Exception e) {
@@ -91,13 +85,12 @@ public class CategoriaController {
     public String mostrarFormularioEditar(@PathVariable Long id,
                                           Model model,
                                           RedirectAttributes atributosRedireccion) {
-        // Patrón Optional: evita NullPointerException
         return categoriaService.buscarPorId(id)
                 .map(categoria -> {
-                    model.addAttribute("categoria", categoria);
-                    model.addAttribute("titulo", "Editar Categoría");
-                    model.addAttribute("esNuevo", false);
-                    return "categorias/formulario";
+                    model.addAttribute("categorias", categoriaService.listarTodas());
+                    model.addAttribute("nuevaCategoria", categoria);
+                    model.addAttribute("titulo", "Gestión de Categorías");
+                    return "categorias/lista";
                 })
                 .orElseGet(() -> {
                     atributosRedireccion.addFlashAttribute("mensajeError",

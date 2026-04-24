@@ -32,6 +32,19 @@ public class ProductoService {
 
     @Transactional
     public Producto guardar(Producto producto) {
+        if (producto.getId() != null) {
+            // Es una edición: cargamos el existente para no perder la colección de ingredientes
+            return productoRepository.findById(producto.getId()).map(existente -> {
+                existente.setNombre(producto.getNombre());
+                existente.setPrecioVenta(producto.getPrecioVenta());
+                existente.setDescripcion(producto.getDescripcion());
+                existente.setCategoria(producto.getCategoria());
+                existente.setActivo(producto.isActivo());
+                existente.setImagenUrl(producto.getImagenUrl());
+                // NO tocamos la lista de ingredientes aquí para evitar el error de orphanRemoval
+                return productoRepository.save(existente);
+            }).orElseGet(() -> productoRepository.save(producto));
+        }
         return productoRepository.save(producto);
     }
 
