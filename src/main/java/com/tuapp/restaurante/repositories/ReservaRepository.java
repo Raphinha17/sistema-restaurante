@@ -26,4 +26,9 @@ public interface ReservaRepository extends JpaRepository<Reserva, Long> {
            "AND r.estado IN ('CONFIRMADA', 'EN_CURSO') " +
            "AND r.fechaHora >= :desde AND r.fechaHora <= :hasta")
     List<Reserva> findConflictosMesa(Long mesaId, LocalDateTime desde, LocalDateTime hasta);
+
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.transaction.annotation.Transactional
+    @Query("UPDATE Reserva r SET r.mesa = null WHERE r.mesa.id = :mesaId")
+    void desvincularMesa(Long mesaId);
 }

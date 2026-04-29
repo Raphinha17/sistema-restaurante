@@ -21,13 +21,13 @@
            Variables y Reset general
         ============================================ */
         :root {
-            --primary:       #FF6B35;
-            --primary-dark:  #E85520;
-            --secondary:     #2D3561;
-            --dark-bg:       #0F1117;
-            --card-bg:       #1A1D2E;
-            --border:        rgba(255,255,255,0.08);
-            --text-muted:    rgba(255,255,255,0.45);
+            --primary:       #2AB6A1;
+            --primary-dark:  #1E8E7C;
+            --secondary:     #1E2235;
+            --dark-bg:       #0B0D13;
+            --card-bg:       #141721;
+            --border:        rgba(255,255,255,0.06);
+            --text-muted:    rgba(255,255,255,0.4);
         }
 
         * { box-sizing: border-box; }
@@ -49,8 +49,8 @@
             position: absolute;
             inset: 0;
             background:
-                radial-gradient(ellipse 80% 80% at 20% 20%, rgba(255,107,53,0.15) 0%, transparent 60%),
-                radial-gradient(ellipse 60% 60% at 80% 80%, rgba(45,53,97,0.3) 0%, transparent 60%);
+                radial-gradient(ellipse 80% 80% at 20% 20%, rgba(42,182,161,0.12) 0%, transparent 60%),
+                radial-gradient(ellipse 60% 60% at 80% 80%, rgba(30,34,53,0.3) 0%, transparent 60%);
             animation: pulso 8s ease-in-out infinite alternate;
         }
 
@@ -73,8 +73,8 @@
             padding: 3rem 2.5rem;
             backdrop-filter: blur(20px);
             box-shadow:
-                0 0 0 1px rgba(255,107,53,0.1),
-                0 32px 80px rgba(0,0,0,0.6);
+                0 0 0 1px rgba(42,182,161,0.1),
+                0 32px 80px rgba(0,0,0,0.7);
             animation: aparecer 0.6s ease-out both;
         }
 
@@ -91,9 +91,8 @@
             justify-content: center;
         }
         .login-logo-container img {
-            max-height: 130px;
+            max-height: 140px;
             object-fit: contain;
-            filter: drop-shadow(0 8px 16px rgba(0,0,0,0.4));
         }
 
         .login-titulo {
@@ -134,7 +133,7 @@
         .form-control:focus {
             background: rgba(255,255,255,0.1);
             border-color: var(--primary);
-            box-shadow: 0 0 0 3px rgba(255,107,53,0.2);
+            box-shadow: 0 0 0 3px rgba(42,182,161,0.2);
             color: #fff;
         }
 
@@ -166,12 +165,12 @@
             letter-spacing: 0.02em;
             cursor: pointer;
             transition: transform 0.15s, box-shadow 0.15s;
-            box-shadow: 0 4px 20px rgba(255,107,53,0.4);
+            box-shadow: 0 4px 20px rgba(42,182,161,0.4);
         }
 
         .btn-login:hover {
             transform: translateY(-2px);
-            box-shadow: 0 8px 28px rgba(255,107,53,0.55);
+            box-shadow: 0 8px 28px rgba(42,182,161,0.55);
         }
 
         .btn-login:active { transform: translateY(0); }
@@ -202,7 +201,7 @@
 
     <!-- Logo de la app -->
     <div class="login-logo-container">
-        <img th:src="@{/img/logo-ventro-resto.png}" alt="Ventro Resto Logo">
+        <img th:src="@{/img/logo-ventro-resto.svg}" alt="Ventro Resto Logo">
     </div>
 
     <h1 class="login-titulo">Ventro Resto</h1>
@@ -272,7 +271,7 @@
         <span>&copy; 2026 Ventro Resto &mdash; Sistema Interno</span>
         <div>
             <span style="font-size: 0.65rem; color: rgba(255,255,255,0.3); display:block; margin-bottom: 2px;">POWERED BY</span>
-            <img th:src="@{/img/logo-ventro.png}" alt="Ventro" style="height: 35px; opacity: 0.9; object-fit: contain;">
+            <img th:src="@{/img/logo-ventro.svg}" alt="Ventro" style="height: 35px; object-fit: contain;">
         </div>
     </div>
 </div>

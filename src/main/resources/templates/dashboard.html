@@ -208,8 +208,8 @@
         // 1. Gráfico de Ventas (Lineal con gradiente)
         const ctxVentas = document.getElementById('chartVentas').getContext('2d');
         const gradient = ctxVentas.createLinearGradient(0, 0, 0, 400);
-        gradient.addColorStop(0, 'rgba(255, 107, 53, 0.4)');
-        gradient.addColorStop(1, 'rgba(255, 107, 53, 0)');
+        gradient.addColorStop(0, 'rgba(42, 182, 161, 0.4)');
+        gradient.addColorStop(1, 'rgba(42, 182, 161, 0)');
 
         new Chart(ctxVentas, {
             type: 'line',
@@ -218,12 +218,12 @@
                 datasets: [{
                     label: 'Ventas ($)',
                     data: dataVentas,
-                    borderColor: '#FF6B35',
+                    borderColor: '#2AB6A1',
                     borderWidth: 3,
                     backgroundColor: gradient,
                     fill: true,
                     tension: 0.4,
-                    pointBackgroundColor: '#FF6B35',
+                    pointBackgroundColor: '#2AB6A1',
                     pointRadius: 4,
                     pointHoverRadius: 6
                 }]
@@ -270,7 +270,7 @@
                 datasets: [{
                     data: dataTop,
                     backgroundColor: [
-                        '#FF6B35',
+                        '#2AB6A1',
                         '#4e95ff',
                         '#6ee7b4',
                         '#fbbf24',

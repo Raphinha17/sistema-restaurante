@@ -1,11 +1,8 @@
 <nav xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" 
      th:fragment="sidebar" class="sidebar">
     <!-- Branding -->
-    <div class="sidebar-brand">
-        <div class="d-flex align-items-center gap-2">
-            <img th:src="@{/img/logo-ventro-resto.png}" alt="Logo" style="height: 38px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));">
-            <div><h2 style="font-size:1.05rem">Ventro Resto</h2><span>Sistema de Gestión</span></div>
-        </div>
+    <div class="sidebar-brand d-flex justify-content-center align-items-center" style="padding: 1rem 1.5rem;">
+        <img th:src="@{/img/logo-ventro.svg}" alt="Ventro" style="height: 85px; width: 100%; object-fit: contain;">
     </div>
     
     <!-- Principal -->

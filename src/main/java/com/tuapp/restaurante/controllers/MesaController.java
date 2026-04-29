@@ -159,6 +159,10 @@ public class MesaController {
                 flash.addFlashAttribute("mensajeError", "No se puede eliminar una mesa ocupada.");
                 return;
             }
+            
+            // Desvincular reservas asociadas a esta mesa antes de eliminarla
+            reservaRepository.desvincularMesa(mesa.getId());
+            
             // Cambiamos a eliminación REAL para evitar conflictos de número único
             mesaRepository.delete(mesa);
             flash.addFlashAttribute("mensajeExito", "Mesa eliminada permanentemente.");

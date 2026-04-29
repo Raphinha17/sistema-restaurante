@@ -6,7 +6,7 @@
 <body th:replace="~{base :: layout(~{::body/content()})}">
 <style>
         :root {
-            --primary: #FF6B35; --primary-dark: #E85520; --secondary: #2D3561;
+            --primary: #2AB6A1; --primary-dark: #1E8E7C; --secondary: #2D3561;
             --sidebar-bg: #0F1117; --content-bg: #13161F; --card-bg: #1A1D2E;
             --border: rgba(255,255,255,0.07); --text-main: #E8EAF0;
             --text-muted: rgba(255,255,255,0.4); --sidebar-w: 260px;
@@ -19,8 +19,8 @@
         .sidebar-brand span { font-size: 0.72rem; color: var(--text-muted); }
         .nav-section-label { padding: 1.25rem 1.5rem 0.4rem; font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); }
         .nav-link-custom { display: flex; align-items: center; gap: 0.75rem; padding: 0.65rem 1.5rem; color: rgba(255,255,255,0.6); text-decoration: none; font-size: 0.9rem; font-weight: 500; border-left: 3px solid transparent; transition: all 0.18s; }
-        .nav-link-custom:hover { color: #fff; background: rgba(255,107,53,0.08); border-left-color: var(--primary); }
-        .nav-link-custom.activo { color: var(--primary); background: rgba(255,107,53,0.12); border-left-color: var(--primary); }
+        .nav-link-custom:hover { color: #fff; background: rgba(42,182,161,0.08); border-left-color: var(--primary); }
+        .nav-link-custom.activo { color: var(--primary); background: rgba(42,182,161,0.12); border-left-color: var(--primary); }
         .nav-link-custom i { font-size: 1.05rem; width: 20px; }
         .sidebar-user { margin-top: auto; padding: 1.25rem 1.5rem; border-top: 1px solid var(--border); display: flex; align-items: center; gap: 0.75rem; }
         .user-avatar { width: 36px; height: 36px; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }

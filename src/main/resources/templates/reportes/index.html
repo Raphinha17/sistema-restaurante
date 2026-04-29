@@ -6,7 +6,7 @@
 <body th:replace="~{base :: layout(~{::body/content()})}">
 <style>
         .page-header h1 { font-size: 2.2rem; font-weight: 800; color: #fff; letter-spacing: -0.02em; margin-bottom: 0.2rem; }
-        .summary-card { background: linear-gradient(135deg, rgba(255,107,53,0.12), rgba(255,107,53,0.05)); border: 1px solid rgba(255,107,53,0.25); }
+        .summary-card { background: linear-gradient(135deg, rgba(42,182,161,0.12), rgba(42,182,161,0.05)); border: 1px solid rgba(42,182,161,0.25); }
         .table-custom { color: #fff; border-collapse: separate; border-spacing: 0 8px; width: 100%; }
         .table-custom th { color: rgba(255,255,255,0.85); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; padding: 1.25rem 1rem; border: none; font-weight: 700; }
         .table-custom td { background: rgba(255,255,255,0.02); padding: 1rem; border: none; vertical-align: middle; }
@@ -38,7 +38,7 @@
             <form th:action="@{/reportes}" method="get" class="d-flex align-items-center gap-2">
                 <input type="date" name="fecha" th:value="${fechaSeleccionada}" class="form-control-dark" onchange="this.form.submit()">
             </form>
-            <a th:href="@{/reportes/ventas/pdf(fecha=${fechaSeleccionada})}" class="btn-primary-custom btn-print-action" style="background: linear-gradient(135deg, #FF6B35, #E85520); text-decoration: none;">
+            <a th:href="@{/reportes/ventas/pdf(fecha=${fechaSeleccionada})}" class="btn-primary-custom btn-print-action" style="background: linear-gradient(135deg, #2AB6A1, #1E8E7C); text-decoration: none;">
                 <i class="bi bi-file-earmark-pdf-fill"></i> Vista Imprimible / PDF
             </a>
             <button onclick="window.print()" class="btn-primary-custom btn-print-action">

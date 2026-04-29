@@ -32,8 +32,8 @@
         cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center;
         justify-content: center; gap: 0.4rem;
     }
-    .payment-tab:hover { background: rgba(255,107,53,0.08); border-color: var(--primary); color: #fff; }
-    .payment-tab.active { background: rgba(255,107,53,0.15); border-color: var(--primary); color: var(--primary); }
+    .payment-tab:hover { background: rgba(42,182,161,0.08); border-color: var(--primary); color: #fff; }
+    .payment-tab.active { background: rgba(42,182,161,0.15); border-color: var(--primary); color: var(--primary); }
 </style>
 <main class="main-content">
     <!-- Header -->
@@ -105,7 +105,7 @@
                         <!-- Columna 1: Cliente -->
                         <td class="ps-4">
                             <div class="d-flex align-items-center gap-3">
-                                <div style="width: 38px; height: 38px; border-radius: 10px; background: #FF6B35; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.9rem;"
+                                <div style="width: 38px; height: 38px; border-radius: 10px; background: #2AB6A1; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 0.9rem;"
                                      th:text="${not #strings.isEmpty(c.nombre) ? c.nombre.substring(0,1).toUpperCase() : '?'}">C</div>
                                 <div>
                                     <div class="fw-bold text-white" th:text="${c.nombre ?: 'Sin Nombre'}">Nombre</div>
@@ -165,6 +165,7 @@
                                         th:data-telefono="${c.telefono}"
                                         th:data-email="${c.email}"
                                         th:data-tipo="${c.tipo}"
+                                        th:data-limite="${c.limiteCredito}"
                                         onclick="abrirModalEditar(this)">
                                     <i class="bi bi-pencil"></i>
                                 </button>
@@ -347,7 +348,7 @@
         <div class="modal-content" style="background: rgba(26,29,46,0.92); border: 1px solid rgba(255,255,255,0.09); border-radius: 28px; box-shadow: 0 32px 64px rgba(0,0,0,0.55);">
             <div class="modal-header border-0 px-4 pt-4 pb-0">
                 <div class="d-flex align-items-center gap-3">
-                    <div style="width:42px;height:42px;background:rgba(255,107,53,0.15);border:1px solid rgba(255,107,53,0.25);border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--primary);font-size:1.2rem;">
+                    <div style="width:42px;height:42px;background:rgba(42,182,161,0.15);border:1px solid rgba(42,182,161,0.25);border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--primary);font-size:1.2rem;">
                         <i class="bi bi-person-plus-fill"></i>
                     </div>
                     <div>
@@ -388,6 +389,10 @@
                             </label>
                         </div>
                     </div>
+                    <div id="divLimiteCredito" class="mt-3" style="display: none;">
+                        <label class="form-label-custom">Límite de Crédito VIP ($)</label>
+                        <input type="number" step="0.01" id="clienteLimiteCredito" name="limiteCredito" class="form-control" placeholder="Ej. 1000.00">
+                    </div>
                 </div>
                 <div class="modal-footer border-0 px-4 pb-4 pt-0 d-flex gap-2">
                     <button type="button" class="btn-form-cancel" data-bs-dismiss="modal"><i class="bi bi-x-lg"></i> Cancelar</button>
@@ -402,10 +407,11 @@
     function mcSetTipo(tipo) {
         const isVip = tipo === 'VIP';
         document.querySelectorAll('input[name="tipo"]').forEach(r => r.checked = (r.value === tipo));
-        document.getElementById('mc-lbl-normal').style.background = !isVip ? 'rgba(255,107,53,0.12)' : '';
+        document.getElementById('mc-lbl-normal').style.background = !isVip ? 'rgba(42,182,161,0.12)' : '';
         document.getElementById('mc-lbl-normal').style.borderColor = !isVip ? 'var(--primary)' : 'var(--border)';
         document.getElementById('mc-lbl-vip').style.background = isVip ? 'rgba(245,158,11,0.12)' : 'rgba(245,158,11,0.05)';
         document.getElementById('mc-lbl-vip').style.borderColor = isVip ? '#f59e0b' : 'rgba(245,158,11,0.3)';
+        document.getElementById('divLimiteCredito').style.display = isVip ? 'block' : 'none';
     }
     
     function abrirModalNuevo() {
@@ -416,6 +422,7 @@
         document.getElementById('clienteNombre').value = '';
         document.getElementById('clienteTelefono').value = '';
         document.getElementById('clienteEmail').value = '';
+        document.getElementById('clienteLimiteCredito').value = '';
         mcSetTipo('NORMAL');
     }
 
@@ -427,6 +434,7 @@
         document.getElementById('clienteNombre').value = btn.dataset.nombre;
         document.getElementById('clienteTelefono').value = btn.dataset.telefono;
         document.getElementById('clienteEmail').value = btn.dataset.email;
+        document.getElementById('clienteLimiteCredito').value = btn.dataset.limite || '0';
         mcSetTipo(btn.dataset.tipo || 'NORMAL');
         new bootstrap.Modal(document.getElementById('modalCliente')).show();
     }

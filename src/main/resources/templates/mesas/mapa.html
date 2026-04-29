@@ -30,7 +30,7 @@
 
         /* Estados por color */
         .mesa-libre   { border-color: rgba(16,185,129,0.5); background: rgba(16,185,129,0.06); }
-        .mesa-ocupada { border-color: rgba(255,107,53,0.55); background: rgba(255,107,53,0.08); }
+        .mesa-ocupada { border-color: rgba(239,68,68,0.55); background: rgba(239,68,68,0.08); }
         .mesa-sucia   { border-color: rgba(251,191,36,0.5); background: rgba(251,191,36,0.06); }
         .mesa-reservada{ border-color: rgba(139,92,246,0.5); background: rgba(139,92,246,0.07); }
 
@@ -42,7 +42,7 @@
             margin-bottom: 0.2rem;
         }
         .mesa-libre   .mesa-numero { color: #34d399; }
-        .mesa-ocupada .mesa-numero { color: #ff6b35; }
+        .mesa-ocupada .mesa-numero { color: #ff7e7e; }
         .mesa-sucia   .mesa-numero { color: #fbbf24; }
         .mesa-reservada .mesa-numero { color: #a78bfa; }
 
@@ -57,7 +57,7 @@
             margin-bottom: 0.6rem;
         }
         .badge-libre    { background: rgba(16,185,129,0.15); color: #34d399; }
-        .badge-ocupada  { background: rgba(255,107,53,0.15); color: #ff7e7e; }
+        .badge-ocupada  { background: rgba(239,68,68,0.15); color: #ff7e7e; }
         .badge-sucia    { background: rgba(251,191,36,0.15); color: #fbbf24; }
         .badge-reservada{ background: rgba(139,92,246,0.15); color: #a78bfa; }
 
@@ -91,8 +91,8 @@
         .btn-libre:hover { background: rgba(255,255,255,0.1); color: #fff; }
         .btn-reservar{ background: rgba(139,92,246,0.12); color: #a78bfa; border-color: rgba(139,92,246,0.3); }
         .btn-reservar:hover { background: rgba(139,92,246,0.25); color: #a78bfa; }
-        .btn-pos     { background: rgba(255,107,53,0.2); color: #ff6b35; border-color: rgba(255,107,53,0.4); }
-        .btn-pos:hover { background: rgba(255,107,53,0.35); color: #ff6b35; }
+        .btn-pos     { background: rgba(42,182,161,0.2); color: #2AB6A1; border-color: rgba(42,182,161,0.4); }
+        .btn-pos:hover { background: rgba(42,182,161,0.35); color: #2AB6A1; }
         .btn-edit    { background: rgba(78,149,255,0.1); color: #4e95ff; border-color: rgba(78,149,255,0.3); }
         .btn-edit:hover { background: rgba(78,149,255,0.25); color: #4e95ff; }
         .btn-del     { background: rgba(255,126,126,0.1); color: #ff7e7e; border-color: rgba(255,126,126,0.2); }
@@ -109,7 +109,7 @@
         /* Alerta de Inactividad (Pulso) */
         @keyframes pulse-alert {
             0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); border-color: rgba(239, 68, 68, 0.8); }
-            70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); border-color: rgba(255, 107, 53, 0.55); }
+            70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); border-color: rgba(239, 68, 68, 0.4); }
             100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); border-color: rgba(239, 68, 68, 0.8); }
         }
         .mesa-alerta { animation: pulse-alert 2s infinite; }
@@ -171,10 +171,10 @@
             </div>
         </div>
         <div class="col-6 col-lg-3">
-            <div class="stat-chip" style="border-color:rgba(255,107,53,0.25);">
-                <div class="ico" style="background:rgba(255,107,53,0.1); color:#ff6b35;">🔥</div>
+            <div class="stat-chip" style="border-color:rgba(239,68,68,0.25);">
+                <div class="ico" style="background:rgba(239,68,68,0.1); color:#ff7e7e;">🔥</div>
                 <div>
-                    <div class="val" style="color:#ff6b35;" th:text="${ocupadas}">0</div>
+                    <div class="val" style="color:#ff7e7e;" th:text="${ocupadas}">0</div>
                     <div class="lbl">Ocupadas</div>
                 </div>
             </div>
@@ -193,7 +193,7 @@
     <!-- Leyenda -->
     <div class="d-flex gap-4 mb-4 flex-wrap" style="font-size:.78rem; color:var(--text-muted);">
         <span><span class="legend-dot" style="background:#34d399;"></span> Libre</span>
-        <span><span class="legend-dot" style="background:#ff6b35;"></span> Ocupada</span>
+        <span><span class="legend-dot" style="background:#ff7e7e;"></span> Ocupada</span>
         <span><span class="legend-dot" style="background:#fbbf24;"></span> Pendiente limpieza</span>
         <span><span class="legend-dot" style="background:#a78bfa;"></span> Reservada</span>
         <span><i class="bi bi-circle-fill text-danger" style="font-size:0.5rem; vertical-align: middle;"></i> Borde parpadeante: Ocupada +60m</span>
@@ -425,7 +425,7 @@
         <div class="modal-content" style="background: rgba(26,29,46,0.92); border: 1px solid rgba(255,255,255,0.09); border-radius: 28px; box-shadow: 0 32px 64px rgba(0,0,0,0.55);">
             <div class="modal-header border-0 px-4 pt-4 pb-0">
                 <div class="d-flex align-items-center gap-3">
-                    <div style="width:42px;height:42px;background:rgba(255,107,53,0.15);border:1px solid rgba(255,107,53,0.25);border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--primary);font-size:1.2rem;">
+                    <div style="width:42px;height:42px;background:rgba(42,182,161,0.15);border:1px solid rgba(42,182,161,0.25);border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--primary);font-size:1.2rem;">
                         <i class="bi bi-grid-fill"></i>
                     </div>
                     <div>

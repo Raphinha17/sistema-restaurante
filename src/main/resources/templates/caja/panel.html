@@ -61,7 +61,7 @@
                         </div>
                     </div>
                     <button type="button" th:onclick="|abrirModalCierre('/caja/cerrar/${cajaActiva.id}')|" class="btn"
-                       style="background:rgba(255,107,53,.2); color:#ff6b35; border:1px solid rgba(255,107,53,.4); border-radius:12px; font-weight:700; padding:.75rem 1.5rem;">
+                       style="background:rgba(42,182,161,.2); color:#2AB6A1; border:1px solid rgba(42,182,161,.4); border-radius:12px; font-weight:700; padding:.75rem 1.5rem;">
                         <i class="bi bi-lock-fill me-1"></i> Realizar Corte
                     </button>
                 </div>
@@ -122,7 +122,7 @@
                             <button th:if="${c.estado == 'ABIERTO'}"
                                     type="button"
                                     th:onclick="|abrirModalCierre('/caja/cerrar/${c.id}')|"
-                                    style="background:none; border:none; color:#ff6b35; font-size:.8rem; font-weight:700; cursor:pointer;">
+                                    style="background:none; border:none; color:#2AB6A1; font-size:.8rem; font-weight:700; cursor:pointer;">
                                 <i class="bi bi-lock-fill"></i> Corte
                             </button>
                             <span th:unless="${c.estado == 'ABIERTO'}" style="color:var(--text-muted); font-size:.8rem;">—</span>
@@ -144,7 +144,7 @@
     <div class="modal-dialog modal-dialog-centered" style="max-width: 480px;">
         <div class="modal-content" style="background: rgba(26,29,46,0.92); border: 1px solid rgba(255,255,255,0.09); border-radius: 28px; box-shadow: 0 32px 64px rgba(0,0,0,0.55);">
             <div class="modal-header border-0 px-4 pt-4 pb-0 d-flex align-items-center gap-3">
-                <div style="width:50px;height:50px;background:rgba(255,107,53,0.15);border:1px solid rgba(255,107,53,0.25);border-radius:14px;display:flex;align-items:center;justify-content:center;color:var(--primary);font-size:1.6rem;">
+                <div style="width:50px;height:50px;background:rgba(42,182,161,0.15);border:1px solid rgba(42,182,161,0.25);border-radius:14px;display:flex;align-items:center;justify-content:center;color:var(--primary);font-size:1.6rem;">
                     <i class="bi bi-cash-coin"></i>
                 </div>
                 <div>
@@ -207,7 +207,7 @@
     .text-faltante { color:#f87171; }
     .card-glass { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 20px; }
     .btn-close-shift { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); border:none; color:#fff; border-radius:14px; padding:1rem 2rem; font-weight:800; transition: all .2s; }
-    .btn-close-shift:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(255,107,53,0.3); }
+    .btn-close-shift:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(42,182,161,0.3); }
 </style>
 
 <script>
