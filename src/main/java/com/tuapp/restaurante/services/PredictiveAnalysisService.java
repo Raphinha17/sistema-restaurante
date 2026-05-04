@@ -1,0 +1,359 @@
+package com.tuapp.restaurante.services;
+
+import com.tuapp.restaurante.models.*;
+import com.tuapp.restaurante.repositories.*;
+import org.springframework.stereotype.Service;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.*;
+import java.util.*;
+import java.util.stream.Collectors;
+
+/**
+ * Motor de IA Predictiva de Compras (Ventro Intelligence)
+ *
+ * Variables que evalúa:
+ *  V1. Tasa de consumo histórica (últimos 30 y 90 días)
+ *  V2. Tendencia por día de semana (weekend vs. weekday factor)
+ *  V3. Tasa de merma (% de desperdicio sobre consumo total)
+ *  V4. Reservas confirmadas en los próximos 7 días (demanda futura conocida)
+ *  V5. Stock actual vs. días de cobertura restantes
+ *  V6. Confianza del pronóstico (basado en volumen de datos históricos)
+ *
+ * Output: RecomendacionCompra con nivel de urgencia, cantidad sugerida,
+ *         justificación detallada y señales de alerta.
+ */
+@Service
+public class PredictiveAnalysisService {
+
+    private final InsumoRepository insumoRepository;
+    private final MovimientoInventarioRepository movimientoRepository;
+    private final VentaRepository ventaRepository;
+    private final ReservaRepository reservaRepository;
+    private final RecetaRepository recetaRepository;
+
+    public PredictiveAnalysisService(InsumoRepository insumoRepository,
+                                     MovimientoInventarioRepository movimientoRepository,
+                                     VentaRepository ventaRepository,
+                                     ReservaRepository reservaRepository,
+                                     RecetaRepository recetaRepository) {
+        this.insumoRepository = insumoRepository;
+        this.movimientoRepository = movimientoRepository;
+        this.ventaRepository = ventaRepository;
+        this.reservaRepository = reservaRepository;
+        this.recetaRepository = recetaRepository;
+    }
+
+    // ─────────────────────────────────────────────
+    // DTO de salida
+    // ─────────────────────────────────────────────
+
+    public static class RecomendacionCompra {
+        public Long insumoId;
+        public String nombreInsumo;
+        public String unidadMedida;
+        public String proveedor;
+        public BigDecimal stockActual;
+        public BigDecimal stockMinimo;
+        public BigDecimal cantidadRecomendada;
+        public BigDecimal costoEstimado;
+        public String nivelUrgencia;           // CRITICO / ALTO / MEDIO / BAJO
+        public int diasCobertura;              // días que dura el stock actual
+        public double tasaMerma;              // % de merma sobre consumo
+        public double factorFinde;             // multiplicador de demanda en fin de semana
+        public int reservasProximas;          // comensales reservados próximos 7 días
+        public int confianzaPronostico;       // 0–100%
+        public List<String> senalesAlerta;
+        public String resumenIA;              // texto generado por la lógica predictiva
+    }
+
+    public static class ResumenPrediccion {
+        public List<RecomendacionCompra> recomendaciones;
+        public BigDecimal inversionTotalEstimada;
+        public int insumosEnRiesgo;
+        public int insumosEstables;
+        public String proximaAlertaCritica;   // nombre del insumo más urgente
+        public int confianzaGlobal;           // % promedio de confianza
+        public Map<String, Object> estadisticas;
+    }
+
+    // ─────────────────────────────────────────────
+    // Método principal
+    // ─────────────────────────────────────────────
+
+    public ResumenPrediccion generarDiagnostico() {
+        List<Insumo> insumos = insumoRepository.findByActivoTrueOrderByIdAsc();
+        LocalDateTime hace90Dias = LocalDateTime.now().minusDays(90);
+        LocalDateTime hace30Dias = LocalDateTime.now().minusDays(30);
+        LocalDateTime ahora = LocalDateTime.now();
+
+        // V4: Reservas próximos 7 días → comensales totales esperados
+        List<Reserva> reservasProximas = reservaRepository.findByFechaHoraBetweenOrderByFechaHoraAsc(
+                ahora, ahora.plusDays(7));
+        int totalComensalesReservados = reservasProximas.stream()
+                .mapToInt(r -> r.getNumeroPersonas() != null ? r.getNumeroPersonas() : 0)
+                .sum();
+
+        // V2: Factor fin de semana: ¿cuánto más se vende Viernes/Sábado/Domingo?
+        double factorFindeGlobal = calcularFactorFinde(hace90Dias);
+
+        // Mermas globales últimos 90 días
+        List<MovimientoInventario> mermasGlobales = movimientoRepository.findMermasDesde(hace90Dias);
+
+        List<RecomendacionCompra> recomendaciones = new ArrayList<>();
+
+        for (Insumo insumo : insumos) {
+            RecomendacionCompra rec = analizarInsumo(insumo, hace30Dias, hace90Dias,
+                    mermasGlobales, reservasProximas, totalComensalesReservados, factorFindeGlobal);
+            recomendaciones.add(rec);
+        }
+
+        // Ordenar por urgencia
+        recomendaciones.sort(Comparator.comparingInt(r -> urgenciaOrdinal(r.nivelUrgencia)));
+
+        // Calcular resumen
+        ResumenPrediccion resumen = new ResumenPrediccion();
+        resumen.recomendaciones = recomendaciones;
+        resumen.inversionTotalEstimada = recomendaciones.stream()
+                .filter(r -> !r.nivelUrgencia.equals("BAJO"))
+                .map(r -> r.costoEstimado != null ? r.costoEstimado : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        resumen.insumosEnRiesgo = (int) recomendaciones.stream()
+                .filter(r -> r.nivelUrgencia.equals("CRITICO") || r.nivelUrgencia.equals("ALTO"))
+                .count();
+        resumen.insumosEstables = (int) recomendaciones.stream()
+                .filter(r -> r.nivelUrgencia.equals("BAJO"))
+                .count();
+        resumen.proximaAlertaCritica = recomendaciones.stream()
+                .filter(r -> r.nivelUrgencia.equals("CRITICO"))
+                .map(r -> r.nombreInsumo)
+                .findFirst().orElse("Ninguno");
+
+        resumen.confianzaGlobal = recomendaciones.isEmpty() ? 0 : 
+                (int) recomendaciones.stream().mapToInt(r -> r.confianzaPronostico).average().orElse(0);
+
+        Map<String, Object> stats = new LinkedHashMap<>();
+        stats.put("totalInsumos", insumos.size());
+        stats.put("totalComensalesReservados7d", totalComensalesReservados);
+        stats.put("factorFinDeSemana", String.format("%.0f%%", factorFindeGlobal * 100));
+        stats.put("mermasTotales90d", mermasGlobales.size());
+        resumen.estadisticas = stats;
+
+        return resumen;
+    }
+
+    // ─────────────────────────────────────────────
+    // Análisis por insumo
+    // ─────────────────────────────────────────────
+
+    private RecomendacionCompra analizarInsumo(Insumo insumo,
+                                               LocalDateTime hace30Dias,
+                                               LocalDateTime hace90Dias,
+                                               List<MovimientoInventario> mermasGlobales,
+                                               List<Reserva> reservasProximas,
+                                               int totalComensalesReservados,
+                                               double factorFindeGlobal) {
+        RecomendacionCompra rec = new RecomendacionCompra();
+        rec.insumoId = insumo.getId();
+        rec.nombreInsumo = insumo.getNombre();
+        rec.unidadMedida = insumo.getUnidadMedida();
+        rec.proveedor = insumo.getProveedor() != null ? insumo.getProveedor().getNombreEmpresa() : "Sin proveedor";
+        rec.stockActual = insumo.getStockActual();
+        rec.stockMinimo = insumo.getStockMinimo();
+        rec.senalesAlerta = new ArrayList<>();
+
+        // V1: Consumo histórico (SALIDA_PRODUCCION + SALIDA + MERMA en 30 días)
+        List<String> tiposSalida = List.of("SALIDA", "SALIDA_PRODUCCION", "MERMA");
+        List<MovimientoInventario> movs30d = movimientoRepository
+                .findByInsumoIdAndTipoMovimientoInAndFechaAfter(insumo.getId(), tiposSalida, hace30Dias);
+
+        BigDecimal consumo30d = movs30d.stream()
+                .map(MovimientoInventario::getCantidad)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal consumoDiarioPromedio = consumo30d.compareTo(BigDecimal.ZERO) > 0
+                ? consumo30d.divide(BigDecimal.valueOf(30), 4, RoundingMode.HALF_UP)
+                : BigDecimal.valueOf(0.01); // mínimo para evitar divisiones por cero
+
+        // V3: Tasa de merma
+        BigDecimal mermaInsumo = mermasGlobales.stream()
+                .filter(m -> m.getInsumo().getId().equals(insumo.getId()))
+                .map(MovimientoInventario::getCantidad)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        rec.tasaMerma = consumo30d.compareTo(BigDecimal.ZERO) > 0
+                ? mermaInsumo.divide(consumo30d, 4, RoundingMode.HALF_UP).doubleValue() * 100
+                : 0.0;
+
+        // V4: Impacto de reservas en consumo de este insumo
+        // Si hay reservas, estimamos un +X% adicional proporcional a la capacidad
+        double factorReservas = 1.0;
+        if (totalComensalesReservados > 0) {
+            // Estimamos un factor simple: cada 10 comensales reservados = +3% de demanda
+            factorReservas = 1.0 + (totalComensalesReservados / 10.0 * 0.03);
+            rec.reservasProximas = totalComensalesReservados;
+            if (totalComensalesReservados > 20) {
+                rec.senalesAlerta.add("🗓️ " + totalComensalesReservados + " comensales reservados próx. 7 días");
+            }
+        }
+
+        // V2: Factor fin de semana (próximos 7 días: ¿cuántos son finde?)
+        long diasFindeEnProximos7 = contarDiasFindePorVenir(7);
+        rec.factorFinde = factorFindeGlobal;
+        double factorDemandaFinal = consumoDiarioPromedio.doubleValue() * factorReservas *
+                (1.0 + (diasFindeEnProximos7 * (factorFindeGlobal - 1.0) / 7.0));
+
+        // Demanda proyectada a 7 días con todas las variables
+        double demandaProyectada7d = factorDemandaFinal * 7;
+
+        // Agregar buffer de seguridad por tasa de merma
+        double bufferMerma = 1.0 + (rec.tasaMerma / 100.0);
+        demandaProyectada7d *= bufferMerma;
+
+        // V5: Días de cobertura con stock actual
+        rec.diasCobertura = consumoDiarioPromedio.compareTo(BigDecimal.ZERO) > 0
+                ? (int) (insumo.getStockActual().doubleValue() / consumoDiarioPromedio.doubleValue())
+                : 999;
+
+        // Confianza basada en cantidad de datos históricos
+        rec.confianzaPronostico = calcularConfianza(movs30d.size());
+
+        // Cantidad a pedir: diferencia entre demanda proyectada y stock disponible
+        double cantidadNecesaria = demandaProyectada7d - insumo.getStockActual().doubleValue();
+        if (cantidadNecesaria < 0) cantidadNecesaria = 0;
+
+        // Stock objetivo = demanda 14 días (2 semanas de buffer)
+        double stockObjetivo = factorDemandaFinal * 14;
+        double cantidadRecomendada = Math.max(cantidadNecesaria, stockObjetivo - insumo.getStockActual().doubleValue());
+        cantidadRecomendada = Math.max(cantidadRecomendada, 0);
+
+        rec.cantidadRecomendada = BigDecimal.valueOf(cantidadRecomendada).setScale(2, RoundingMode.CEILING);
+        rec.costoEstimado = rec.cantidadRecomendada.multiply(insumo.getCostoUnitario()).setScale(2, RoundingMode.HALF_UP);
+
+        // Señales de alerta adicionales
+        if (rec.tasaMerma > 15) rec.senalesAlerta.add("⚠️ Tasa de merma alta: " + String.format("%.1f%%", rec.tasaMerma));
+        if (rec.diasCobertura <= 2) rec.senalesAlerta.add("🚨 Stock crítico: solo " + rec.diasCobertura + " días de cobertura");
+        if (rec.diasCobertura <= 7 && rec.diasCobertura > 2) rec.senalesAlerta.add("⏰ Stock bajo: " + rec.diasCobertura + " días de cobertura");
+        if (diasFindeEnProximos7 >= 2) rec.senalesAlerta.add("📈 " + diasFindeEnProximos7 + " días de fin de semana próximos (alta demanda)");
+        if (movs30d.isEmpty()) rec.senalesAlerta.add("📊 Sin datos de consumo reciente (baja confianza)");
+
+        // Determinar nivel de urgencia
+        rec.nivelUrgencia = determinarUrgencia(rec.diasCobertura, insumo, demandaProyectada7d);
+
+        // Resumen IA en lenguaje natural
+        rec.resumenIA = generarResumenTexto(rec, consumo30d, demandaProyectada7d);
+
+        return rec;
+    }
+
+    // ─────────────────────────────────────────────
+    // Métodos auxiliares
+    // ─────────────────────────────────────────────
+
+    private double calcularFactorFinde(LocalDateTime desde) {
+        // Obtener ventas por día de semana de los últimos 90 días
+        // DAYOFWEEK: 1=Domingo, 2=Lunes, ... 6=Viernes, 7=Sábado
+        try {
+            List<Venta> ventasFinde = ventaRepository.findByDiaSemanaAndFechaAfter(1, desde); // Domingo
+            List<Venta> ventasViernes = ventaRepository.findByDiaSemanaAndFechaAfter(6, desde);
+            List<Venta> ventasSabado = ventaRepository.findByDiaSemanaAndFechaAfter(7, desde);
+            List<Venta> ventasMiercoles = ventaRepository.findByDiaSemanaAndFechaAfter(4, desde); // referencia
+
+            double promedioFinde = promedioDiario(ventasFinde, ventasViernes, ventasSabado);
+            double promedioSemana = promedioDiario(ventasMiercoles);
+
+            if (promedioSemana > 0 && promedioFinde > 0) {
+                return Math.min(promedioFinde / promedioSemana, 2.5); // Cap en 250%
+            }
+        } catch (Exception ignored) {}
+        return 1.3; // factor por defecto conservador
+    }
+
+    @SafeVarargs
+    private double promedioDiario(List<Venta>... grupos) {
+        double total = 0;
+        int count = 0;
+        for (List<Venta> grupo : grupos) {
+            total += grupo.stream().mapToDouble(v -> v.getTotal() != null ? v.getTotal().doubleValue() : 0).sum();
+            count += Math.max(grupo.size(), 1);
+        }
+        return count > 0 ? total / count : 0;
+    }
+
+    private long contarDiasFindePorVenir(int dias) {
+        long count = 0;
+        LocalDate hoy = LocalDate.now();
+        for (int i = 0; i < dias; i++) {
+            DayOfWeek dow = hoy.plusDays(i).getDayOfWeek();
+            if (dow == DayOfWeek.FRIDAY || dow == DayOfWeek.SATURDAY || dow == DayOfWeek.SUNDAY) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private String determinarUrgencia(int diasCobertura, Insumo insumo, double demandaProyectada7d) {
+        boolean stockBajoMinimo = insumo.getStockActual().compareTo(insumo.getStockMinimo()) <= 0;
+        
+        // Lógica inteligente: Si tengo stock para más de 15 días, no es crítico ni alto, 
+        // aunque el mínimo manual diga lo contrario (evita sobre-stock innecesario)
+        if (diasCobertura > 15) {
+            return stockBajoMinimo ? "MEDIO" : "BAJO";
+        }
+
+        if (diasCobertura <= 1 || stockBajoMinimo) return "CRITICO";
+        if (diasCobertura <= 3) return "ALTO";
+        if (diasCobertura <= 7 || insumo.getStockActual().doubleValue() < demandaProyectada7d) return "MEDIO";
+        return "BAJO";
+    }
+
+    private int calcularConfianza(int numMovimientos) {
+        // Escala logarítmica: 5 movimientos = 40%, 30 = 80%, 100+ = 95%
+        if (numMovimientos == 0) return 15;
+        return (int) Math.min(95, 30 + (Math.log(numMovimientos) / Math.log(100)) * 70);
+    }
+
+    private int urgenciaOrdinal(String urgencia) {
+        return switch (urgencia) {
+            case "CRITICO" -> 0;
+            case "ALTO" -> 1;
+            case "MEDIO" -> 2;
+            default -> 3;
+        };
+    }
+
+    private String generarResumenTexto(RecomendacionCompra rec, BigDecimal consumo30d, double demanda7d) {
+        StringBuilder sb = new StringBuilder();
+        if (rec.nivelUrgencia.equals("CRITICO")) {
+            sb.append("⛔ Acción inmediata requerida. ");
+        } else if (rec.nivelUrgencia.equals("ALTO")) {
+            sb.append("🔴 Compra urgente recomendada. ");
+        } else if (rec.nivelUrgencia.equals("MEDIO")) {
+            sb.append("🟡 Planificar compra esta semana. ");
+        } else {
+            sb.append("✅ Stock suficiente. ");
+        }
+
+        sb.append("Consumo promedio: ").append(consumo30d.toPlainString()).append(" ")
+                .append(rec.unidadMedida).append(" / últimos 30 días. ");
+        sb.append("Demanda proyectada 7 días: ").append(String.format("%.2f", demanda7d)).append(" ")
+                .append(rec.unidadMedida).append(". ");
+
+        if (rec.reservasProximas > 0) {
+            sb.append("Se esperan ").append(rec.reservasProximas).append(" comensales por reservas. ");
+        }
+        if (rec.tasaMerma > 5) {
+            sb.append(String.format("Factor merma del %.1f%% incluido en el cálculo. ", rec.tasaMerma));
+        }
+        if (rec.cantidadRecomendada.compareTo(BigDecimal.ZERO) > 0) {
+            sb.append("Comprar ").append(rec.cantidadRecomendada.toPlainString()).append(" ")
+                    .append(rec.unidadMedida).append(" (costo estimado: $")
+                    .append(rec.costoEstimado.toPlainString()).append(").");
+        } else {
+            sb.append("No se requiere compra en este momento.");
+        }
+
+        return sb.toString();
+    }
+}

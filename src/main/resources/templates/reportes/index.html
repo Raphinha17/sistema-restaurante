@@ -34,7 +34,7 @@
             <h1 th:text="${titulo}">Reporte de Ventas</h1>
             <p style="color: rgba(255,255,255,0.5); margin-bottom: 0; font-size: 0.9rem;">Análisis detallado de facturación diaria</p>
         </div>
-        <div class="d-flex gap-3 no-print filter-box">
+        <div class="d-flex gap-3 no-print filter-box flex-wrap">
             <form th:action="@{/reportes}" method="get" class="d-flex align-items-center gap-2">
                 <input type="date" name="fecha" th:value="${fechaSeleccionada}" class="form-control-dark" onchange="this.form.submit()">
             </form>

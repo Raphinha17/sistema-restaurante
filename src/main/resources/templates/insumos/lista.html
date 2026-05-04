@@ -21,7 +21,7 @@
     <div th:if="${mensajeExito}" class="alert alert-success" th:text="${mensajeExito}"></div>
     <div th:if="${mensajeError}" class="alert alert-danger" th:text="${mensajeError}"></div>
 
-    <div class="card-custom">
+    <div class="card-custom" id="tablaInsumosContainer" th:fragment="tablaInsumos">
         <table class="table table-custom">
             <thead>
             <tr>
@@ -50,6 +50,14 @@
                         <a th:href="@{/movimientos/insumo/{id}(id=${insumo.id})}" class="btn-sm-icon text-white border-secondary" title="Historial">
                             <i class="bi bi-clock-history"></i>
                         </a>
+                        <button type="button" class="btn-sm-icon subreceta" title="Sub-receta / Producción"
+                                th:data-id="${insumo.id}" onclick="abrirModalSubReceta(this.dataset.id)">
+                            <i class="bi bi-diagram-3-fill"></i>
+                        </button>
+                        <button type="button" class="btn-sm-icon merma" title="Reportar Merma"
+                                th:data-id="${insumo.id}" onclick="abrirModalMerma(this.dataset.id)">
+                            <i class="bi bi-exclamation-octagon-fill"></i>
+                        </button>
                         <button type="button" class="btn-sm-icon editar" title="Editar"
                                 th:data-id="${insumo.id}"
                                 th:data-nombre="${insumo.nombre}"
@@ -87,6 +95,10 @@
     .btn-sm-icon.eliminar:hover{background:rgba(255,126,126,0.2);border-color:#ff7e7e}
     .btn-sm-icon.movimiento{background:rgba(110,231,180,0.1);color:#6ee7b4;border-color:rgba(110,231,180,0.2)}
     .btn-sm-icon.movimiento:hover{background:rgba(110,231,180,0.2);border-color:#6ee7b4}
+    .btn-sm-icon.subreceta{background:rgba(217,70,239,0.1);color:#d946ef;border-color:rgba(217,70,239,0.2)}
+    .btn-sm-icon.subreceta:hover{background:rgba(217,70,239,0.2);border-color:#d946ef}
+    .btn-sm-icon.merma{background:rgba(239,68,68,0.1);color:#ef4444;border-color:rgba(239,68,68,0.2)}
+    .btn-sm-icon.merma:hover{background:rgba(239,68,68,0.2);border-color:#ef4444}
     .insumo-info-box { background: rgba(42,182,161,0.1) !important; border: 1px solid rgba(42,182,161,0.2) !important; color: #fff !important; border-radius: 12px; padding: 0.8rem 1.2rem; font-size: 0.95rem; display: flex; align-items: center; font-weight: 500; margin-bottom: 1.5rem; }
     .insumo-info-box i { color: var(--primary) !important; font-size: 1.2rem; margin-right: 0.8rem; }
 </style>
@@ -195,6 +207,23 @@
     </div>
 </div>
 
+<!-- Modal Genérico Confirmación Subrecetas -->
+<div class="modal fade" id="modalConfirmarAccion" tabindex="-1" style="backdrop-filter: blur(5px); z-index: 1060;">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content" style="background:#1A1D2E;border:1px solid rgba(255,255,255,0.1);border-radius:16px;box-shadow:0 15px 35px rgba(0,0,0,0.5);">
+            <div class="modal-body text-center p-4">
+                <i class="bi bi-question-circle-fill d-block mb-3" style="font-size: 3rem; color: var(--primary);"></i>
+                <h5 class="text-white mb-3" id="modalConfirmarTitulo">¿Estás seguro?</h5>
+                <p style="color:rgba(255,255,255,0.7); font-size: 0.9rem;" id="modalConfirmarMensaje">Esta acción no se puede deshacer.</p>
+                <div class="d-flex justify-content-center gap-2 mt-4">
+                    <button type="button" class="btn btn-secondary px-4 rounded-3" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary px-4 rounded-3" id="btnConfirmarAccion">Confirmar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
     function abrirModalNuevo() {
         document.getElementById('modalInsumoTitulo').textContent = 'Nuevo Insumo';
@@ -251,6 +280,35 @@
             </div>
             <div class="modal-body px-4 py-2" id="modalMovimientoContent">
                 <!-- Contenido inyectado por JS -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Sub-receta (Dinámico AJAX) -->
+<div class="modal fade" id="modalSubReceta" tabindex="-1" style="backdrop-filter: blur(5px);">
+    <div class="modal-dialog modal-dialog-centered modal-xl">
+        <div class="modal-content" style="background: rgba(26,29,46,0.98); border: 1px solid rgba(255,255,255,0.09); border-radius: 28px; box-shadow: 0 32px 64px rgba(0,0,0,0.55);">
+            <div class="modal-header border-0 px-4 pt-4 pb-0">
+                <button type="button" class="btn-close btn-close-white opacity-50 ms-auto" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body px-4 py-2" id="modalSubRecetaContent" style="min-height: 400px;">
+                <!-- Contenido cargado por AJAX -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Merma (Dinámico AJAX) -->
+<div class="modal fade" id="modalMerma" tabindex="-1" style="backdrop-filter: blur(5px);">
+    <div class="modal-dialog modal-dialog-centered modal-lg" style="max-width: 700px;">
+        <div class="modal-content" style="background: rgba(26,29,46,0.95); border: 1px solid rgba(255,255,255,0.09); border-radius: 28px; box-shadow: 0 32px 64px rgba(0,0,0,0.55);">
+            <div class="modal-header border-0 px-4 pt-4 pb-0">
+                <h5 class="modal-title fw-bold text-white"><i class="bi bi-exclamation-octagon-fill text-danger me-2"></i> Reporte de Mermas y Desperdicios</h5>
+                <button type="button" class="btn-close btn-close-white opacity-50 ms-auto" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body px-4 py-4" id="modalMermaContent">
+                <!-- Contenido cargado por AJAX -->
             </div>
         </div>
     </div>
@@ -340,6 +398,216 @@
                 cargarHTMLMovimiento(currentUrl, req);
             });
         }
+    }
+
+    // --- LOGICA PARA SUB-RECETAS EN MODAL ---
+    let modalSubRecetaInstancia = null;
+    function abrirModalSubReceta(id) {
+        if(!modalSubRecetaInstancia) modalSubRecetaInstancia = new bootstrap.Modal(document.getElementById('modalSubReceta'));
+        const contentDiv = document.getElementById('modalSubRecetaContent');
+        contentDiv.innerHTML = '<div class="d-flex justify-content-center py-5"><div class="spinner-border text-primary" role="status"></div></div>';
+        const modal = new bootstrap.Modal(document.getElementById('modalSubReceta'));
+        modal.show();
+        cargarHTMLSubReceta(`/subrecetas/${id}`);
+    }
+
+    // ========== FLUJO DE MERMAS ==========
+    function abrirModalMerma(id) {
+        const contentDiv = document.getElementById('modalMermaContent');
+        contentDiv.innerHTML = '<div class="d-flex justify-content-center py-5"><div class="spinner-border text-danger" role="status"></div></div>';
+        const modal = new bootstrap.Modal(document.getElementById('modalMerma'));
+        modal.show();
+        
+        fetch(`/movimientos/merma/${id}`, {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(response => response.text())
+        .then(html => {
+            contentDiv.innerHTML = html;
+        })
+        .catch(err => {
+            console.error("Error al cargar modal merma:", err);
+            contentDiv.innerHTML = '<div class="alert alert-danger">Error de conexión.</div>';
+        });
+    }
+
+    function registrarMermaAjax(form) {
+        abrirModalConfirmacion('¿Confirmar el descarte de este insumo como merma? Esta acción descontará el inventario.', () => {
+            const btn = form.querySelector('button[type="submit"]');
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Registrando...';
+
+            const formData = new FormData(form);
+            const csrfToken = document.querySelector('meta[name="_csrf"]');
+            const csrfHeader = document.querySelector('meta[name="_csrf_header"]');
+            const headers = { 'X-Requested-With': 'XMLHttpRequest' };
+            if (csrfToken && csrfHeader) headers[csrfHeader.content] = csrfToken.content;
+
+            fetch('/movimientos/merma/guardar', {
+                method: 'POST',
+                body: formData,
+                headers: headers
+            })
+            .then(response => response.text())
+            .then(html => {
+                document.getElementById('modalMermaContent').innerHTML = html;
+                refrescarTablaInsumos();
+            })
+            .catch(err => {
+                console.error(err);
+                alert('Error al registrar merma: ' + err.message);
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+            });
+        });
+    }
+
+    function cargarHTMLSubReceta(url, fetchPromise = null) {
+        const contentDiv = document.getElementById('modalSubRecetaContent');
+        const req = fetchPromise || fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+        
+        req.then(response => {
+            // Detectar éxito en producción (redirección a /insumos)
+            if (response.redirected && response.url.includes('/insumos')) {
+                location.reload();
+                return;
+            }
+            if (response.url.endsWith('/insumos')) {
+                location.reload();
+                return;
+            }
+            return response.text();
+        })
+        .then(html => {
+            if (!html) return;
+            contentDiv.innerHTML = html;
+        })
+        .catch(err => {
+            console.error("Error en modal sub-receta:", err);
+            contentDiv.innerHTML = '<div class="alert alert-danger">Error de conexión al procesar la solicitud.</div>';
+        });
+    }
+
+    // Funciones JS directas para evitar formularios nativos
+    function ejecutarAccionSubReceta(urlPath, payload, confirmMsg, btnElement) {
+        if (confirmMsg) {
+            abrirModalConfirmacion(confirmMsg, () => {
+                procesarPeticionSubReceta(urlPath, payload, btnElement);
+            });
+        } else {
+            procesarPeticionSubReceta(urlPath, payload, btnElement);
+        }
+    }
+    
+    // Variable para persistir la instancia del modal y evitar duplicidad de backdrops
+    let modalConfirmInstance = null;
+
+    function abrirModalConfirmacion(mensaje, callback) {
+        const modalElem = document.getElementById('modalConfirmarAccion');
+        document.getElementById('modalConfirmarMensaje').textContent = mensaje;
+        const btnConfirm = document.getElementById('btnConfirmarAccion');
+        
+        // Limpiar eventos anteriores clonando el nodo
+        const newBtnConfirm = btnConfirm.cloneNode(true);
+        btnConfirm.parentNode.replaceChild(newBtnConfirm, btnConfirm);
+        
+        if (!modalConfirmInstance) {
+            modalConfirmInstance = new bootstrap.Modal(modalElem);
+        }
+        
+        newBtnConfirm.addEventListener('click', function() {
+            modalConfirmInstance.hide();
+            callback();
+        });
+        
+        modalConfirmInstance.show();
+    }
+
+    function procesarPeticionSubReceta(urlPath, payload, btnElement) {
+        const btn = btnElement;
+        const originalHtml = btn ? btn.innerHTML : '';
+
+        if (btn) {
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Procesando...';
+        }
+
+        const formData = new FormData();
+        for (const key in payload) {
+            formData.append(key, payload[key]);
+        }
+        
+        const csrfToken = document.querySelector('meta[name="_csrf"]');
+        const csrfHeader = document.querySelector('meta[name="_csrf_header"]');
+        const headers = { 'X-Requested-With': 'XMLHttpRequest' };
+        if (csrfToken && csrfHeader) {
+            headers[csrfHeader.content] = csrfToken.content;
+        }
+
+        const postReq = fetch(urlPath, {
+            method: 'POST',
+            body: formData,
+            headers: headers
+        })
+        .then(response => {
+            // Ya no recargamos la página completa, sino que refrescamos la tabla de fondo
+            refrescarTablaInsumos();
+            return response.text();
+        })
+        .then(html => {
+            if (html) {
+                document.getElementById('modalSubRecetaContent').innerHTML = html;
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            alert('Error al procesar: ' + err.message);
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+            }
+        });
+    }
+
+    function refrescarTablaInsumos() {
+        fetch('/insumos', {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(response => response.text())
+        .then(html => {
+            const container = document.getElementById('tablaInsumosContainer');
+            if (container && html) {
+                container.innerHTML = html;
+            }
+        })
+        .catch(err => console.error("Error al refrescar tabla:", err));
+    }
+
+    function agregarIngredienteModal(insumoDestinoId) {
+        const ingId = document.getElementById('inputAddIngredienteId').value;
+        const cant = document.getElementById('inputAddCantidad').value;
+        if (!ingId || !cant) {
+            alert('Por favor selecciona un ingrediente y una cantidad.');
+            return;
+        }
+        ejecutarAccionSubReceta('/subrecetas/agregar', {
+            insumoDestinoId: insumoDestinoId,
+            ingredienteId: ingId,
+            cantidad: cant
+        }, null, null);
+    }
+
+    function producirLoteModal(insumoDestinoId, btnElement) {
+        const cant = document.getElementById('inputProducir').value;
+        if (!cant || cant <= 0) {
+            alert('Ingresa una cantidad válida mayor a 0.');
+            return;
+        }
+        ejecutarAccionSubReceta('/subrecetas/producir', {
+            insumoDestinoId: insumoDestinoId,
+            cantidadAProducir: cant
+        }, '¿Confirmar orden de producción? Se descontarán ingredientes.', btnElement);
     }
 </script>
 

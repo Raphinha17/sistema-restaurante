@@ -39,7 +39,7 @@ public class MovimientoInventarioService {
         // Se actualiza el stock dependiendo del tipo de movimiento
         if ("ENTRADA".equalsIgnoreCase(movimiento.getTipoMovimiento())) {
             insumo.setStockActual(insumo.getStockActual().add(movimiento.getCantidad()));
-        } else if ("SALIDA".equalsIgnoreCase(movimiento.getTipoMovimiento())) {
+        } else if ("SALIDA".equalsIgnoreCase(movimiento.getTipoMovimiento()) || "MERMA".equalsIgnoreCase(movimiento.getTipoMovimiento())) {
             insumo.setStockActual(insumo.getStockActual().subtract(movimiento.getCantidad()));
         } else if ("AJUSTE".equalsIgnoreCase(movimiento.getTipoMovimiento())) {
             // Un ajuste podría ser sumar o restar, pero para este caso el "ajuste" lo

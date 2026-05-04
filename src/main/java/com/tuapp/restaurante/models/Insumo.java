@@ -48,6 +48,9 @@ public class Insumo {
     @Column(name = "activo", nullable = false, columnDefinition = "BOOLEAN DEFAULT true")
     private boolean activo = true;
 
+    @OneToMany(mappedBy = "insumoDestino", cascade = CascadeType.ALL, orphanRemoval = true)
+    private java.util.List<SubReceta> ingredientesPreparacion = new java.util.ArrayList<>();
+
     public Insumo() {}
 
     public Long getId() { return id; }
@@ -68,4 +71,6 @@ public class Insumo {
     public void setProveedor(Proveedor proveedor) { this.proveedor = proveedor; }
     public boolean isActivo() { return activo; }
     public void setActivo(boolean activo) { this.activo = activo; }
+    public java.util.List<SubReceta> getIngredientesPreparacion() { return ingredientesPreparacion; }
+    public void setIngredientesPreparacion(java.util.List<SubReceta> ingredientesPreparacion) { this.ingredientesPreparacion = ingredientesPreparacion; }
 }

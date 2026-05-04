@@ -30,11 +30,15 @@ public class InsumoController {
     private final AuditoriaService auditoriaService;
 
     @GetMapping
-    public String listar(Model model) {
+    public String listar(@RequestHeader(value = "X-Requested-With", required = false) String requestedWith, Model model) {
         model.addAttribute("insumos", insumoService.listarTodos());
         model.addAttribute("categorias", categoriaService.listarTodas());
         model.addAttribute("proveedores", proveedorService.listarTodos());
         model.addAttribute("titulo", "Gestión de Insumos");
+        
+        if ("XMLHttpRequest".equals(requestedWith)) {
+            return "insumos/lista :: tablaInsumos";
+        }
         return "insumos/lista";
     }
 

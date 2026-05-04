@@ -6,6 +6,9 @@
 <body th:replace="~{base :: layout(~{::body/content()})}">
 <style> 
     .main-content { margin-left: var(--sidebar-w); min-height: 100vh; display: flex; flex-direction: column; padding: 2rem 2.5rem; }
+    @media (max-width: 768px) {
+        .main-content { margin-left: 0 !important; padding: 1rem !important; padding-top: 4.5rem !important; }
+    }
     
     /* Header del KDS */
     .kds-header {

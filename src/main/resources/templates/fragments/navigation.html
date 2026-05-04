@@ -8,6 +8,7 @@
     <!-- Principal -->
     <div class="nav-section-label">Principal</div>
     <a th:href="@{/dashboard}" class="nav-link-custom" 
+       sec:authorize="hasAnyRole('ADMIN','GERENTE')"
        th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI == '/dashboard' ? 'activo' : ''}">
         <i class="bi bi-grid-1x2-fill"></i> Dashboard
     </a>
@@ -80,6 +81,17 @@
            th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/clientes') ? 'activo' : ''}">
             <i class="bi bi-people-fill"></i> Clientes Frecuentes
         </a>
+
+        <div class="nav-section-label" style="color: #818cf8;">Inteligencia</div>
+        <a th:href="@{/ia/compras}" class="nav-link-custom"
+           th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/ia') ? 'activo' : ''}"
+           style="border-left-color: rgba(99,102,241,0.3);"
+           onmouseover="this.style.borderLeftColor='#818cf8'; this.style.background='rgba(99,102,241,0.1)'; this.style.color='#818cf8';"
+           onmouseout="this.style.borderLeftColor=''; this.style.background=''; this.style.color='';">
+            <i class="bi bi-stars" style="color:#818cf8;"></i>
+            <span>IA Predictiva</span>
+            <span style="margin-left:auto; font-size:0.6rem; background:rgba(99,102,241,0.25); color:#818cf8; border-radius:6px; padding:0.1rem 0.4rem; font-weight:700;">NUEVO</span>
+        </a>
     </div>
 
     <!-- Administración (Admin only) -->
@@ -111,4 +123,24 @@
             </button>
         </form>
     </div>
+
+    <!-- Script para iluminar dinámicamente el módulo activo -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const currentPath = window.location.pathname;
+            const navLinks = document.querySelectorAll('.nav-link-custom');
+            
+            navLinks.forEach(link => {
+                const href = link.getAttribute('href');
+                if (!href) return;
+                
+                // Si la ruta actual empieza con el href del enlace (excepto rutas raíz como /pos que no deben iluminar historial)
+                if (href === currentPath) {
+                    link.classList.add('activo');
+                } else if (href !== '/dashboard' && href !== '/pos' && currentPath.startsWith(href)) {
+                    link.classList.add('activo');
+                }
+            });
+        });
+    </script>
 </nav>

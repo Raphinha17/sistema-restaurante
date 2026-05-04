@@ -77,4 +77,49 @@ public class MovimientoInventarioController {
         }
         return "redirect:/insumos";
     }
+    @GetMapping("/merma/{insumoId}")
+    public String modalMerma(@PathVariable Long insumoId, Model model, 
+                             @RequestHeader(value = "X-Requested-With", required = false) String requestedWith) {
+        return insumoService.buscarPorId(insumoId).map(insumo -> {
+            MovimientoInventario mov = new MovimientoInventario();
+            mov.setInsumo(insumo);
+            mov.setTipoMovimiento("MERMA");
+            model.addAttribute("movimiento", mov);
+            if ("XMLHttpRequest".equals(requestedWith)) {
+                return "movimientos/merma :: content";
+            }
+            return "redirect:/insumos";
+        }).orElse("redirect:/insumos");
+    }
+
+    @PostMapping("/merma/guardar")
+    public String guardarMerma(@ModelAttribute("movimiento") MovimientoInventario movimiento,
+                               Authentication auth, Model model,
+                               @RequestHeader(value = "X-Requested-With", required = false) String requestedWith) {
+        try {
+            Usuario usuarioActual = usuarioService.buscarPorUsername(auth.getName())
+                    .orElseThrow(() -> new RuntimeException("Usuario autenticado no existe en BD"));
+            movimiento.setUsuario(usuarioActual);
+            movimiento.setTipoMovimiento("MERMA");
+            if(movimiento.getCantidad() == null || movimiento.getCantidad().doubleValue() <= 0) {
+                throw new RuntimeException("La cantidad debe ser mayor a 0.");
+            }
+            if(movimiento.getComentario() == null || movimiento.getComentario().trim().isEmpty()) {
+                throw new RuntimeException("Debes justificar la merma.");
+            }
+            movimientoService.registrarMovimiento(movimiento);
+            model.addAttribute("mensajeExito", "Merma registrada correctamente.");
+        } catch (Exception e) {
+            model.addAttribute("mensajeError", e.getMessage());
+        }
+        
+        // Recargar el mismo fragmento para mostrar los mensajes sin salir del modal
+        return insumoService.buscarPorId(movimiento.getInsumo().getId()).map(ins -> {
+            MovimientoInventario mov = new MovimientoInventario();
+            mov.setInsumo(ins);
+            mov.setTipoMovimiento("MERMA");
+            model.addAttribute("movimiento", mov);
+            return "movimientos/merma :: content";
+        }).orElse("redirect:/insumos");
+    }
 }

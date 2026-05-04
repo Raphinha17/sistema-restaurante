@@ -48,6 +48,12 @@
         .btn-vender { background: linear-gradient(135deg, #10b981, #059669); border: none; color: #fff; border-radius: 12px; padding: 0.8rem; font-weight: 700; width: 100%; font-size: 1.1rem; box-shadow: 0 4px 15px rgba(16,185,129,0.3); }
         .btn-vender:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(16,185,129,0.4); }
         .btn-vender:disabled { background: #3d4255; box-shadow: none; transform: none; }
+    
+        /* Responsive POS */
+        @media (max-width: 768px) {
+            .main-content { margin-left: 0 !important; padding: 1rem !important; padding-top: 4.5rem !important; }
+            .ticket-container { position: relative !important; top: auto !important; max-height: none !important; margin-top: 1.5rem; }
+        }
     </style>
 <style>
         .filter-pill { border: 1px solid var(--border); border-radius: 20px; white-space: nowrap; padding: 0.5rem 1.2rem; transition: all 0.2s; font-weight: 500; }
@@ -129,26 +135,38 @@
                         <div>
                             <div class="producto-icon">
                                 <img th:if="${producto.imagenUrl != null}" th:src="${producto.imagenUrl}" th:alt="${producto.nombre}">
-                                <th:block th:unless="${producto.imagenUrl != null}">
-                                    <span th:if="${producto.nombre.toLowerCase().contains('bebida') or (producto.categoria != null and producto.categoria.nombre.toLowerCase().contains('bebida'))}">🥤</span>
-                                    <span th:if="${producto.nombre.toLowerCase().contains('hamburguesa')}">🍔</span>
-                                    <span th:if="${not producto.nombre.toLowerCase().contains('bebida') and not producto.nombre.toLowerCase().contains('hamburguesa')}">🍽️</span>
+                                <th:block th:unless="${producto.imagenUrl != null}"
+                                          th:with="isBebida=${producto.nombre.toLowerCase().contains('bebida') or (producto.categoria != null and producto.categoria.nombre.toLowerCase().contains('bebida'))},
+                                                   isHamburguesa=${producto.nombre.toLowerCase().contains('hamburguesa')}">
+                                    <span th:if="${isBebida}">🥤</span>
+                                    <span th:if="${!isBebida and isHamburguesa}">🍔</span>
+                                    <span th:if="${!isBebida and !isHamburguesa}">🍽️</span>
                                 </th:block>
                             </div>
                             <h5 class="fw-bold mb-1" th:text="${producto.nombre}">Platillo</h5>
                             <p class="text-muted small mb-2" th:text="${producto.categoria != null ? producto.categoria.nombre : 'General'}">Categoría</p>
                             <h4 style="color: #2AB6A1;" th:text="'$' + ${producto.precioVenta}">$0.00</h4>
+                            
+                            <!-- Alerta de disponibilidad -->
+                            <th:block th:with="maxPorciones=${disponibilidad != null ? disponibilidad[producto.id] : 999}">
+                                <div th:if="${maxPorciones == 0}" class="badge bg-danger mb-1"><i class="bi bi-x-circle me-1"></i> Agotado</div>
+                                <div th:if="${maxPorciones > 0 && maxPorciones <= 5}" class="badge bg-warning text-dark mb-1"><i class="bi bi-exclamation-triangle me-1"></i> Últimas <span th:text="${maxPorciones}"></span></div>
+                            </th:block>
                         </div>
                         
                         <div class="mt-3">
-                            <button type="button" class="btn-add btn-agregar-pos" 
-                                    th:data-id="${producto.id}"
-                                    th:data-nombre="${producto.nombre}"
-                                    th:data-precio="${producto.precioVenta}"
-                                    onclick="addToCart(this)"
-                                    th:disabled="${#lists.isEmpty(producto.ingredientes)}">
-                                <i class="bi bi-plus-lg"></i> Agregar
-                            </button>
+                            <th:block th:with="maxPorciones=${disponibilidad != null ? disponibilidad[producto.id] : 999}">
+                                <button type="button" class="btn-add btn-agregar-pos" 
+                                        th:data-id="${producto.id}"
+                                        th:data-nombre="${producto.nombre}"
+                                        th:data-precio="${producto.precioVenta}"
+                                        onclick="addToCart(this)"
+                                        th:disabled="${#lists.isEmpty(producto.ingredientes) or maxPorciones == 0}">
+                                    <i th:if="${maxPorciones > 0}" class="bi bi-plus-lg"></i> 
+                                    <i th:if="${maxPorciones == 0}" class="bi bi-slash-circle"></i>
+                                    <span th:text="${maxPorciones == 0 ? 'Sin Stock' : 'Agregar'}"></span>
+                                </button>
+                            </th:block>
                             <div th:if="${#lists.isEmpty(producto.ingredientes)}" class="text-danger small mt-2">Sin receta</div>
                         </div>
                     </div>

@@ -22,19 +22,25 @@ public class DashboardController {
     private final VentaRepository ventaRepository;
     private final GastoRepository gastoRepository;
     private final DetalleVentaRepository detalleVentaRepository;
+    private final com.tuapp.restaurante.services.ProductoService productoService;
+    private final com.tuapp.restaurante.services.PredictiveAnalysisService iaService;
 
     public DashboardController(ProductoRepository productoRepository, 
                                InsumoRepository insumoRepository, 
                                MovimientoInventarioRepository movimientoRepository, 
                                VentaRepository ventaRepository, 
                                GastoRepository gastoRepository,
-                               DetalleVentaRepository detalleVentaRepository) {
+                               DetalleVentaRepository detalleVentaRepository,
+                               com.tuapp.restaurante.services.ProductoService productoService,
+                               com.tuapp.restaurante.services.PredictiveAnalysisService iaService) {
         this.productoRepository = productoRepository;
         this.insumoRepository = insumoRepository;
         this.movimientoRepository = movimientoRepository;
         this.ventaRepository = ventaRepository;
         this.gastoRepository = gastoRepository;
         this.detalleVentaRepository = detalleVentaRepository;
+        this.productoService = productoService;
+        this.iaService = iaService;
     }
 
     @GetMapping("/dashboard")
@@ -94,6 +100,68 @@ public class DashboardController {
                 .map(productosTop::get)
                 .collect(Collectors.toList());
 
+        // 3. Matriz de Ingeniería de Menú (Últimos 30 días para datos más estables)
+        LocalDateTime treintaDiasAtras = LocalDateTime.now().minusDays(30).withHour(0).withMinute(0);
+        List<Venta> ventas30d = ventaRepository.findByFechaBetweenOrderByFechaDesc(treintaDiasAtras, LocalDateTime.now());
+        
+        // Calcular rentabilidad y popularidad de cada producto vendido
+        Map<Producto, Long> popularidadMap = ventas30d.stream()
+                .flatMap(v -> v.getDetalles().stream())
+                .collect(Collectors.groupingBy(DetalleVenta::getProducto, Collectors.summingLong(DetalleVenta::getCantidad)));
+
+        long totalVendidos30d = popularidadMap.values().stream().mapToLong(Long::longValue).sum();
+        double mediaPopularidad = popularidadMap.isEmpty() ? 0 : (double) totalVendidos30d / popularidadMap.size();
+
+        List<Map<String, Object>> ingenieriaMenu = new ArrayList<>();
+        BigDecimal gananciaTotal = BigDecimal.ZERO;
+
+        for (Map.Entry<Producto, Long> entry : popularidadMap.entrySet()) {
+            Producto p = entry.getKey();
+            Long cantidad = entry.getValue();
+            
+            BigDecimal costoProduccion = productoService.calcularCostoProduccion(p.getId());
+            BigDecimal margen = p.getPrecioVenta().subtract(costoProduccion);
+            gananciaTotal = gananciaTotal.add(margen.multiply(BigDecimal.valueOf(cantidad)));
+            
+            Map<String, Object> itemData = new HashMap<>();
+            itemData.put("nombre", p.getNombre());
+            itemData.put("popularidad", cantidad);
+            itemData.put("margen", margen);
+            itemData.put("costo", costoProduccion);
+            itemData.put("precio", p.getPrecioVenta());
+            ingenieriaMenu.add(itemData);
+        }
+
+        double mediaRentabilidad = totalVendidos30d == 0 ? 0 : gananciaTotal.doubleValue() / totalVendidos30d;
+
+        // Clasificar según la matriz de Boston (BCG) adaptada a Menú
+        for (Map<String, Object> item : ingenieriaMenu) {
+            double pop = ((Long) item.get("popularidad")).doubleValue();
+            double marg = ((BigDecimal) item.get("margen")).doubleValue();
+            
+            String categoria = "";
+            if (pop >= mediaPopularidad && marg >= mediaRentabilidad) categoria = "Estrella";
+            else if (pop >= mediaPopularidad && marg < mediaRentabilidad) categoria = "Caballo de Batalla";
+            else if (pop < mediaPopularidad && marg >= mediaRentabilidad) categoria = "Rompecabezas";
+            else categoria = "Perro";
+            
+            item.put("categoriaBCG", categoria);
+        }
+        
+        // Ordenar estrellas primero
+        ingenieriaMenu.sort((a, b) -> {
+            String catA = (String) a.get("categoriaBCG");
+            if (catA.equals("Estrella")) return -1;
+            return 1; // Simplificado para que las estrellas suban
+        });
+
+        // 4. Datos del Módulo IA (Ventro Intelligence)
+        // Obtenemos solo el resumen de alertas críticas generadas por la IA
+        com.tuapp.restaurante.services.PredictiveAnalysisService.ResumenPrediccion diagnosticoIA = iaService.generarDiagnostico();
+        long alertasCriticasIA = diagnosticoIA.recomendaciones.stream()
+                                  .filter(r -> "CRITICO".equals(r.nivelUrgencia) || "ALTO".equals(r.nivelUrgencia))
+                                  .count();
+
         // Atributos base
         model.addAttribute("totalProductos", totalProductos);
         model.addAttribute("insumosCriticos", insumosCriticos);
@@ -102,11 +170,14 @@ public class DashboardController {
         model.addAttribute("totalGastos", totalGastos);
         model.addAttribute("utilidad", utilidad);
 
-        // Atributos Gráficos
+        // Atributos Gráficos y Avanzados
         model.addAttribute("chartLabelsVentas", labelsVentas);
         model.addAttribute("chartDataVentas", dataVentas);
         model.addAttribute("chartLabelsTopProd", labelsTopProd);
         model.addAttribute("chartDataTopProd", dataTopProd);
+        model.addAttribute("ingenieriaMenu", ingenieriaMenu);
+        model.addAttribute("alertasCriticasIA", alertasCriticasIA);
+        model.addAttribute("confianzaIA", diagnosticoIA.confianzaGlobal);
 
         return "dashboard";
     }

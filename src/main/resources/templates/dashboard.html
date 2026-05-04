@@ -132,6 +132,32 @@
                 </a>
             </div>
 
+            <!-- Ventro Intelligence Mini-Dashboard -->
+            <div class="section-title mt-4">🧠 Ventro Intelligence</div>
+            <div class="card-custom p-3 mb-4" style="background: linear-gradient(145deg, rgba(139,92,246,0.1), rgba(0,0,0,0)); border-color: rgba(139,92,246,0.3);">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span style="font-size: .85rem; color: #a78bfa; font-weight: 600;">Estado del Motor Predictivo</span>
+                    <span class="badge" style="background: rgba(139,92,246,0.2); color: #c4b5fd;">ACTIVO</span>
+                </div>
+                
+                <div class="d-flex align-items-center gap-3 mt-3">
+                    <div style="flex: 1; text-align: center; background: rgba(0,0,0,0.2); border-radius: 10px; padding: 10px;">
+                        <div style="font-size: 1.5rem; font-weight: 800;" 
+                             th:classappend="${alertasCriticasIA > 0 ? 'text-danger' : 'text-success'}"
+                             th:text="${alertasCriticasIA}">0</div>
+                        <div style="font-size: .65rem; color: var(--text-muted); text-transform: uppercase;">Compras Críticas</div>
+                    </div>
+                    <div style="flex: 1; text-align: center; background: rgba(0,0,0,0.2); border-radius: 10px; padding: 10px;">
+                        <div style="font-size: 1.5rem; font-weight: 800; color: #a78bfa;" th:text="${confianzaIA} + '%'">0%</div>
+                        <div style="font-size: .65rem; color: var(--text-muted); text-transform: uppercase;">Confianza IA</div>
+                    </div>
+                </div>
+                
+                <a href="/ia/compras" class="btn w-100 mt-3" style="background: #8b5cf6; color: white; border-radius: 10px; font-size: .85rem; font-weight: 600;">
+                    Ver Diagnóstico Completo <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+
             <!-- Acciones Rápidas -->
             <div class="section-title">⚡ Acciones Rápidas</div>
             <div class="qa-grid">
@@ -154,8 +180,45 @@
             </div>
         </div>
 
-        <!-- Columna derecha: Movimientos -->
+        <!-- Columna derecha: Movimientos y Matriz BCG -->
         <div class="col-lg-8">
+            <div class="section-title">🏆 Ingeniería de Menú (Matriz BCG)</div>
+            <div class="card-custom p-0 mb-4" style="overflow:hidden;">
+                <div class="p-3" style="background: rgba(255,255,255,0.02); border-bottom: 1px solid var(--border); display: flex; gap: 15px; flex-wrap: wrap;">
+                    <span style="font-size: .75rem;"><span style="color:#fbbf24;">⭐ Estrella:</span> Alta Rentabilidad, Alta Popularidad</span>
+                    <span style="font-size: .75rem;"><span style="color:#60a5fa;">🐴 Caballo:</span> Baja Rentabilidad, Alta Popularidad</span>
+                    <span style="font-size: .75rem;"><span style="color:#a78bfa;">🧩 Rompecabezas:</span> Alta Rentabilidad, Baja Popularidad</span>
+                    <span style="font-size: .75rem;"><span style="color:#f87171;">🐕 Perro:</span> Baja Rentabilidad, Baja Popularidad</span>
+                </div>
+                <div class="table-responsive" style="max-height: 250px; overflow-y: auto;">
+                    <table class="table-custom w-100 m-0">
+                        <thead style="position: sticky; top: 0; background: var(--card-bg); z-index: 1;">
+                            <tr>
+                                <th>Platillo</th>
+                                <th class="text-center">Popularidad</th>
+                                <th>Margen</th>
+                                <th>Diagnóstico</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="item : ${ingenieriaMenu}">
+                                <td style="font-weight:600; font-size: .85rem;" th:text="${item.nombre}">Platillo</td>
+                                <td class="text-center" th:text="${item.popularidad} + ' vendidos'">0</td>
+                                <td class="text-success" th:text="'+$' + ${#numbers.formatDecimal(item.margen, 1, 2)}">+$0.00</td>
+                                <td>
+                                    <span th:if="${item.categoriaBCG == 'Estrella'}" class="badge" style="background: rgba(251,191,36,0.15); color: #fbbf24;">⭐ Estrella</span>
+                                    <span th:if="${item.categoriaBCG == 'Caballo de Batalla'}" class="badge" style="background: rgba(96,165,250,0.15); color: #60a5fa;">🐴 Caballo</span>
+                                    <span th:if="${item.categoriaBCG == 'Rompecabezas'}" class="badge" style="background: rgba(167,139,250,0.15); color: #a78bfa;">🧩 Puzzle</span>
+                                    <span th:if="${item.categoriaBCG == 'Perro'}" class="badge" style="background: rgba(248,113,113,0.15); color: #f87171;">🐕 Perro</span>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(ingenieriaMenu)}">
+                                <td colspan="4" class="text-center py-4 text-muted">Aún no hay suficientes ventas para generar la matriz.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
             <div class="section-title">📦 Últimos Movimientos</div>
             <div class="card-custom p-0" style="overflow:hidden;">
                 <div class="table-responsive">

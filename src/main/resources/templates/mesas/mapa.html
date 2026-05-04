@@ -8,10 +8,11 @@
         .page-header h1 { font-size: 2.2rem; font-weight: 800; color: #fff; letter-spacing: -0.02em; }
         
         /* Ajuste para evitar superposición del sidebar */
-        .main-content {
-            margin-left: var(--sidebar-w) !important;
-            position: relative;
-            z-index: 10;
+        @media (min-width: 769px) {
+            .main-content { margin-left: var(--sidebar-w); position: relative; z-index: 10; }
+        }
+        @media (max-width: 768px) {
+            .main-content { margin-left: 0 !important; }
         }
         .mesa-actions { position: relative; z-index: 20; }
 
