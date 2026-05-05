@@ -22,10 +22,11 @@
     <div th:if="${mensajeError}" class="alert alert-danger" th:text="${mensajeError}"></div>
 
     <div class="card-custom" id="tablaInsumosContainer" th:fragment="tablaInsumos">
+        <div class="table-responsive">
         <table class="table table-custom">
             <thead>
             <tr>
-                <th>ID</th><th>Nombre</th><th>Categoría</th><th>Stock Actual</th><th>Costo Un.</th><th>Proveedor</th><th class="text-center">Acciones</th>
+                <th>ID</th><th>Nombre</th><th>Categoría</th><th>Stock Actual</th><th>Costo Un.</th><th class="d-none d-md-table-cell">Proveedor</th><th class="text-center">Acciones</th>
             </tr>
             </thead>
             <tbody>
@@ -39,7 +40,7 @@
                     <i th:if="${insumo.stockActual <= insumo.stockMinimo}" class="bi bi-exclamation-triangle-fill" style="color:#ff7e7e"></i>
                 </td>
                 <td th:text="'$' + ${insumo.costoUnitario}">$10.0</td>
-                <td th:text="${insumo.proveedor != null ? insumo.proveedor.nombreEmpresa : '—'}">Prov</td>
+                <td class="d-none d-md-table-cell" th:text="${insumo.proveedor != null ? insumo.proveedor.nombreEmpresa : '—'}">Prov</td>
                 <td class="text-center">
                     <div class="d-flex gap-2 justify-content-center">
                         <button type="button" class="btn-sm-icon movimiento" title="Ajuste/Entrada/Salida"
@@ -83,7 +84,9 @@
             </tr>
             </tbody>
         </table>
+        </div>
     </div>
+
 </main>
 
 <style>

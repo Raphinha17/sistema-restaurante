@@ -18,6 +18,12 @@ import java.nio.file.Paths;
 @Configuration
 public class AppConfig implements WebMvcConfigurer {
 
+    private final SaaSPlanInterceptor saasPlanInterceptor;
+
+    public AppConfig(SaaSPlanInterceptor saasPlanInterceptor) {
+        this.saasPlanInterceptor = saasPlanInterceptor;
+    }
+
     /**
      * Define el algoritmo de hashing de contraseñas.
      * BCrypt es el estándar de la industria para almacenar contraseñas de forma segura.
@@ -25,6 +31,13 @@ public class AppConfig implements WebMvcConfigurer {
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
+    }
+
+    @Override
+    public void addInterceptors(org.springframework.web.servlet.config.annotation.InterceptorRegistry registry) {
+        registry.addInterceptor(saasPlanInterceptor)
+                .addPathPatterns("/**")
+                .excludePathPatterns("/css/**", "/js/**", "/img/**", "/uploads/**", "/login", "/logout", "/error", "/dashboard", "/configuracion/**");
     }
 
     @Override

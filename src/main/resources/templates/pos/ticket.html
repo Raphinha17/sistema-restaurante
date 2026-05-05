@@ -109,7 +109,7 @@
 <!-- ════════ Ticket Cliente ════════ -->
 <div class="header">
     <div class="logo-icon">🍽️</div>
-    <div class="biz-name" th:text="${config != null ? config.nombreNegocio : 'RESTAURANTE PRO'}">RESTAURANTE PRO</div>
+    <div class="biz-name" th:text="${config != null ? config.nombreNegocio : 'VENTRO RESTO'}">VENTRO RESTO</div>
     <div class="biz-sub" th:text="${config != null ? config.slogan : 'Sistema de Gestión'}">Sistema de Gestión</div>
     <div class="biz-addr" th:if="${config != null and config.direccion != null}" th:text="${config.direccion}"></div>
     <div class="biz-addr" th:if="${config != null and config.telefono != null}" th:text="'Tel: ' + ${config.telefono}"></div>
@@ -149,11 +149,14 @@
         <tr th:each="det : ${venta.detalles}">
             <td class="center" th:text="${det.cantidad}">1</td>
             <td>
-                <div class="item-name" th:text="${det.producto.nombre}">Platillo</div>
+                <div class="item-name">
+                    <span th:if="${det.canjeado}">🎁 </span><span th:text="${det.producto.nombre}">Platillo</span>
+                </div>
                 <div class="item-nota" th:if="${det.notas != null and not #strings.isEmpty(det.notas)}"
                      th:text="'→ ' + ${det.notas}"></div>
-                <div style="font-size:10px;color:#777"
+                <div style="font-size:10px;color:#777" th:if="${!det.canjeado}"
                      th:text="'$' + ${det.precioUnidad} + ' c/u'">$0.00 c/u</div>
+                <div style="font-size:10px;font-weight:bold" th:if="${det.canjeado}">Canjeado por puntos</div>
             </td>
             <td class="right" th:text="'$' + ${#numbers.formatDecimal(det.subtotal, 1, 2)}">$0.00</td>
         </tr>
@@ -194,6 +197,23 @@
         <span>Su cambio:</span>
         <strong th:text="'$' + ${#numbers.formatDecimal(venta.cambio, 1, 2)}">$0.00</strong>
     </div>
+
+    <!-- Programa de Lealtad -->
+    <th:block th:if="${venta.cliente != null}">
+        <div style="margin-top: 6px; padding-top: 6px; border-top: 1px dashed #000;"></div>
+        <div class="total-row">
+            <span>Cliente V.I.P:</span>
+            <strong th:text="${venta.cliente.nombre}">Nombre</strong>
+        </div>
+        <div class="total-row" th:if="${venta.puntosGanados != null and venta.puntosGanados > 0}">
+            <span>Puntos Generados:</span>
+            <span th:text="'+' + ${venta.puntosGanados} + ' ★'">0 ★</span>
+        </div>
+        <div class="total-row" th:if="${venta.puntosCanjeados != null and venta.puntosCanjeados > 0}">
+            <span>Puntos Canjeados:</span>
+            <span th:text="'-' + ${venta.puntosCanjeados} + ' ★'">0 ★</span>
+        </div>
+    </th:block>
 </div>
 
 <hr class="sep-solid">

@@ -54,9 +54,14 @@ public class CategoriaService {
         });
     }
 
-    /** Verifica si ya existe una categoría con el mismo nombre. */
     @Transactional(readOnly = true)
-    public boolean existePorNombre(String nombre) {
-        return categoriaRepository.existsByNombre(nombre);
+    public List<Categoria> listarPorTipo(String tipo) {
+        return categoriaRepository.findByTipoAndActivoTrue(tipo);
+    }
+
+    /** Verifica si ya existe una categoría con el mismo nombre y tipo. */
+    @Transactional(readOnly = true)
+    public boolean existePorNombreYTipo(String nombre, String tipo) {
+        return categoriaRepository.existsByNombreAndTipo(nombre, tipo);
     }
 }

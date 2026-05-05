@@ -24,6 +24,7 @@ public class DashboardController {
     private final DetalleVentaRepository detalleVentaRepository;
     private final com.tuapp.restaurante.services.ProductoService productoService;
     private final com.tuapp.restaurante.services.PredictiveAnalysisService iaService;
+    private final com.tuapp.restaurante.services.ConfiguracionService configuracionService;
 
     public DashboardController(ProductoRepository productoRepository, 
                                InsumoRepository insumoRepository, 
@@ -32,7 +33,8 @@ public class DashboardController {
                                GastoRepository gastoRepository,
                                DetalleVentaRepository detalleVentaRepository,
                                com.tuapp.restaurante.services.ProductoService productoService,
-                               com.tuapp.restaurante.services.PredictiveAnalysisService iaService) {
+                               com.tuapp.restaurante.services.PredictiveAnalysisService iaService,
+                               com.tuapp.restaurante.services.ConfiguracionService configuracionService) {
         this.productoRepository = productoRepository;
         this.insumoRepository = insumoRepository;
         this.movimientoRepository = movimientoRepository;
@@ -41,6 +43,7 @@ public class DashboardController {
         this.detalleVentaRepository = detalleVentaRepository;
         this.productoService = productoService;
         this.iaService = iaService;
+        this.configuracionService = configuracionService;
     }
 
     @GetMapping("/dashboard")
@@ -178,6 +181,7 @@ public class DashboardController {
         model.addAttribute("ingenieriaMenu", ingenieriaMenu);
         model.addAttribute("alertasCriticasIA", alertasCriticasIA);
         model.addAttribute("confianzaIA", diagnosticoIA.confianzaGlobal);
+        model.addAttribute("config", configuracionService.obtener());
 
         return "dashboard";
     }

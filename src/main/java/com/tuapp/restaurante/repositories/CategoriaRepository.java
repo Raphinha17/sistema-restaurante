@@ -16,6 +16,7 @@ public interface CategoriaRepository extends JpaRepository<Categoria, Long> {
      * Búsqueda por nombre (útil para evitar duplicados).
      * Consulta generada: SELECT * FROM categoria WHERE nombre = ?
      */
-    boolean existsByNombre(String nombre);
+    boolean existsByNombreAndTipo(String nombre, String tipo);
     java.util.List<Categoria> findByActivoTrue();
+    java.util.List<Categoria> findByTipoAndActivoTrue(String tipo);
 }

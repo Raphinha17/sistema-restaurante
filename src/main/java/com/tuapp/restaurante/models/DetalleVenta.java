@@ -33,6 +33,9 @@ public class DetalleVenta {
     @Column(length = 50, nullable = false)
     private String estado = "PENDIENTE"; // PENDIENTE, PREPARANDO, LISTO, ENTREGADO
 
+    @Column(name = "canjeado", nullable = false)
+    private boolean canjeado = false;
+
     public DetalleVenta() {}
 
     public Long getId() { return id; }
@@ -51,4 +54,6 @@ public class DetalleVenta {
     public void setNotas(String notas) { this.notas = notas; }
     public String getEstado() { return estado; }
     public void setEstado(String estado) { this.estado = estado; }
+    public boolean isCanjeado() { return canjeado; }
+    public void setCanjeado(boolean canjeado) { this.canjeado = canjeado; }
 }

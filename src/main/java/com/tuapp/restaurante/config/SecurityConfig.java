@@ -38,12 +38,15 @@ public class SecurityConfig {
     @Bean
     public AuthenticationSuccessHandler loginSuccessHandler() {
         return (HttpServletRequest request, HttpServletResponse response, Authentication authentication) -> {
-            boolean isAdmin   = authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-            boolean isGerente = authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_GERENTE"));
-            boolean isMesero  = authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_MESERO"));
-            boolean isCocinero= authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_COCINERO"));
+            boolean isSuperAdmin = authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_SUPER_ADMIN"));
+            boolean isAdmin      = authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+            boolean isGerente    = authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_GERENTE"));
+            boolean isMesero     = authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_MESERO"));
+            boolean isCocinero   = authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_COCINERO"));
 
-            if (isAdmin || isGerente) {
+            if (isSuperAdmin) {
+                response.sendRedirect("/configuracion");
+            } else if (isAdmin || isGerente) {
                 response.sendRedirect("/dashboard");
             } else if (isMesero) {
                 response.sendRedirect("/pos");
@@ -59,14 +62,15 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/login", "/css/**", "/js/**", "/img/**", "/images/**", "/uploads/**", "/webjars/**", "/menu**", "/menu/**").permitAll()
-                .requestMatchers("/usuarios/**", "/configuracion/**").hasRole("ADMIN")
+                .requestMatchers("/login", "/css/**", "/js/**", "/img/**", "/images/**", "/uploads/**", "/webjars/**", "/menu**", "/menu/**", "/asistencia/reloj").permitAll()
+                .requestMatchers("/superadmin/**").hasRole("SUPER_ADMIN")
+                .requestMatchers("/usuarios/**", "/configuracion/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                 .requestMatchers("/insumos/**", "/proveedores/**", "/categorias/**",
                         "/productos/**", "/recetas/**", "/movimientos/**", "/dashboard",
-                        "/clientes/**", "/gastos/**", "/reportes/**")
-                    .hasAnyRole("ADMIN", "GERENTE")
-                .requestMatchers("/pos/**", "/pos", "/mesas/**", "/caja/**").hasAnyRole("ADMIN", "GERENTE", "EMPLEADO", "MESERO")
-                .requestMatchers("/kds/**", "/kds").hasAnyRole("ADMIN", "COCINERO")
+                        "/clientes/**", "/gastos/**", "/reportes/**", "/asistencia/reporte")
+                    .hasAnyRole("ADMIN", "GERENTE", "SUPER_ADMIN")
+                .requestMatchers("/pos/**", "/pos", "/mesas/**", "/caja/**").hasAnyRole("ADMIN", "GERENTE", "EMPLEADO", "MESERO", "SUPER_ADMIN")
+                .requestMatchers("/kds/**", "/kds").hasAnyRole("ADMIN", "COCINERO", "SUPER_ADMIN")
                 .anyRequest().authenticated()
             )
             .exceptionHandling(ex -> ex.accessDeniedPage("/login?denied=true"))

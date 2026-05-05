@@ -13,18 +13,28 @@ public class DataInitializer {
     @Bean
     public CommandLineRunner initData(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder) {
         return args -> {
-            if (usuarioRepository.count() == 0) {
+            // Asegurar Super Administrador (Raffiki)
+            if (!usuarioRepository.findByUsername("raffiki").isPresent()) {
+                Usuario superAdmin = new Usuario();
+                superAdmin.setUsername("raffiki");
+                superAdmin.setPassword(passwordEncoder.encode("hirofis17"));
+                superAdmin.setNombreCompleto("Super Administrador");
+                superAdmin.setRol("ROLE_SUPER_ADMIN");
+                superAdmin.setActivo(true);
+                usuarioRepository.save(superAdmin);
+                System.out.println(">>> Usuario Super Administrador creado: raffiki / hirofis17");
+            }
+
+            // Asegurar Administrador Genérico
+            if (!usuarioRepository.findByUsername("admin").isPresent()) {
                 Usuario admin = new Usuario();
                 admin.setUsername("admin");
-                admin.setPassword(passwordEncoder.encode("hirofis17"));
-                admin.setNombreCompleto("Administrador del Sistema");
+                admin.setPassword(passwordEncoder.encode("admin123"));
+                admin.setNombreCompleto("Administrador del Restaurante");
                 admin.setRol("ROLE_ADMIN");
                 admin.setActivo(true);
-                
                 usuarioRepository.save(admin);
-                System.out.println(">>> Usuario administrador creado por defecto: admin / hirofis17");
-            } else {
-                System.out.println(">>> La base de datos ya contiene usuarios. No se creó el administrador por defecto.");
+                System.out.println(">>> Usuario Administrador creado: admin / admin123");
             }
         };
     }

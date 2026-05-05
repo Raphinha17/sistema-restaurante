@@ -269,7 +269,7 @@
 
                     <!-- OCUPADA: ir al POS o marcar sucia -->
                     <th:block th:if="${m.estado == 'OCUPADA'}">
-                        <a th:href="@{/pos}" class="mesa-btn btn-pos" title="Ir al POS">
+                        <a th:href="@{/pos(mesaId=${m.id})}" class="mesa-btn btn-pos" title="Ir al POS">
                             <i class="bi bi-receipt"></i> POS
                         </a>
                         <form th:action="@{/mesas/{id}/estado(id=${m.id})}" method="post" class="d-inline">

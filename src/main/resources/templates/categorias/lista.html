@@ -135,7 +135,7 @@
 </main>
 
 <!-- Formulario oculto para el DELETE -->
-<form id="formEliminar" method="post" th:action="@{/categorias/eliminar/0}">
+<form id="formEliminar" method="post">
     <input type="hidden" name="_csrf" th:value="${_csrf.token}" />
 </form>
 
@@ -166,9 +166,10 @@
     function abrirModalEliminar(btn) {
         const id     = btn.dataset.id;
         const nombre = btn.dataset.nombre;
+        const tipoUrl = '[[${tipoUrl}]]';
         document.getElementById('nombreCategoria').textContent = nombre;
         // Actualizamos la URL del form con el ID real
-        document.getElementById('formEliminar').action = '/categorias/eliminar/' + id;
+        document.getElementById('formEliminar').action = '/categorias/' + tipoUrl + '/eliminar/' + id;
         const modal = new bootstrap.Modal(document.getElementById('modalEliminar'));
         document.getElementById('btnConfirmarEliminar').onclick = function() {
             document.getElementById('formEliminar').submit();
@@ -195,7 +196,7 @@
                 <button type="button" class="btn-close btn-close-white opacity-50 ms-auto" data-bs-dismiss="modal"></button>
             </div>
 
-            <form th:action="@{/categorias/guardar}" th:object="${nuevaCategoria}" method="post">
+            <form th:action="@{/categorias/{tipoUrl}/guardar(tipoUrl=${tipoUrl})}" th:object="${nuevaCategoria}" method="post">
                 <input type="hidden" id="categoriaId" name="id">
                 <div class="modal-body px-4 py-4">
 

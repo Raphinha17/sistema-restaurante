@@ -2,6 +2,7 @@ package com.tuapp.restaurante.controllers;
 
 import com.tuapp.restaurante.models.Usuario;
 import com.tuapp.restaurante.services.UsuarioService;
+import com.tuapp.restaurante.services.ConfiguracionService;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -14,16 +15,19 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class UsuarioController {
 
 
-    public UsuarioController(UsuarioService usuarioService) {
+    public UsuarioController(UsuarioService usuarioService, ConfiguracionService configuracionService) {
         this.usuarioService = usuarioService;
+        this.configuracionService = configuracionService;
     }
 
     private final UsuarioService usuarioService;
+    private final ConfiguracionService configuracionService;
 
     /** GET /usuarios → Lista todos los usuarios. */
     @GetMapping
     public String listar(Model model) {
         model.addAttribute("usuarios", usuarioService.listarTodos());
+        model.addAttribute("config", configuracionService.obtener());
         model.addAttribute("titulo", "Gestión de Usuarios");
         return "usuarios/lista";
     }
@@ -42,12 +46,19 @@ public class UsuarioController {
     public String guardar(@Valid @ModelAttribute("usuario") Usuario usuario,
             BindingResult resultado,
             RedirectAttributes flash,
-            Model model) {
+            Model model,
+            jakarta.servlet.http.HttpServletRequest request) {
 
         if (resultado.hasErrors()) {
             model.addAttribute("titulo", "Nuevo Usuario");
             model.addAttribute("esNuevo", true);
             return "usuarios/formulario";
+        }
+
+        // Prevención: Solo un SUPER_ADMIN puede crear otro SUPER_ADMIN
+        if ("ROLE_SUPER_ADMIN".equals(usuario.getRol()) && !request.isUserInRole("ROLE_SUPER_ADMIN")) {
+            flash.addFlashAttribute("mensajeError", "No tienes permisos para crear usuarios con nivel de Super Administrador.");
+            return "redirect:/usuarios";
         }
 
         try {
@@ -85,8 +96,22 @@ public class UsuarioController {
     public String actualizar(@ModelAttribute("usuario") Usuario usuario,
             @RequestParam(value = "nuevaPassword", required = false) String nuevaPassword,
             RedirectAttributes flash,
-            Model model) {
+            Model model,
+            jakarta.servlet.http.HttpServletRequest request) {
+        
         try {
+            Usuario original = usuarioService.buscarPorId(usuario.getId()).orElse(null);
+            if (original != null && "ROLE_SUPER_ADMIN".equals(original.getRol()) && !request.isUserInRole("ROLE_SUPER_ADMIN")) {
+                flash.addFlashAttribute("mensajeError", "No tienes permisos para modificar a un Super Administrador.");
+                return "redirect:/usuarios";
+            }
+            
+            // También prevenir cambiar el rol de otro usuario a SUPER_ADMIN si el usuario actual no lo es
+            if ("ROLE_SUPER_ADMIN".equals(usuario.getRol()) && !request.isUserInRole("ROLE_SUPER_ADMIN")) {
+                flash.addFlashAttribute("mensajeError", "No puedes asignar el rol de Super Administrador.");
+                return "redirect:/usuarios";
+            }
+
             usuarioService.actualizar(usuario, nuevaPassword);
             flash.addFlashAttribute("mensajeExito", "Usuario actualizado exitosamente.");
         } catch (Exception e) {
@@ -97,8 +122,14 @@ public class UsuarioController {
 
     /** POST /usuarios/eliminar/{id} → Elimina un usuario. */
     @PostMapping("/eliminar/{id}")
-    public String eliminar(@PathVariable Long id, RedirectAttributes flash) {
+    public String eliminar(@PathVariable Long id, RedirectAttributes flash, jakarta.servlet.http.HttpServletRequest request) {
         try {
+            Usuario u = usuarioService.buscarPorId(id).orElse(null);
+            if (u != null && "ROLE_SUPER_ADMIN".equals(u.getRol()) && !request.isUserInRole("ROLE_SUPER_ADMIN")) {
+                flash.addFlashAttribute("mensajeError", "No puedes eliminar a un Super Administrador.");
+                return "redirect:/usuarios";
+            }
+
             usuarioService.eliminar(id);
             flash.addFlashAttribute("mensajeExito", "Usuario eliminado exitosamente.");
         } catch (Exception e) {

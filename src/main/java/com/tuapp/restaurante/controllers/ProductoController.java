@@ -29,7 +29,7 @@ public class ProductoController {
     @GetMapping
     public String listar(Model model) {
         model.addAttribute("productos", productoService.listarTodos());
-        model.addAttribute("categorias", categoriaService.listarTodas());
+        model.addAttribute("categorias", categoriaService.listarPorTipo("MENU"));
         model.addAttribute("titulo", "Menú / Productos");
         return "productos/lista";
     }
@@ -38,7 +38,7 @@ public class ProductoController {
     public String mostrarFormularioNuevo(Model model) {
         model.addAttribute("producto", new Producto());
         model.addAttribute("productos", productoService.listarTodos());
-        model.addAttribute("categorias", categoriaService.listarTodas());
+        model.addAttribute("categorias", categoriaService.listarPorTipo("MENU"));
         model.addAttribute("titulo", "Menú / Productos");
         model.addAttribute("esNuevo", true);
         return "productos/lista";
@@ -54,7 +54,7 @@ public class ProductoController {
 
         if (result.hasErrors()) {
             model.addAttribute("productos", productoService.listarTodos());
-            model.addAttribute("categorias", categoriaService.listarTodas());
+            model.addAttribute("categorias", categoriaService.listarPorTipo("MENU"));
             model.addAttribute("titulo", "Menú / Productos");
             model.addAttribute("mensajeError", "Por favor corrija los errores en el formulario.");
             return "productos/lista";
@@ -91,7 +91,7 @@ public class ProductoController {
         return productoService.buscarPorId(id).map(producto -> {
             model.addAttribute("producto", producto);
             model.addAttribute("productos", productoService.listarTodos());
-            model.addAttribute("categorias", categoriaService.listarTodas());
+            model.addAttribute("categorias", categoriaService.listarPorTipo("MENU"));
             model.addAttribute("titulo", "Menú / Productos");
             model.addAttribute("esNuevo", false);
             return "productos/lista";

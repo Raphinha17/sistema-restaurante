@@ -26,20 +26,26 @@ public class VentaController {
     private final CategoriaService categoriaService;
     private final VentaRepository ventaRepository;
     private final ConfiguracionService configuracionService;
+    private final com.tuapp.restaurante.repositories.MesaRepository mesaRepository;
+    private final com.tuapp.restaurante.repositories.ClienteRepository clienteRepository;
 
     public VentaController(VentaService ventaService, ProductoService productoService,
                            UsuarioService usuarioService, CategoriaService categoriaService,
-                           VentaRepository ventaRepository, ConfiguracionService configuracionService) {
+                           VentaRepository ventaRepository, ConfiguracionService configuracionService,
+                           com.tuapp.restaurante.repositories.MesaRepository mesaRepository,
+                           com.tuapp.restaurante.repositories.ClienteRepository clienteRepository) {
         this.ventaService = ventaService;
         this.productoService = productoService;
         this.usuarioService = usuarioService;
         this.categoriaService = categoriaService;
         this.ventaRepository = ventaRepository;
         this.configuracionService = configuracionService;
+        this.mesaRepository = mesaRepository;
+        this.clienteRepository = clienteRepository;
     }
 
     @GetMapping
-    public String terminalPuntoVenta(Model model) {
+    public String terminalPuntoVenta(@RequestParam(value = "mesaId", required = false) Long mesaId, Model model) {
         List<com.tuapp.restaurante.models.Producto> productos = productoService.listarTodos();
         
         // Bloqueo Inteligente: Calcular cuántas porciones de cada producto se pueden preparar
@@ -65,6 +71,12 @@ public class VentaController {
         model.addAttribute("productos", productos);
         model.addAttribute("disponibilidad", disponibilidadMap);
         model.addAttribute("categorias", categoriaService.listarTodas());
+        model.addAttribute("clientes", clienteRepository.findByActivoTrue());
+        
+        if (mesaId != null) {
+            mesaRepository.findById(mesaId).ifPresent(mesa -> model.addAttribute("mesaActiva", mesa));
+        }
+        
         return "pos/index";
     }
 
@@ -96,13 +108,16 @@ public class VentaController {
             @RequestParam(value = "metodoPago", defaultValue = "EFECTIVO") String metodoPago,
             @RequestParam(value = "montoEfectivo", defaultValue = "0") BigDecimal montoEfectivo,
             @RequestParam(value = "montoTarjeta", defaultValue = "0") BigDecimal montoTarjeta,
+            @RequestParam(value = "mesaId", required = false) Long mesaId,
+            @RequestParam(value = "clienteId", required = false) Long clienteId,
+            @RequestParam(value = "esCanjeado", required = false) List<Boolean> esCanjeado,
             Authentication auth,
             RedirectAttributes flash) {
         try {
             Usuario usuarioAuth = usuarioService.buscarPorUsername(auth.getName()).orElseThrow();
             com.tuapp.restaurante.models.Venta v = ventaService.procesarVentasMultiples(
                     productoIds, cantidades, notas, usuarioAuth.getId(),
-                    metodoPago, montoEfectivo, montoTarjeta);
+                    metodoPago, montoEfectivo, montoTarjeta, mesaId, clienteId, esCanjeado);
             
             flash.addFlashAttribute("mensajeExito", "¡Venta procesada con éxito!");
             flash.addFlashAttribute("ultimoTicketId", v.getId());

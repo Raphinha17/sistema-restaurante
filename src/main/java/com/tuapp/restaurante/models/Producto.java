@@ -39,6 +39,12 @@ public class Producto {
     @Column(name = "imagen_url", length = 255)
     private String imagenUrl;
 
+    @Column(name = "puntos_otorgados", nullable = false)
+    private Integer puntosOtorgados = 0;
+
+    @Column(name = "puntos_precio", nullable = false)
+    private Integer puntosPrecio = 0;
+
     public Producto() {}
 
     public Long getId() { return id; }
@@ -57,4 +63,8 @@ public class Producto {
     public void setActivo(boolean activo) { this.activo = activo; }
     public String getImagenUrl() { return imagenUrl; }
     public void setImagenUrl(String imagenUrl) { this.imagenUrl = imagenUrl; }
+    public Integer getPuntosOtorgados() { return puntosOtorgados; }
+    public void setPuntosOtorgados(Integer puntosOtorgados) { this.puntosOtorgados = puntosOtorgados; }
+    public Integer getPuntosPrecio() { return puntosPrecio; }
+    public void setPuntosPrecio(Integer puntosPrecio) { this.puntosPrecio = puntosPrecio; }
 }

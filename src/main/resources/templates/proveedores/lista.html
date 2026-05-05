@@ -26,22 +26,23 @@
             <div class="d-flex align-items-center justify-content-between mb-3">
                 <span style="font-size:.82rem;color:var(--text-muted)">Total: <strong th:text="${#lists.size(proveedores)}" style="color:#fff">0</strong> proveedores</span>
             </div>
+            <div class="table-responsive">
             <table class="table table-custom table-borderless">
                 <thead>
                     <tr>
-                        <th>#ID</th><th>Empresa</th><th>Contacto</th><th>Teléfono</th><th>Email</th><th class="text-center">Acciones</th>
+                        <th class="d-none d-md-table-cell">#ID</th><th>Empresa</th><th class="d-none d-md-table-cell">Contacto</th><th>Teléfono</th><th class="d-none d-md-table-cell">Email</th><th class="text-center">Acciones</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr th:each="p : ${proveedores}">
-                        <td><span th:text="${p.id}">1</span></td>
+                        <td class="d-none d-md-table-cell"><span th:text="${p.id}">1</span></td>
                         <td><span th:text="${p.nombreEmpresa}">Empresa</span></td>
-                        <td><span th:text="${p.contactoNombre != null and !p.contactoNombre.isEmpty()} ? ${p.contactoNombre} : '—'">—</span></td>
+                        <td class="d-none d-md-table-cell"><span th:text="${p.contactoNombre != null and !p.contactoNombre.isEmpty()} ? ${p.contactoNombre} : '—'">—</span></td>
                         <td>
                             <a th:if="${p.telefono != null and !p.telefono.isEmpty()}" th:href="'tel:' + ${p.telefono}" th:text="${p.telefono}" style="color:var(--text-main);text-decoration:none"></a>
                             <span th:unless="${p.telefono != null and !p.telefono.isEmpty()}">—</span>
                         </td>
-                        <td>
+                        <td class="d-none d-md-table-cell">
                             <a th:if="${p.email != null and !p.email.isEmpty()}" th:href="'mailto:' + ${p.email}" th:text="${p.email}" style="color:var(--text-main);text-decoration:none"></a>
                             <span th:unless="${p.email != null and !p.email.isEmpty()}">—</span>
                         </td>
@@ -66,6 +67,7 @@
                     </tr>
                 </tbody>
             </table>
+            </div>
         </div>
     </div>
 </main>

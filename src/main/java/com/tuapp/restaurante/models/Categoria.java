@@ -23,6 +23,9 @@ public class Categoria {
     @Column(name = "activo", nullable = false, columnDefinition = "BOOLEAN DEFAULT true")
     private boolean activo = true;
 
+    @Column(name = "tipo", length = 20, nullable = false, columnDefinition = "VARCHAR(20) DEFAULT 'MENU'")
+    private String tipo = "MENU"; // INSUMO o MENU
+
     public Categoria() {}
     public Categoria(Long id, String nombre, String descripcion) {
         this.id = id;
@@ -38,4 +41,6 @@ public class Categoria {
     public void setDescripcion(String descripcion) { this.descripcion = descripcion; }
     public boolean isActivo() { return activo; }
     public void setActivo(boolean activo) { this.activo = activo; }
+    public String getTipo() { return tipo; }
+    public void setTipo(String tipo) { this.tipo = tipo; }
 }

@@ -30,4 +30,6 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
      * Verifica si ya existe un usuario con ese username (para validación).
      */
     boolean existsByUsername(String username);
+
+    long countByActivoTrue();
 }

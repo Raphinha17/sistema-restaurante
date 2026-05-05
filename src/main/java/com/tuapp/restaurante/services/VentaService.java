@@ -14,13 +14,15 @@ import java.util.List;
 public class VentaService {
 
 
-    public VentaService(ProductoRepository productoRepository, InsumoRepository insumoRepository, MovimientoInventarioRepository movimientoInventarioRepository, VentaRepository ventaRepository, UsuarioRepository usuarioRepository, AuditoriaService auditoriaService) {
+    public VentaService(ProductoRepository productoRepository, InsumoRepository insumoRepository, MovimientoInventarioRepository movimientoInventarioRepository, VentaRepository ventaRepository, UsuarioRepository usuarioRepository, AuditoriaService auditoriaService, MesaRepository mesaRepository, ClienteRepository clienteRepository) {
         this.productoRepository = productoRepository;
         this.insumoRepository = insumoRepository;
         this.movimientoInventarioRepository = movimientoInventarioRepository;
         this.ventaRepository = ventaRepository;
         this.usuarioRepository = usuarioRepository;
         this.auditoriaService = auditoriaService;
+        this.mesaRepository = mesaRepository;
+        this.clienteRepository = clienteRepository;
     }
 
     private final ProductoRepository productoRepository;
@@ -29,11 +31,14 @@ public class VentaService {
     private final VentaRepository ventaRepository;
     private final UsuarioRepository usuarioRepository;
     private final AuditoriaService auditoriaService;
+    private final MesaRepository mesaRepository;
+    private final ClienteRepository clienteRepository;
 
     @Transactional
     public Venta procesarVentasMultiples(List<Long> productoIds, List<Integer> cantidades, List<String> notas,
                                          Long usuarioId, String metodoPago,
-                                         java.math.BigDecimal montoEfectivo, java.math.BigDecimal montoTarjeta) {
+                                         java.math.BigDecimal montoEfectivo, java.math.BigDecimal montoTarjeta,
+                                         Long mesaId, Long clienteId, List<Boolean> esCanjeado) {
         if (productoIds.isEmpty()) throw new RuntimeException("No hay productos seleccionados.");
 
         Usuario usuario = usuarioRepository.findById(usuarioId)
@@ -48,11 +53,26 @@ public class VentaService {
         venta.setMontoEfectivo(montoEfectivo != null ? montoEfectivo : BigDecimal.ZERO);
         venta.setMontoTarjeta(montoTarjeta != null ? montoTarjeta : BigDecimal.ZERO);
 
+        Mesa mesa = null;
+        if (mesaId != null) {
+            mesa = mesaRepository.findById(mesaId).orElse(null);
+            venta.setMesa(mesa);
+        }
+
+        Cliente cliente = null;
+        if (clienteId != null) {
+            cliente = clienteRepository.findById(clienteId).orElse(null);
+            venta.setCliente(cliente);
+        }
+
         BigDecimal totalAcumulado = BigDecimal.ZERO;
+        int puntosAcumulados = 0;
+        int puntosACostear = 0;
 
         for (int i = 0; i < productoIds.size(); i++) {
             Long pId = productoIds.get(i);
             Integer cant = cantidades.get(i);
+            boolean canjeado = (esCanjeado != null && esCanjeado.size() > i) ? esCanjeado.get(i) : false;
             String nota = (notas != null && notas.size() > i) ? notas.get(i) : null;
             BigDecimal bCant = new BigDecimal(cant);
             Producto producto = productoRepository.findById(pId)
@@ -66,17 +86,49 @@ public class VentaService {
             detalle.setVenta(venta);
             detalle.setProducto(producto);
             detalle.setCantidad(cant);
-            detalle.setPrecioUnidad(producto.getPrecioVenta());
-            detalle.setNotas(nota);
+            detalle.setCanjeado(canjeado);
             
-            BigDecimal subtotal = producto.getPrecioVenta().multiply(bCant);
+            BigDecimal subtotal;
+            if (canjeado) {
+                if (producto.getPuntosPrecio() == null || producto.getPuntosPrecio() <= 0) {
+                    throw new RuntimeException("El producto " + producto.getNombre() + " no es canjeable por puntos.");
+                }
+                puntosACostear += (producto.getPuntosPrecio() * cant);
+                detalle.setPrecioUnidad(BigDecimal.ZERO);
+                subtotal = BigDecimal.ZERO;
+            } else {
+                detalle.setPrecioUnidad(producto.getPrecioVenta());
+                subtotal = producto.getPrecioVenta().multiply(bCant);
+                
+                if (producto.getPuntosOtorgados() != null) {
+                    puntosAcumulados += (producto.getPuntosOtorgados() * cant);
+                }
+            }
+            
             detalle.setSubtotal(subtotal);
+            detalle.setNotas(nota);
 
             venta.getDetalles().add(detalle);
             totalAcumulado = totalAcumulado.add(subtotal);
         }
 
+        if (puntosACostear > 0) {
+            if (cliente == null) throw new RuntimeException("Debe seleccionar un cliente para realizar canjes.");
+            if (cliente.getPuntos() < puntosACostear) {
+                throw new RuntimeException("El cliente " + cliente.getNombre() + " no tiene puntos suficientes. Requiere: " + puntosACostear + ", Tiene: " + cliente.getPuntos());
+            }
+            cliente.setPuntos(cliente.getPuntos() - puntosACostear);
+        }
+
         venta.setTotal(totalAcumulado);
+        venta.setPuntosGanados(puntosAcumulados);
+        venta.setPuntosCanjeados(puntosACostear);
+        
+        if (cliente != null) {
+            cliente.setPuntos((cliente.getPuntos() != null ? cliente.getPuntos() : 0) + puntosAcumulados);
+            cliente.setTotalGastado(cliente.getTotalGastado().add(totalAcumulado));
+            clienteRepository.save(cliente);
+        }
         
         // ALERTA DE ALTO VALOR (> $1000)
         if (totalAcumulado.compareTo(new BigDecimal("1000")) > 0) {
@@ -90,7 +142,18 @@ public class VentaService {
         BigDecimal cambio = totalPagadoEfectivo.subtract(porCobrarEnEfectivo);
         venta.setCambio(cambio.compareTo(BigDecimal.ZERO) > 0 ? cambio : BigDecimal.ZERO);
         
-        return ventaRepository.save(venta);
+        Venta ventaGuardada = ventaRepository.save(venta);
+        
+        // Si hay una mesa asociada, cambiar su estado a SUCIA y limpiar la venta actual
+        if (mesa != null) {
+            mesa.setEstado("SUCIA");
+            mesa.setHoraApertura(null);
+            mesa.setMozo(null);
+            mesa.setVentaActual(null);
+            mesaRepository.save(mesa);
+        }
+        
+        return ventaGuardada;
     }
 
     private void procesarVentaInventario(Producto producto, Integer cantidadVendida, Usuario usuario) {
@@ -134,6 +197,6 @@ public class VentaService {
     @Transactional
     public Venta procesarVenta(Long productoId, Integer cantidadVendida, String nota, Long usuarioId) {
         return procesarVentasMultiples(List.of(productoId), List.of(cantidadVendida), 
-                List.of(nota != null ? nota : ""), usuarioId, "EFECTIVO", BigDecimal.ZERO, BigDecimal.ZERO);
+                List.of(nota != null ? nota : ""), usuarioId, "EFECTIVO", BigDecimal.ZERO, BigDecimal.ZERO, null, null, List.of(false));
     }
 }

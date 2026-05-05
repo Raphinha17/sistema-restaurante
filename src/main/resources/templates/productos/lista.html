@@ -72,20 +72,23 @@
     <div th:if="${mensajeError}" class="alert alert-danger" th:text="${mensajeError}"></div>
 
     <div class="card-custom">
+        <div class="table-responsive">
         <table class="table table-custom">
             <thead>
             <tr>
-                <th>ID</th>
+                <th class="d-none d-md-table-cell">ID</th>
                 <th>Nombre</th>
                 <th>Precio Venta</th>
-                <th>Categoría</th>
-                <th>Ingredientes Escandallo</th>
+                <th>Recompensa (Da)</th>
+                <th>Precio en Puntos (Vale)</th>
+                <th class="d-none d-md-table-cell">Categoría</th>
+                <th class="d-none d-md-table-cell">Ingredientes Escandallo</th>
                 <th class="text-center">Acciones</th>
             </tr>
             </thead>
             <tbody>
             <tr th:each="producto : ${productos}">
-                <td th:text="${producto.id}">1</td>
+                <td class="d-none d-md-table-cell" th:text="${producto.id}">1</td>
                 <td>
                     <div class="d-flex align-items-center gap-2">
                         <img th:if="${producto.imagenUrl != null}" th:src="${producto.imagenUrl}" alt="Foto" style="width:36px; height:36px; object-fit:cover; border-radius:8px; border:1px solid rgba(255,255,255,0.1);">
@@ -94,8 +97,10 @@
                     </div>
                 </td>
                 <td th:text="'$' + ${producto.precioVenta}">$100.0</td>
-                <td th:text="${producto.categoria != null ? producto.categoria.nombre : '—'}">Cat</td>
-                <td>
+                <td><span class="badge" style="background: rgba(16, 185, 129, 0.2); color: #34d399;" th:text="'+' + ${producto.puntosOtorgados}">+0</span></td>
+                <td><span class="badge" style="background: rgba(139, 92, 246, 0.2); color: #a78bfa;" th:text="${producto.puntosPrecio} + ' pts'">0 pts</span></td>
+                <td class="d-none d-md-table-cell" th:text="${producto.categoria != null ? producto.categoria.nombre : '—'}">Cat</td>
+                <td class="d-none d-md-table-cell">
                     <span class="badge" style="background: rgba(245,158,11,0.2); color: #f59e0b;" 
                           th:text="${#lists.size(producto.ingredientes)} + ' insumo(s)'">0</span>
                 </td>
@@ -111,6 +116,8 @@
                             th:data-precio="${producto.precioVenta}"
                             th:data-categoria="${producto.categoria != null ? producto.categoria.id : ''}"
                             th:data-descripcion="${producto.descripcion}"
+                            th:data-puntos="${producto.puntosOtorgados}"
+                            th:data-puntos-precio="${producto.puntosPrecio}"
                             th:data-foto="${producto.imagenUrl}"
                             onclick="abrirModalEditar(this)">
                         <i class="bi bi-pencil-fill"></i>
@@ -125,10 +132,11 @@
                 </td>
             </tr>
             <tr th:if="${#lists.isEmpty(productos)}">
-                <td colspan="6" class="text-center text-muted py-4">No hay platillos registrados en el menú</td>
+                <td colspan="8" class="text-center text-muted py-4">No hay platillos registrados en el menú</td>
             </tr>
             </tbody>
         </table>
+        </div>
     </div>
 </main>
 
@@ -206,6 +214,14 @@
                                 <option th:each="cat : ${categorias}" th:value="${cat.id}" th:text="${cat.nombre}"></option>
                             </select>
                         </div>
+                        <div class="col-md-6">
+                            <label class="form-label-custom" title="Puntos que gana el cliente al comprar esto">Puntos a Otorgar <i class="bi bi-arrow-up-circle-fill text-success"></i></label>
+                            <input type="number" id="productoPuntos" name="puntosOtorgados" class="form-control" placeholder="0" min="0" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label-custom" title="Costo en puntos para que el cliente lo canjee gratis">Precio en Puntos <i class="bi bi-star-fill text-warning"></i></label>
+                            <input type="number" id="productoPuntosPrecio" name="puntosPrecio" class="form-control" placeholder="0" min="0" required>
+                        </div>
                     </div>
                     <div class="mb-3">
                         <label class="form-label-custom">Foto del Platillo (Opcional)</label>
@@ -241,6 +257,8 @@
         document.getElementById('modalProductoSub').textContent = 'Agrega un nuevo producto al menú';
         document.getElementById('btnProductoLabel').textContent = 'Crear Platillo';
         document.getElementById('productoCategoria').value = '';
+        document.getElementById('productoPuntos').value = '0';
+        document.getElementById('productoPuntosPrecio').value = '0';
         document.getElementById('productoDescripcion').value = '';
         document.getElementById('productoFoto').value = '';
         document.getElementById('wrapperFotoExistente').classList.add('d-none');
@@ -255,6 +273,8 @@
         document.getElementById('productoNombre').value = btn.dataset.nombre;
         document.getElementById('productoPrecio').value = btn.dataset.precio;
         document.getElementById('productoCategoria').value = btn.dataset.categoria;
+        document.getElementById('productoPuntos').value = btn.dataset.puntos;
+        document.getElementById('productoPuntosPrecio').value = btn.dataset.puntosPrecio;
         document.getElementById('productoDescripcion').value = btn.dataset.descripcion;
         document.getElementById('productoFoto').value = '';
         

@@ -13,7 +13,7 @@ public class ConfiguracionSistema {
     @Id
     private Long id = 1L;
 
-    private String nombreNegocio = "RestaurantePRO";
+    private String nombreNegocio = "Ventro Resto";
     private String slogan = "Sistema de Gestión";
     private String telefono;
     private String email;
@@ -35,6 +35,30 @@ public class ConfiguracionSistema {
 
     @Column(length = 1000)
     private String mensajeTicket = "¡Gracias por su preferencia!";
+
+    @Column(length = 20, nullable = false)
+    private String nivelPlan = "PREMIUM"; // LITE, PRO, PREMIUM, CUSTOM
+
+    // ── Módulos "A la Carta" (solo aplican si nivelPlan = CUSTOM) ──
+    @Column(nullable = false) private Boolean modMesas        = false;
+    @Column(nullable = false) private Boolean modReservas     = false;
+    @Column(nullable = false) private Boolean modKds          = false;
+    @Column(nullable = false) private Boolean modClientes     = false;
+    @Column(nullable = false) private Boolean modCaja         = false;
+    @Column(nullable = false) private Boolean modHistorial    = false;
+    @Column(nullable = false) private Boolean modReportes     = false;
+    @Column(nullable = false) private Boolean modGastos       = false;
+    @Column(nullable = false) private Boolean modAsistencia   = false;
+    @Column(nullable = false) private Boolean modIa           = false;
+    
+    // ── Campos Maestros (Solo Super Admin) ──
+    private String fechaExpiracion;
+    private Integer limiteUsuarios = 5;
+    private Integer limiteProductos = 100;
+    private Integer limiteDispositivos = 1;
+    private BigDecimal precioPersonalizado = BigDecimal.ZERO;
+    @Column(length = 2000)
+    private String notasMaestras;
 
     public ConfiguracionSistema() {}
 
@@ -82,4 +106,55 @@ public class ConfiguracionSistema {
 
     public String getMensajeTicket() { return mensajeTicket; }
     public void setMensajeTicket(String mensajeTicket) { this.mensajeTicket = mensajeTicket; }
+
+    public String getNivelPlan() { return nivelPlan; }
+    public void setNivelPlan(String nivelPlan) { this.nivelPlan = nivelPlan; }
+
+    public Boolean getModMesas()      { return modMesas; }
+    public void setModMesas(Boolean v)      { this.modMesas = v; }
+
+    public Boolean getModReservas()   { return modReservas; }
+    public void setModReservas(Boolean v)   { this.modReservas = v; }
+
+    public Boolean getModKds()        { return modKds; }
+    public void setModKds(Boolean v)        { this.modKds = v; }
+
+    public Boolean getModClientes()   { return modClientes; }
+    public void setModClientes(Boolean v)   { this.modClientes = v; }
+
+    public Boolean getModCaja()       { return modCaja; }
+    public void setModCaja(Boolean v)       { this.modCaja = v; }
+
+    public Boolean getModHistorial()  { return modHistorial; }
+    public void setModHistorial(Boolean v)  { this.modHistorial = v; }
+
+    public Boolean getModReportes()   { return modReportes; }
+    public void setModReportes(Boolean v)   { this.modReportes = v; }
+
+    public Boolean getModGastos()     { return modGastos; }
+    public void setModGastos(Boolean v)     { this.modGastos = v; }
+
+    public Boolean getModAsistencia() { return modAsistencia; }
+    public void setModAsistencia(Boolean v) { this.modAsistencia = v; }
+
+    public Boolean getModIa()         { return modIa; }
+    public void setModIa(Boolean v)         { this.modIa = v; }
+
+    public String getFechaExpiracion() { return fechaExpiracion; }
+    public void setFechaExpiracion(String fechaExpiracion) { this.fechaExpiracion = fechaExpiracion; }
+
+    public Integer getLimiteUsuarios() { return limiteUsuarios; }
+    public void setLimiteUsuarios(Integer limiteUsuarios) { this.limiteUsuarios = limiteUsuarios; }
+
+    public Integer getLimiteProductos() { return limiteProductos; }
+    public void setLimiteProductos(Integer limiteProductos) { this.limiteProductos = limiteProductos; }
+
+    public Integer getLimiteDispositivos() { return limiteDispositivos; }
+    public void setLimiteDispositivos(Integer limiteDispositivos) { this.limiteDispositivos = limiteDispositivos; }
+
+    public BigDecimal getPrecioPersonalizado() { return precioPersonalizado; }
+    public void setPrecioPersonalizado(BigDecimal precioPersonalizado) { this.precioPersonalizado = precioPersonalizado; }
+
+    public String getNotasMaestras() { return notasMaestras; }
+    public void setNotasMaestras(String notasMaestras) { this.notasMaestras = notasMaestras; }
 }

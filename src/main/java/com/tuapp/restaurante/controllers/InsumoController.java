@@ -32,7 +32,7 @@ public class InsumoController {
     @GetMapping
     public String listar(@RequestHeader(value = "X-Requested-With", required = false) String requestedWith, Model model) {
         model.addAttribute("insumos", insumoService.listarTodos());
-        model.addAttribute("categorias", categoriaService.listarTodas());
+        model.addAttribute("categorias", categoriaService.listarPorTipo("INSUMO"));
         model.addAttribute("proveedores", proveedorService.listarTodos());
         model.addAttribute("titulo", "Gestión de Insumos");
         
@@ -45,7 +45,7 @@ public class InsumoController {
     @GetMapping("/nuevo")
     public String mostrarFormularioNuevo(Model model) {
         model.addAttribute("insumo", new Insumo());
-        model.addAttribute("categorias", categoriaService.listarTodas());
+        model.addAttribute("categorias", categoriaService.listarPorTipo("INSUMO"));
         model.addAttribute("proveedores", proveedorService.listarTodos());
         model.addAttribute("titulo", "Nuevo Insumo");
         model.addAttribute("esNuevo", true);
@@ -60,7 +60,7 @@ public class InsumoController {
 
         if (result.hasErrors()) {
             model.addAttribute("insumos", insumoService.listarTodos());
-            model.addAttribute("categorias", categoriaService.listarTodas());
+            model.addAttribute("categorias", categoriaService.listarPorTipo("INSUMO"));
             model.addAttribute("proveedores", proveedorService.listarTodos());
             model.addAttribute("titulo", "Gestión de Insumos");
             model.addAttribute("mensajeError", "Por favor corrija los errores en el formulario.");
@@ -82,7 +82,7 @@ public class InsumoController {
         return insumoService.buscarPorId(id).map(insumo -> {
             model.addAttribute("insumo", insumo);
             model.addAttribute("insumos", insumoService.listarTodos());
-            model.addAttribute("categorias", categoriaService.listarTodas());
+            model.addAttribute("categorias", categoriaService.listarPorTipo("INSUMO"));
             model.addAttribute("proveedores", proveedorService.listarTodos());
             model.addAttribute("titulo", "Gestión de Insumos");
             model.addAttribute("esNuevo", false);

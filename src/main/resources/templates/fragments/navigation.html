@@ -1,8 +1,15 @@
 <nav xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" 
      th:fragment="sidebar" class="sidebar">
     <!-- Branding -->
-    <div class="sidebar-brand d-flex justify-content-center align-items-center" style="padding: 1rem 1.5rem;">
-        <img th:src="@{/img/logo-ventro.svg}" alt="Ventro" style="height: 85px; width: 100%; object-fit: contain;">
+    <div class="sidebar-brand d-flex flex-column justify-content-center align-items-center" style="padding: 1.5rem 1.5rem 1rem;">
+        <img th:src="@{/img/logo-ventro.svg}" alt="Ventro" style="height: 60px; width: 100%; object-fit: contain; margin-bottom: 0.5rem;">
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge" 
+                  th:classappend="${planActivo == 'LITE' ? 'bg-secondary' : (planActivo == 'PRO' ? 'bg-info' : 'bg-primary')}"
+                  style="font-size: 0.6rem; letter-spacing: 0.05em; padding: 0.35rem 0.6rem; border-radius: 6px; text-transform: uppercase; font-weight: 800;"
+                  th:text="${planActivo}">PLAN</span>
+            <span style="font-size: 0.65rem; color: var(--text-muted); font-weight: 500;">Ventro Resto</span>
+        </div>
     </div>
     
     <!-- Principal -->
@@ -18,31 +25,19 @@
         <i class="bi bi-cart-fill"></i> Punto de Venta
     </a>
     <a th:href="@{/mesas}" class="nav-link-custom"
+       th:if="${planActivo == 'PRO' or planActivo == 'PREMIUM' or (planActivo == 'CUSTOM' and configSistema.modMesas)}"
        sec:authorize="hasAnyRole('ADMIN','GERENTE','EMPLEADO','MESERO')"
        th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/mesas') ? 'activo' : ''}">
         <i class="bi bi-grid-3x3-gap-fill"></i> Mapa de Mesas
     </a>
     <a th:href="@{/reservas}" class="nav-link-custom"
+       th:if="${planActivo == 'PRO' or planActivo == 'PREMIUM' or (planActivo == 'CUSTOM' and configSistema.modReservas)}"
        sec:authorize="hasAnyRole('ADMIN','GERENTE','EMPLEADO','MESERO')"
        th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/reservas') ? 'activo' : ''}">
         <i class="bi bi-calendar-check-fill"></i> Reservas
     </a>
-    <a th:href="@{/caja}" class="nav-link-custom"
-       sec:authorize="hasAnyRole('ADMIN','GERENTE','EMPLEADO','MESERO')"
-       th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/caja') ? 'activo' : ''}">
-        <i class="bi bi-cash-coin"></i> Corte de Caja
-    </a>
-    <a th:href="@{/pos/historial}" class="nav-link-custom" 
-       sec:authorize="hasAnyRole('ADMIN','GERENTE')"
-       th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI == '/pos/historial' ? 'activo' : ''}">
-        <i class="bi bi-clock-history"></i> Historial Ventas
-    </a>
-    <a th:href="@{/reportes}" class="nav-link-custom" 
-       sec:authorize="hasAnyRole('ADMIN','GERENTE')"
-       th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/reportes') ? 'activo' : ''}">
-        <i class="bi bi-bar-chart-line-fill"></i> Reportes Diarios
-    </a>
     <a th:href="@{/kds}" class="nav-link-custom" 
+       th:if="${planActivo == 'PRO' or planActivo == 'PREMIUM' or (planActivo == 'CUSTOM' and configSistema.modKds)}"
        sec:authorize="hasAnyRole('ADMIN','COCINERO')"
        th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/kds') ? 'activo' : ''}">
         <i class="bi bi-display"></i> KDS Cocina
@@ -61,36 +56,83 @@
         </a>
 
         <div class="nav-section-label">Catálogos</div>
-        <a th:href="@{/categorias}" class="nav-link-custom" 
-           th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/categorias') ? 'activo' : ''}">
-            <i class="bi bi-tags-fill"></i> Categorías
+        <a th:href="@{/categorias/insumos}" class="nav-link-custom" 
+           th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/categorias/insumos') ? 'activo' : ''}">
+            <i class="bi bi-tags-fill"></i> Categorías Insumos
+        </a>
+        <a th:href="@{/categorias/menu}" class="nav-link-custom" 
+           th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/categorias/menu') ? 'activo' : ''}">
+            <i class="bi bi-tags-fill"></i> Categorías Menú
         </a>
         <a th:href="@{/proveedores}" class="nav-link-custom" 
            th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/proveedores') ? 'activo' : ''}">
             <i class="bi bi-truck"></i> Proveedores
         </a>
         
-        <div class="nav-section-label">Finanzas</div>
-        <a th:href="@{/gastos}" class="nav-link-custom" 
-           th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/gastos') ? 'activo' : ''}">
-            <i class="bi bi-cash-stack"></i> Control de Gastos
-        </a>
+        <div th:if="${planActivo == 'PREMIUM' or (planActivo == 'CUSTOM' and (configSistema.modCaja or configSistema.modHistorial or configSistema.modReportes or configSistema.modGastos))}">
+            <div class="nav-section-label">Finanzas</div>
+            <a th:href="@{/caja}" class="nav-link-custom"
+               th:if="${planActivo == 'PREMIUM' or (planActivo == 'CUSTOM' and configSistema.modCaja)}"
+               th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/caja') ? 'activo' : ''}">
+                <i class="bi bi-cash-coin"></i> Corte de Caja
+            </a>
+            <a th:href="@{/pos/historial}" class="nav-link-custom" 
+               th:if="${planActivo == 'PREMIUM' or (planActivo == 'CUSTOM' and configSistema.modHistorial)}"
+               th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI == '/pos/historial' ? 'activo' : ''}">
+                <i class="bi bi-clock-history"></i> Historial de Ventas
+            </a>
+            <a th:href="@{/reportes}" class="nav-link-custom" 
+               th:if="${planActivo == 'PREMIUM' or (planActivo == 'CUSTOM' and configSistema.modReportes)}"
+               th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/reportes') ? 'activo' : ''}">
+                <i class="bi bi-bar-chart-line-fill"></i> Reportes Diarios
+            </a>
+            <a th:href="@{/gastos}" class="nav-link-custom" 
+               th:if="${planActivo == 'PREMIUM' or (planActivo == 'CUSTOM' and configSistema.modGastos)}"
+               th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/gastos') ? 'activo' : ''}">
+                <i class="bi bi-cash-stack"></i> Control de Gastos
+            </a>
+        </div>
 
-        <div class="nav-section-label">CRM</div>
-        <a th:href="@{/clientes}" class="nav-link-custom"
-           th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/clientes') ? 'activo' : ''}">
-            <i class="bi bi-people-fill"></i> Clientes Frecuentes
-        </a>
+        <div th:if="${planActivo == 'PRO' or planActivo == 'PREMIUM' or (planActivo == 'CUSTOM' and configSistema.modClientes)}">
+            <div class="nav-section-label">CRM</div>
+            <a th:href="@{/clientes}" class="nav-link-custom"
+               th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/clientes') ? 'activo' : ''}">
+                <i class="bi bi-people-fill"></i> Clientes Frecuentes
+            </a>
+        </div>
 
-        <div class="nav-section-label" style="color: #818cf8;">Inteligencia</div>
-        <a th:href="@{/ia/compras}" class="nav-link-custom"
-           th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/ia') ? 'activo' : ''}"
-           style="border-left-color: rgba(99,102,241,0.3);"
-           onmouseover="this.style.borderLeftColor='#818cf8'; this.style.background='rgba(99,102,241,0.1)'; this.style.color='#818cf8';"
-           onmouseout="this.style.borderLeftColor=''; this.style.background=''; this.style.color='';">
-            <i class="bi bi-stars" style="color:#818cf8;"></i>
-            <span>IA Predictiva</span>
-            <span style="margin-left:auto; font-size:0.6rem; background:rgba(99,102,241,0.25); color:#818cf8; border-radius:6px; padding:0.1rem 0.4rem; font-weight:700;">NUEVO</span>
+        <div th:if="${planActivo == 'PREMIUM' or (planActivo == 'CUSTOM' and configSistema.modAsistencia)}">
+            <div class="nav-section-label">Recursos Humanos</div>
+            <a th:href="@{/asistencia/reporte}" class="nav-link-custom"
+               th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/asistencia') ? 'activo' : ''}">
+                <i class="bi bi-clock-history"></i> Control de Asistencia
+            </a>
+        </div>
+
+        <div th:if="${planActivo == 'PREMIUM' or (planActivo == 'CUSTOM' and configSistema.modIa)}">
+            <div class="nav-section-label" style="color: #818cf8;">Inteligencia</div>
+            <a th:href="@{/ia/compras}" class="nav-link-custom"
+               th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/ia') ? 'activo' : ''}"
+               style="border-left-color: rgba(99,102,241,0.3);"
+               onmouseover="this.style.borderLeftColor='#818cf8'; this.style.background='rgba(99,102,241,0.1)'; this.style.color='#818cf8';"
+               onmouseout="this.style.borderLeftColor=''; this.style.background=''; this.style.color='';">
+                <i class="bi bi-stars" style="color:#818cf8;"></i>
+                <span>IA Predictiva</span>
+                <span style="margin-left:auto; font-size:0.6rem; background:rgba(99,102,241,0.25); color:#818cf8; border-radius:6px; padding:0.1rem 0.4rem; font-weight:700;">NUEVO</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Super Admin (Super Admin only) -->
+    <div sec:authorize="hasRole('SUPER_ADMIN')">
+        <div class="nav-section-label" style="color: var(--primary);">Soporte Maestro</div>
+        <a th:href="@{/configuracion}" class="nav-link-custom" 
+           th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI == '/configuracion' ? 'activo' : ''}">
+            <i class="bi bi-shield-lock-fill" style="color: var(--primary);"></i> Gestión de Planes
+        </a>
+        <a th:href="@{/usuarios}" class="nav-link-custom" 
+           th:classappend="${#httpServletRequest != null and #httpServletRequest.requestURI.startsWith('/usuarios') ? 'activo' : ''}">
+            <i class="bi bi-people-fill"></i> Usuarios Globales
         </a>
     </div>
 

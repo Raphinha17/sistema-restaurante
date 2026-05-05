@@ -14,11 +14,13 @@ import java.util.Optional;
 public class ProductoService {
 
 
-    public ProductoService(ProductoRepository productoRepository) {
+    public ProductoService(ProductoRepository productoRepository, ConfiguracionService configuracionService) {
         this.productoRepository = productoRepository;
+        this.configuracionService = configuracionService;
     }
 
     private final ProductoRepository productoRepository;
+    private final ConfiguracionService configuracionService;
 
     @Transactional(readOnly = true)
     public List<Producto> listarTodos() {
@@ -35,17 +37,40 @@ public class ProductoService {
         if (producto.getId() != null) {
             // Es una edición: cargamos el existente para no perder la colección de ingredientes
             return productoRepository.findById(producto.getId()).map(existente -> {
+                // Si el producto estaba inactivo y se intenta activar, validar límite
+                if (!existente.isActivo() && producto.isActivo()) {
+                    validarLimiteProductos();
+                }
+                
                 existente.setNombre(producto.getNombre());
                 existente.setPrecioVenta(producto.getPrecioVenta());
                 existente.setDescripcion(producto.getDescripcion());
                 existente.setCategoria(producto.getCategoria());
                 existente.setActivo(producto.isActivo());
                 existente.setImagenUrl(producto.getImagenUrl());
+                existente.setPuntosOtorgados(producto.getPuntosOtorgados());
+                existente.setPuntosPrecio(producto.getPuntosPrecio());
                 // NO tocamos la lista de ingredientes aquí para evitar el error de orphanRemoval
                 return productoRepository.save(existente);
-            }).orElseGet(() -> productoRepository.save(producto));
+            }).orElseGet(() -> {
+                if (producto.isActivo()) validarLimiteProductos();
+                return productoRepository.save(producto);
+            });
+        }
+        
+        // Es un registro nuevo
+        if (producto.isActivo()) {
+            validarLimiteProductos();
         }
         return productoRepository.save(producto);
+    }
+
+    private void validarLimiteProductos() {
+        long activos = productoRepository.countByActivoTrue();
+        com.tuapp.restaurante.models.ConfiguracionSistema cfg = configuracionService.obtener();
+        if (activos >= cfg.getLimiteProductos()) {
+            throw new IllegalStateException("Has alcanzado el límite de productos activos para tu plan (" + cfg.getLimiteProductos() + "). Desactiva algún producto o mejora tu plan.");
+        }
     }
 
     @Transactional

@@ -27,93 +27,100 @@ public class CategoriaController {
 
     private final CategoriaService categoriaService;
 
+    private String mapUrlToTipo(String tipoUrl) {
+        if ("insumos".equals(tipoUrl)) return "INSUMO";
+        if ("menu".equals(tipoUrl)) return "MENU";
+        return null;
+    }
+
     /**
-     * GET /categorias → Lista todas las categorías.
-     * Model → Objeto que pasa datos desde el controlador a la vista Thymeleaf.
+     * GET /categorias/{tipoUrl} → Lista categorías filtradas por tipo.
      */
-    @GetMapping
-    public String listar(Model model) {
-        model.addAttribute("categorias", categoriaService.listarTodas());
-        model.addAttribute("titulo", "Gestión de Categorías");
-        model.addAttribute("nuevaCategoria", new Categoria());
+    @GetMapping("/{tipoUrl}")
+    public String listar(@PathVariable String tipoUrl, Model model) {
+        String tipo = mapUrlToTipo(tipoUrl);
+        if (tipo == null) return "redirect:/dashboard";
+
+        model.addAttribute("categorias", categoriaService.listarPorTipo(tipo));
+        model.addAttribute("titulo", tipo.equals("INSUMO") ? "Categorías de Insumos" : "Categorías de Menú");
+        
+        Categoria nueva = new Categoria();
+        nueva.setTipo(tipo);
+        model.addAttribute("nuevaCategoria", nueva);
+        model.addAttribute("tipoUrl", tipoUrl);
         return "categorias/lista";
     }
 
     /**
-     * GET /categorias/nuevo → Muestra el formulario para crear una nueva categoría.
+     * POST /categorias/{tipoUrl}/guardar → Procesa el formulario de creación/edición.
      */
-    @GetMapping("/nuevo")
-    public String mostrarFormularioNuevo(Model model) {
-        model.addAttribute("categorias", categoriaService.listarTodas());
-        model.addAttribute("nuevaCategoria", new Categoria());
-        model.addAttribute("titulo", "Gestión de Categorías");
-        return "categorias/lista";
-    }
-
-    /**
-     * POST /categorias/guardar → Procesa el formulario de creación/edición.
-     */
-    @PostMapping("/guardar")
-    public String guardar(@Valid @ModelAttribute("nuevaCategoria") Categoria categoria,
+    @PostMapping("/{tipoUrl}/guardar")
+    public String guardar(@PathVariable String tipoUrl,
+                          @Valid @ModelAttribute("nuevaCategoria") Categoria categoria,
                           BindingResult resultado,
                           RedirectAttributes atributosRedireccion,
                           Model model) {
+        
+        String tipo = mapUrlToTipo(tipoUrl);
+        if (tipo == null) return "redirect:/dashboard";
 
         if (resultado.hasErrors()) {
-            model.addAttribute("categorias", categoriaService.listarTodas());
-            model.addAttribute("titulo", "Gestión de Categorías");
+            model.addAttribute("categorias", categoriaService.listarPorTipo(tipo));
+            model.addAttribute("titulo", tipo.equals("INSUMO") ? "Categorías de Insumos" : "Categorías de Menú");
             model.addAttribute("mensajeError", "Error al validar la categoría.");
+            model.addAttribute("tipoUrl", tipoUrl);
             return "categorias/lista";
         }
 
         try {
+            categoria.setTipo(tipo);
             categoriaService.guardar(categoria);
-            atributosRedireccion.addFlashAttribute("mensajeExito",
-                    "Categoría guardada exitosamente.");
+            atributosRedireccion.addFlashAttribute("mensajeExito", "Categoría guardada exitosamente.");
         } catch (Exception e) {
-            atributosRedireccion.addFlashAttribute("mensajeError",
-                    "Error al guardar la categoría: " + e.getMessage());
+            atributosRedireccion.addFlashAttribute("mensajeError", "Error al guardar la categoría: " + e.getMessage());
         }
 
-        return "redirect:/categorias";
+        return "redirect:/categorias/" + tipoUrl;
     }
 
     /**
-     * GET /categorias/editar/{id} → Muestra el formulario pre-llenado para editar.
+     * GET /categorias/{tipoUrl}/editar/{id} → Muestra el formulario pre-llenado para editar.
      */
-    @GetMapping("/editar/{id}")
-    public String mostrarFormularioEditar(@PathVariable Long id,
+    @GetMapping("/{tipoUrl}/editar/{id}")
+    public String mostrarFormularioEditar(@PathVariable String tipoUrl,
+                                          @PathVariable Long id,
                                           Model model,
                                           RedirectAttributes atributosRedireccion) {
+        String tipo = mapUrlToTipo(tipoUrl);
+        if (tipo == null) return "redirect:/dashboard";
+
         return categoriaService.buscarPorId(id)
                 .map(categoria -> {
-                    model.addAttribute("categorias", categoriaService.listarTodas());
+                    model.addAttribute("categorias", categoriaService.listarPorTipo(tipo));
                     model.addAttribute("nuevaCategoria", categoria);
-                    model.addAttribute("titulo", "Gestión de Categorías");
+                    model.addAttribute("titulo", tipo.equals("INSUMO") ? "Editar Categoría de Insumos" : "Editar Categoría de Menú");
+                    model.addAttribute("tipoUrl", tipoUrl);
                     return "categorias/lista";
                 })
                 .orElseGet(() -> {
-                    atributosRedireccion.addFlashAttribute("mensajeError",
-                            "Categoría no encontrada con ID: " + id);
-                    return "redirect:/categorias";
+                    atributosRedireccion.addFlashAttribute("mensajeError", "Categoría no encontrada.");
+                    return "redirect:/categorias/" + tipoUrl;
                 });
     }
 
     /**
-     * POST /categorias/eliminar/{id} → Elimina una categoría por ID.
-     * Usamos POST (form) para que Spring Security incluya el token CSRF automáticamente.
+     * POST /categorias/{tipoUrl}/eliminar/{id} → Elimina una categoría por ID.
      */
-    @PostMapping("/eliminar/{id}")
-    public String eliminar(@PathVariable Long id,
+    @PostMapping("/{tipoUrl}/eliminar/{id}")
+    public String eliminar(@PathVariable String tipoUrl,
+                           @PathVariable Long id,
                            RedirectAttributes atributosRedireccion) {
         try {
             categoriaService.eliminar(id);
-            atributosRedireccion.addFlashAttribute("mensajeExito",
-                    "Categoría eliminada exitosamente.");
+            atributosRedireccion.addFlashAttribute("mensajeExito", "Categoría eliminada exitosamente.");
         } catch (Exception e) {
-            atributosRedireccion.addFlashAttribute("mensajeError",
-                    "Error al eliminar la categoría: " + e.getMessage());
+            atributosRedireccion.addFlashAttribute("mensajeError", "Error al eliminar la categoría: " + e.getMessage());
         }
-        return "redirect:/categorias";
+        return "redirect:/categorias/" + tipoUrl;
     }
 }

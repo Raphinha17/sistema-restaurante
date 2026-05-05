@@ -19,13 +19,15 @@ import java.util.Optional;
 public class UsuarioService implements UserDetailsService {
 
 
-    public UsuarioService(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder) {
+    public UsuarioService(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder, ConfiguracionService configuracionService) {
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
+        this.configuracionService = configuracionService;
     }
 
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
+    private final ConfiguracionService configuracionService;
 
     /** Carga el usuario por username para Spring Security (login). */
     @Override
@@ -56,6 +58,19 @@ public class UsuarioService implements UserDetailsService {
             throw new IllegalArgumentException(
                     "Ya existe un usuario con el username: " + usuario.getUsername());
         }
+
+        // Validar límite de usuarios activos en el plan (solo si se intenta registrar como activo)
+        if (usuario.isActivo()) {
+            long activos = usuarioRepository.countByActivoTrue();
+            ConfiguracionSistema cfg = configuracionService.obtener();
+            if (activos >= cfg.getLimiteUsuarios()) {
+                throw new IllegalStateException("Límite de usuarios activos alcanzado para tu plan (" + cfg.getLimiteUsuarios() + "). Desactiva un usuario antes de crear uno nuevo.");
+            }
+        }
+
+        if (usuario.getPin() != null && usuario.getPin().isBlank()) {
+            usuario.setPin(null);
+        }
         usuario.setPassword(passwordEncoder.encode(usuario.getPassword()));
         return usuarioRepository.save(usuario);
     }
@@ -80,6 +95,24 @@ public class UsuarioService implements UserDetailsService {
         existente.setUsername(usuarioEditado.getUsername());
         existente.setNombreCompleto(usuarioEditado.getNombreCompleto());
         existente.setRol(usuarioEditado.getRol());
+        
+        // Validar límite si se está activando a un usuario que estaba inactivo
+        if (!existente.isActivo() && usuarioEditado.isActivo()) {
+            long activos = usuarioRepository.countByActivoTrue();
+            ConfiguracionSistema cfg = configuracionService.obtener();
+            if (activos >= cfg.getLimiteUsuarios()) {
+                throw new IllegalStateException("No se puede activar el usuario. Has alcanzado el límite de usuarios activos (" + cfg.getLimiteUsuarios() + ").");
+            }
+        }
+        
+        existente.setActivo(usuarioEditado.isActivo());
+        
+        // Manejar PIN opcional
+        if (usuarioEditado.getPin() != null && !usuarioEditado.getPin().isBlank()) {
+            existente.setPin(usuarioEditado.getPin());
+        } else {
+            existente.setPin(null);
+        }
 
         if (nuevaPassword != null && !nuevaPassword.isBlank()) {
             existente.setPassword(passwordEncoder.encode(nuevaPassword));
@@ -91,7 +124,7 @@ public class UsuarioService implements UserDetailsService {
     /** Lista todos los usuarios. */
     @Transactional(readOnly = true)
     public List<Usuario> listarTodos() {
-        return usuarioRepository.findByActivoTrue();
+        return usuarioRepository.findAll();
     }
 
     /** Busca un usuario por ID. */

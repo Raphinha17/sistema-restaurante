@@ -30,9 +30,23 @@ public class Venta {
     @Column(precision = 10, scale = 2)
     private BigDecimal cambio = BigDecimal.ZERO;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "mesa_id")
+    private Mesa mesa;
+
     @ManyToOne
     @JoinColumn(name = "usuario_id", nullable = false)
     private Usuario usuario;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "cliente_id")
+    private Cliente cliente;
+
+    @Column(name = "puntos_ganados")
+    private Integer puntosGanados = 0;
+
+    @Column(name = "puntos_canjeados")
+    private Integer puntosCanjeados = 0;
 
     @OneToMany(mappedBy = "venta", cascade = CascadeType.ALL)
     private List<DetalleVenta> detalles;
@@ -53,6 +67,14 @@ public class Venta {
     public void setCambio(BigDecimal cambio) { this.cambio = cambio; }
     public Usuario getUsuario() { return usuario; }
     public void setUsuario(Usuario usuario) { this.usuario = usuario; }
+    public Mesa getMesa() { return mesa; }
+    public void setMesa(Mesa mesa) { this.mesa = mesa; }
+    public Cliente getCliente() { return cliente; }
+    public void setCliente(Cliente cliente) { this.cliente = cliente; }
+    public Integer getPuntosGanados() { return puntosGanados; }
+    public void setPuntosGanados(Integer puntosGanados) { this.puntosGanados = puntosGanados; }
+    public Integer getPuntosCanjeados() { return puntosCanjeados; }
+    public void setPuntosCanjeados(Integer puntosCanjeados) { this.puntosCanjeados = puntosCanjeados; }
     public List<DetalleVenta> getDetalles() { return detalles; }
     public void setDetalles(List<DetalleVenta> detalles) { this.detalles = detalles; }
 }

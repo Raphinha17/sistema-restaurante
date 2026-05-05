@@ -26,41 +26,52 @@
             <div class="d-flex align-items-center justify-content-between mb-3">
                 <span style="font-size:.82rem;color:var(--text-muted)">Total: <strong th:text="${#lists.size(usuarios)}" style="color:#fff">0</strong> usuarios</span>
             </div>
+            <div class="table-responsive">
             <table class="table table-custom table-borderless">
                 <thead>
                     <tr>
-                        <th>#ID</th><th>Nombre Completo</th><th>Username</th><th>Rol</th><th class="text-center">Acciones</th>
+                        <th class="d-none d-md-table-cell">#ID</th><th>Nombre Completo</th><th class="d-none d-md-table-cell">Username</th><th>Rol</th><th>Estado</th><th class="text-center">Acciones</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <tr th:each="u : ${usuarios}">
-                        <td><span class="badge-id" th:text="'#' + ${u.id}">#1</span></td>
+                    <tr th:each="u : ${usuarios}" th:style="${u.activo ? '' : 'opacity: 0.6;'}">
+                        <td class="d-none d-md-table-cell"><span class="badge-id" th:text="'#' + ${u.id}">#1</span></td>
                         <td><strong th:text="${u.nombreCompleto}">Nombre</strong></td>
-                        <td><span style="color:rgba(255,255,255,0.7);font-size:.85rem" th:text="'@' + ${u.username}">@user</span></td>
+                        <td class="d-none d-md-table-cell"><span style="color:rgba(255,255,255,0.7);font-size:.85rem" th:text="'@' + ${u.username}">@user</span></td>
                         <td>
                             <span th:class="${u.rol == 'ROLE_ADMIN' ? 'badge-rol badge-admin' : (u.rol == 'ROLE_GERENTE' ? 'badge-rol badge-gerente' : 'badge-rol badge-empleado')}"
                                   th:text="${u.rol.replace('ROLE_', '')}">ROL</span>
                         </td>
+                        <td>
+                            <span th:if="${u.activo}" class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1" style="font-size: 0.65rem;">ACTIVO</span>
+                            <span th:unless="${u.activo}" class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1" style="font-size: 0.65rem;">INACTIVO</span>
+                        </td>
                         <td class="text-center">
-                            <div class="d-flex gap-2 justify-content-center">
+                            <div class="d-flex gap-2 justify-content-center" th:if="${u.rol != 'ROLE_SUPER_ADMIN' or #authorization.expression('hasRole(''SUPER_ADMIN'')')}">
                                 <button type="button" class="btn-sm-icon editar" title="Editar usuario"
-                                        th:data-id="${u.id}"
-                                        th:data-username="${u.username}"
-                                        th:data-nombre="${u.nombreCompleto}"
-                                        th:data-rol="${u.rol}"
-                                        onclick="abrirModalEditar(this)">
-                                    <i class="bi bi-pencil-fill"></i>
-                                </button>
-                                <button type="button" class="btn-sm-icon eliminar" title="Eliminar usuario"
-                                        th:data-id="${u.id}" th:data-nombre="${u.username}"
-                                        onclick="abrirModalEliminar(this)">
-                                    <i class="bi bi-trash3-fill"></i>
-                                </button>
+                                         th:data-id="${u.id}"
+                                         th:data-username="${u.username}"
+                                         th:data-nombre="${u.nombreCompleto}"
+                                         th:data-rol="${u.rol}"
+                                         th:data-pin="${u.pin}"
+                                         th:data-activo="${u.activo}"
+                                         onclick="abrirModalEditar(this)">
+                                     <i class="bi bi-pencil-fill"></i>
+                                 </button>
+                                 <button th:if="${u.activo}" type="button" class="btn-sm-icon eliminar" title="Eliminar usuario"
+                                         th:data-id="${u.id}" th:data-nombre="${u.username}"
+                                         onclick="abrirModalEliminar(this)">
+                                     <i class="bi bi-trash3-fill"></i>
+                                 </button>
+                            </div>
+                            <div th:if="${u.rol == 'ROLE_SUPER_ADMIN' and !#authorization.expression('hasRole(''SUPER_ADMIN'')')}">
+                                <span class="badge rounded-pill bg-dark text-muted" style="font-size: 0.65rem;">Soporte Maestro</span>
                             </div>
                         </td>
                     </tr>
                 </tbody>
             </table>
+            </div>
         </div>
     </div>
 </main>
@@ -113,11 +124,16 @@
                     <div class="mb-3">
                         <label class="form-label-custom">Rol del Sistema</label>
                         <select id="usuarioRol" name="rol" class="form-select">
-                            <option value="ROLE_ADMIN">Administrador (Acceso total)</option>
-                            <option value="ROLE_GERENTE">Gerente (Inventarios y reportes)</option>
-                            <option value="ROLE_EMPLEADO">Empleado (Operaciones básicas)</option>
-                            <option value="ROLE_MESERO">Mesero (POS y Mesas)</option>
-                            <option value="ROLE_COCINERO">Cocinero (KDS Cocina)</option>
+                            <option sec:authorize="hasRole('SUPER_ADMIN')" value="ROLE_SUPER_ADMIN">👑 Super Administrador (Maestro)</option>
+                            <option value="ROLE_ADMIN">Administrador (Control total)</option>
+                            
+                            <!-- Roles condicionales -->
+                            <option value="ROLE_EMPLEADO" th:if="${config.nivelPlan == 'LITE'}">Cajero / Operador de Ventas</option>
+                            
+                            <option value="ROLE_GERENTE" th:if="${config.nivelPlan != 'LITE'}">Gerente (Supervisión y Finanzas)</option>
+                            <option value="ROLE_MESERO" th:if="${config.nivelPlan != 'LITE'}">Mesero (POS y Comandas)</option>
+                            <option value="ROLE_COCINERO" th:if="${config.nivelPlan == 'PRO' or config.nivelPlan == 'PREMIUM' or (config.nivelPlan == 'CUSTOM' and config.modKds)}">Cocinero (Monitor KDS)</option>
+                            <option value="ROLE_EMPLEADO" th:if="${config.nivelPlan != 'LITE'}">Empleado (Auxiliar)</option>
                         </select>
                     </div>
                     <div class="mb-3">
@@ -126,6 +142,18 @@
                             <span id="pwOptional" class="d-none" style="color:var(--text-muted);font-weight:400;font-size:.78rem;text-transform:none"> — Deja en blanco para no cambiar</span>
                         </label>
                         <input type="password" id="usuarioPassword" name="password" class="form-control" placeholder="••••••••">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label-custom">PIN de Asistencia</label>
+                        <input type="text" id="usuarioPin" name="pin" class="form-control" placeholder="Ej: 1234" maxlength="6" pattern="\d{4,6}" title="Debe contener entre 4 y 6 dígitos">
+                        <small style="color:rgba(255,255,255,0.5); font-size: 0.75rem;">Para el reloj de entrada/salida (4-6 dígitos).</small>
+                    </div>
+                    <div class="mb-3">
+                        <div class="form-check form-switch d-flex align-items-center gap-2">
+                            <input class="form-check-input" type="checkbox" role="switch" id="usuarioActivo" name="activo" style="width:2.5rem;height:1.2rem;cursor:pointer;" checked>
+                            <label class="form-check-label text-white mb-0" for="usuarioActivo">Usuario Activo</label>
+                        </div>
+                        <small style="color:rgba(255,255,255,0.5); font-size: 0.75rem;">Si se desactiva, el usuario no podrá iniciar sesión.</small>
                     </div>
                 </div>
                 <div class="modal-footer border-0 px-4 pb-4 pt-0 d-flex gap-2">
@@ -176,6 +204,8 @@
         document.getElementById('usuarioRol').value = 'ROLE_EMPLEADO';
         document.getElementById('usuarioPassword').value = '';
         document.getElementById('usuarioPassword').required = true;
+        document.getElementById('usuarioPin').value = '';
+        document.getElementById('usuarioActivo').checked = true;
         document.getElementById('pwRequired').classList.remove('d-none');
         document.getElementById('pwOptional').classList.add('d-none');
     }
@@ -190,6 +220,8 @@
         document.getElementById('usuarioPassword').value = '';
         document.getElementById('usuarioPassword').name = 'nuevaPassword';
         document.getElementById('usuarioPassword').required = false;
+        document.getElementById('usuarioPin').value = btn.dataset.pin || '';
+        document.getElementById('usuarioActivo').checked = btn.dataset.activo === 'true';
         document.getElementById('pwRequired').classList.add('d-none');
         document.getElementById('pwOptional').classList.remove('d-none');
         new bootstrap.Modal(document.getElementById('modalUsuario')).show();
