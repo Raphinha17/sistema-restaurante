@@ -24,12 +24,17 @@ public class ReservaController {
     @Autowired
     private MesaRepository mesaRepository;
 
+    @Autowired
+    private com.tuapp.restaurante.repositories.ClienteRepository clienteRepository;
+
     @GetMapping
-    public String index(Model model) {
+    public String index(@RequestParam(required = false) Long mesaId, Model model) {
+        model.addAttribute("mesaIdPreselected", mesaId);
         model.addAttribute("titulo", "Gestión de Reservas");
         model.addAttribute("reservas", reservaService.getAllReservas());
         List<Mesa> mesasLibres = mesaRepository.findAll();
         model.addAttribute("mesas", mesasLibres);
+        model.addAttribute("clientes", clienteRepository.findByActivoTrue());
         Reserva r = new Reserva();
         r.setMesa(new Mesa());
         model.addAttribute("reserva", r);
@@ -127,6 +132,7 @@ public class ReservaController {
         data.put("notas", r.getNotas() != null ? r.getNotas() : "");
         data.put("fechaHora", r.getFechaHora() != null ? r.getFechaHora().toString() : "");
         data.put("mesaId", r.getMesa() != null ? r.getMesa().getId() : null);
+        data.put("clienteId", r.getCliente() != null ? r.getCliente().getId() : null);
         return data;
     }
 

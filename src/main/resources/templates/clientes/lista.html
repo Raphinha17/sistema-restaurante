@@ -121,10 +121,17 @@
                                 <div th:if="${not #strings.isEmpty(c.telefono)}">
                                     <i class="bi bi-telephone me-1"></i> <span th:text="${c.telefono}"></span>
                                 </div>
-                                <div th:if="${not #strings.isEmpty(c.email)}">
+                                <div th:if="${not #strings.isEmpty(c.direccion)}" class="mt-1 text-primary">
+                                    <i class="bi bi-geo-alt-fill me-1"></i> 
+                                    <span th:text="${c.direccion}" style="font-size: 0.75rem;"></span>
+                                    <a th:if="${not #strings.isEmpty(c.mapaUrl)}" th:href="${c.mapaUrl}" target="_blank" class="ms-1" title="Ver en Mapa">
+                                        <i class="bi bi-map"></i>
+                                    </a>
+                                </div>
+                                <div th:if="${not #strings.isEmpty(c.email)}" class="text-muted" style="font-size: 0.75rem;">
                                     <i class="bi bi-envelope me-1"></i> <span th:text="${c.email}"></span>
                                 </div>
-                                <span th:if="${#strings.isEmpty(c.telefono) and #strings.isEmpty(c.email)}" class="text-muted small">— s/n —</span>
+                                <span th:if="${#strings.isEmpty(c.telefono) and #strings.isEmpty(c.email) and #strings.isEmpty(c.direccion)}" class="text-muted small">— s/n —</span>
                             </div>
                         </td>
                         <!-- Columna 3: Tipo -->
@@ -166,6 +173,9 @@
                                         th:data-email="${c.email}"
                                         th:data-tipo="${c.tipo}"
                                         th:data-limite="${c.limiteCredito}"
+                                        th:data-direccion="${c.direccion}"
+                                        th:data-referencias="${c.referencias}"
+                                        th:data-mapa="${c.mapaUrl}"
                                         onclick="abrirModalEditar(this)">
                                     <i class="bi bi-pencil"></i>
                                 </button>
@@ -393,6 +403,26 @@
                         <label class="form-label-custom">Límite de Crédito VIP ($)</label>
                         <input type="number" step="0.01" id="clienteLimiteCredito" name="limiteCredito" class="form-control" placeholder="Ej. 1000.00">
                     </div>
+
+                    <!-- Sección: Entrega a Domicilio -->
+                    <div class="mt-4 pt-3 border-top" style="border-color: rgba(255,255,255,0.05) !important;">
+                        <div class="d-flex align-items-center gap-2 mb-3">
+                            <i class="bi bi-truck text-primary"></i>
+                            <span class="fw-bold text-white small text-uppercase letter-spacing-1">Servicio a Domicilio</span>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label-custom">Dirección de Entrega</label>
+                            <textarea id="clienteDireccion" name="direccion" class="form-control" rows="2" placeholder="Calle, Número, Colonia..."></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label-custom">Referencias / Instrucciones</label>
+                            <input type="text" id="clienteReferencias" name="referencias" class="form-control" placeholder="Ej. Casa portón azul, frente al parque">
+                        </div>
+                        <div class="mb-0">
+                            <label class="form-label-custom">URL de Ubicación (Google Maps)</label>
+                            <input type="url" id="clienteMapaUrl" name="mapaUrl" class="form-control" placeholder="https://maps.app.goo.gl/...">
+                        </div>
+                    </div>
                 </div>
                 <div class="modal-footer border-0 px-4 pb-4 pt-0 d-flex gap-2">
                     <button type="button" class="btn-form-cancel" data-bs-dismiss="modal"><i class="bi bi-x-lg"></i> Cancelar</button>
@@ -423,6 +453,9 @@
         document.getElementById('clienteTelefono').value = '';
         document.getElementById('clienteEmail').value = '';
         document.getElementById('clienteLimiteCredito').value = '';
+        document.getElementById('clienteDireccion').value = '';
+        document.getElementById('clienteReferencias').value = '';
+        document.getElementById('clienteMapaUrl').value = '';
         mcSetTipo('NORMAL');
     }
 
@@ -435,6 +468,9 @@
         document.getElementById('clienteTelefono').value = btn.dataset.telefono;
         document.getElementById('clienteEmail').value = btn.dataset.email;
         document.getElementById('clienteLimiteCredito').value = btn.dataset.limite || '0';
+        document.getElementById('clienteDireccion').value = btn.dataset.direccion || '';
+        document.getElementById('clienteReferencias').value = btn.dataset.referencias || '';
+        document.getElementById('clienteMapaUrl').value = btn.dataset.mapa || '';
         mcSetTipo(btn.dataset.tipo || 'NORMAL');
         new bootstrap.Modal(document.getElementById('modalCliente')).show();
     }

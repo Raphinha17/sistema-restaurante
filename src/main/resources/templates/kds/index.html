@@ -238,7 +238,7 @@
             const data = await response.json();
             
             renderStats(data.stats);
-            renderGrid(data.pedidos);
+            renderGrid(data.pedidos, data.notificaciones);
             
             // Sonido si hay nuevos pedidos
             const currentCount = data.pedidos.filter(p => p.estado === 'PENDIENTE').length;
@@ -259,10 +259,10 @@
         // stat-listos podría calcularse o venir del server, por ahora lo dejamos estático o sumamos
     }
 
-    function renderGrid(pedidos) {
+    function renderGrid(pedidos, notificaciones) {
         const container = document.getElementById('kds-grid-container');
         
-        if (pedidos.length === 0) {
+        if (pedidos.length === 0 && (!notificaciones || notificaciones.length === 0)) {
             container.innerHTML = `
                 <div class="empty-state w-100" style="grid-column: 1 / -1;">
                     <i class="bi bi-check2-circle"></i>
@@ -272,15 +272,44 @@
             return;
         }
 
-        // Comparar IDs y ESTADOS para saber si reconstruir el DOM
+        // Comparar IDs para saber si reconstruir el DOM
         const currentData = Array.from(container.querySelectorAll('.ticket-card')).map(el => {
-            return el.id + '-' + el.querySelector('.badge-modo').textContent;
+            const badge = el.querySelector('.badge-modo');
+            return el.id + '-' + (badge ? badge.textContent : 'notif');
         });
-        const newData = pedidos.map(p => 'order-' + p.id + '-' + p.estado);
+        const newDataPedidos = pedidos.map(p => 'order-' + p.id + '-' + p.estado);
+        const newDataNotifs = (notificaciones || []).map(n => 'notif-' + n.id + '-notif');
+        const newData = [...newDataNotifs, ...newDataPedidos];
         
         if (JSON.stringify(currentData) === JSON.stringify(newData)) return;
 
         let html = '';
+        
+        // Renderizar Notificaciones de la IA primero
+        if (notificaciones && notificaciones.length > 0) {
+            notificaciones.forEach(n => {
+                html += `
+                    <div class="ticket-card" id="notif-${n.id}" style="border-color: #fcd34d; animation: pulse-border 2s infinite;">
+                        <div class="ticket-header" style="border-bottom-color: rgba(245, 158, 11, 0.2);">
+                            <div class="order-num" style="color: #fcd34d;"><i class="bi bi-robot me-2"></i>Ventro AI</div>
+                            <div class="wait-timer" style="background: rgba(245, 158, 11, 0.2); color: #fcd34d;">
+                                <i class="bi bi-clock"></i> ${n.fecha.split('T')[1].substring(0,5)}
+                            </div>
+                        </div>
+                        <div class="ticket-body">
+                            <div class="item-name mb-2" style="font-size: 1.1rem;">Sugerencia Control de Mermas</div>
+                            <div class="item-notes" style="background: rgba(245, 158, 11, 0.1); border-left-color: #fcd34d; color: #fcd34d; font-size: 0.95rem;">
+                                La IA sugiere crear un Especial del Día para aprovechar: <br><b style="font-size: 1.2rem;">${n.insumo}</b>
+                            </div>
+                        </div>
+                        <div class="ticket-footer">
+                            <button onclick="marcarNotificacionLeida('${n.id}')" class="btn-action-kds" style="background: rgba(245,158,11,0.15); color: #fcd34d; border: 1px solid rgba(245,158,11,0.25);">
+                                <i class="bi bi-check2-all"></i> Marcar de Enterado
+                            </button>
+                        </div>
+                    </div>`;
+            });
+        }
         pedidos.forEach(p => {
             const statusClass = p.estado.toLowerCase() === 'pendiente' ? 'status-pendiente' : 'status-preparando';
             const btnClass = p.estado === 'PENDIENTE' ? 'btn-prepare' : 'btn-done';
@@ -369,11 +398,33 @@
                 timerVal.textContent = `${diffMins.toString().padStart(2, '0')}:${diffSecs.toString().padStart(2, '0')}`;
             }
             
-            if (diffMins >= 10) {
+            if (diffMins >= 10 && !card.id.startsWith('notif')) {
                 card.classList.add('status-urgente');
                 if (timerBadge) timerBadge.classList.add('urgente');
             }
         });
+    }
+
+    async function marcarNotificacionLeida(id) {
+        const card = document.getElementById('notif-' + id);
+        card.classList.add('ticket-exit');
+
+        const formData = new FormData();
+        formData.append('id', id);
+
+        const csrfToken = document.querySelector('meta[name="_csrf"]')?.content;
+        const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.content;
+
+        try {
+            await fetch('/kds/api/marcar-notificacion-leida', {
+                method: 'POST',
+                body: formData,
+                headers: csrfHeader && csrfToken ? { [csrfHeader]: csrfToken } : {}
+            });
+            setTimeout(fetchKdsData, 500);
+        } catch (e) {
+            console.error("Error al marcar notificación:", e);
+        }
     }
 </script>
 </body>

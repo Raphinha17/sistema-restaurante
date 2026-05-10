@@ -31,13 +31,13 @@ public class Reserva implements Serializable {
     @JoinColumn(name = "mesa_id")
     private Mesa mesa;
 
-    @Column(nullable = false)
+    @Column(name = "fecha_hora", nullable = false)
     private LocalDateTime fechaHora;
 
-    @Column(nullable = false)
+    @Column(name = "numero_personas", nullable = false)
     private Integer numeroPersonas;
 
-    @Column(nullable = false)
+    @Column(name = "estado", nullable = false)
     private String estado = "PENDIENTE"; // PENDIENTE, CONFIRMADA, EN_CURSO, COMPLETADA, CANCELADA, NO_SHOW
 
     @Column(length = 500)
@@ -46,7 +46,7 @@ public class Reserva implements Serializable {
     @Column(nullable = false)
     private String origen = "TELEFONO"; // TELEFONO, APP, WEB, PRESENCIAL
 
-    @Column(nullable = false, updatable = false)
+    @Column(name = "fecha_creacion", nullable = false, updatable = false)
     private LocalDateTime fechaCreacion;
 
     @PrePersist

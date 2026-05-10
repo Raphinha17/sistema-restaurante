@@ -7,8 +7,8 @@ services:
     restart: always
     environment:
       POSTGRES_DB: restaurante_db
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: hirofis17
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
     ports:
       - "5432:5432"
     volumes:
@@ -20,13 +20,22 @@ services:
     restart: always
     depends_on:
       - db
+    env_file:
+      - .env
     environment:
       - DB_URL=jdbc:postgresql://db:5432/restaurante_db
-      - DB_USER=postgres
-      - DB_PASSWORD=hirofis17
-      - PORT=8080
+      - DB_USER=${DB_USER:-postgres}
+      - DB_PASSWORD=${DB_PASSWORD}
+      - SUPERADMIN_PASSWORD=${SUPERADMIN_PASSWORD}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD}
+      - PORT=${PORT:-8080}
+      - THYMELEAF_CACHE=${THYMELEAF_CACHE:-true}
+      - JPA_DDL_AUTO=${JPA_DDL_AUTO:-validate}
+      - UPLOAD_DIR=/app/uploads
     ports:
-      - "8080:8080"
+      - "${PORT:-8080}:${PORT:-8080}"
+    volumes:
+      - ./uploads:/app/uploads
 
 volumes:
   restaurante_data:

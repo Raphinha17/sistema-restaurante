@@ -13,6 +13,7 @@ public class ConfiguracionSistema {
     @Id
     private Long id = 1L;
 
+    @Column(name = "nombre_negocio")
     private String nombreNegocio = "Ventro Resto";
     private String slogan = "Sistema de Gestión";
     private String telefono;
@@ -23,41 +24,59 @@ public class ConfiguracionSistema {
 
     private String rfc;
     private String moneda = "MXN";
+    @Column(name = "simbolo_moneda")
     private String simboloMoneda = "$";
 
-    @Column(precision = 5, scale = 2)
+    @Column(name = "porcentaje_iva", precision = 5, scale = 2)
     private BigDecimal porcentajeIva = BigDecimal.ZERO;
 
+    @Column(name = "iva_incluido")
     private Boolean ivaIncluido = false;
+
+    @Column(name = "permitir_descuentos")
     private Boolean permitirDescuentos = true;
+
+    @Column(name = "moneda_fecha")
     private String monedaFecha = "es-MX";
+
+    @Column(name = "zona_horaria")
     private String zonaHoraria = "America/Mexico_City";
 
-    @Column(length = 1000)
+    @Column(name = "mensaje_ticket", length = 1000)
     private String mensajeTicket = "¡Gracias por su preferencia!";
 
-    @Column(length = 20, nullable = false)
+    @Column(name = "nivel_plan", length = 20, nullable = false)
     private String nivelPlan = "PREMIUM"; // LITE, PRO, PREMIUM, CUSTOM
 
     // ── Módulos "A la Carta" (solo aplican si nivelPlan = CUSTOM) ──
-    @Column(nullable = false) private Boolean modMesas        = false;
-    @Column(nullable = false) private Boolean modReservas     = false;
-    @Column(nullable = false) private Boolean modKds          = false;
-    @Column(nullable = false) private Boolean modClientes     = false;
-    @Column(nullable = false) private Boolean modCaja         = false;
-    @Column(nullable = false) private Boolean modHistorial    = false;
-    @Column(nullable = false) private Boolean modReportes     = false;
-    @Column(nullable = false) private Boolean modGastos       = false;
-    @Column(nullable = false) private Boolean modAsistencia   = false;
-    @Column(nullable = false) private Boolean modIa           = false;
+    @Column(name = "mod_mesas", nullable = false) private Boolean modMesas        = false;
+    @Column(name = "mod_reservas", nullable = false) private Boolean modReservas     = false;
+    @Column(name = "mod_kds", nullable = false) private Boolean modKds          = false;
+    @Column(name = "mod_clientes", nullable = false) private Boolean modClientes     = false;
+    @Column(name = "mod_caja", nullable = false) private Boolean modCaja         = false;
+    @Column(name = "mod_historial", nullable = false) private Boolean modHistorial    = false;
+    @Column(name = "mod_reportes", nullable = false) private Boolean modReportes     = false;
+    @Column(name = "mod_gastos", nullable = false) private Boolean modGastos       = false;
+    @Column(name = "mod_asistencia", nullable = false) private Boolean modAsistencia   = false;
+    @Column(name = "mod_ia", nullable = false) private Boolean modIa           = false;
     
     // ── Campos Maestros (Solo Super Admin) ──
+    @Column(name = "fecha_expiracion")
     private String fechaExpiracion;
+    
+    @Column(name = "limite_usuarios")
     private Integer limiteUsuarios = 5;
+    
+    @Column(name = "limite_productos")
     private Integer limiteProductos = 100;
+    
+    @Column(name = "limite_dispositivos")
     private Integer limiteDispositivos = 1;
+    
+    @Column(name = "precio_personalizado")
     private BigDecimal precioPersonalizado = BigDecimal.ZERO;
-    @Column(length = 2000)
+    
+    @Column(name = "notas_maestras", length = 2000)
     private String notasMaestras;
 
     public ConfiguracionSistema() {}

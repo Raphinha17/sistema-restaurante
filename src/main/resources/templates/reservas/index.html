@@ -94,6 +94,21 @@
             filter: grayscale(0.5);
             border-style: dashed !important;
         }
+        
+        .linked-field .form-control {
+            background: rgba(42,182,161,0.05) !important;
+            border-color: rgba(42,182,161,0.2) !important;
+            color: var(--primary) !important;
+            font-weight: 600;
+        }
+        .linked-info {
+            font-size: 0.65rem;
+            color: var(--primary);
+            font-weight: 700;
+            margin-top: 0.35rem;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
     </style>
 
     <!-- Alertas Flash -->
@@ -269,11 +284,19 @@
                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                     <div class="modal-body px-4 py-4">
                         <div class="row g-4">
-                            <div class="col-md-6">
-                                <label class="form-label-custom">Nombre del Cliente <span class="text-danger">*</span></label>
-                                <input type="text" id="editNombre" name="nombreCliente" class="form-control" required placeholder="Ej. Ana Lilia Gómez">
+                            <div class="col-md-12">
+                                <label class="form-label-custom">Vincular con Cliente CRM (Opcional)</label>
+                                <select id="editCliente" name="cliente.id" class="form-select" onchange="toggleManualFields('edit')">
+                                    <option value="">-- Entrada Manual (No registrado) --</option>
+                                    <option th:each="c : ${clientes}" th:value="${c.id}" th:text="${c.nombre} + ' (' + ${c.telefono} + ')'"></option>
+                                </select>
                             </div>
-                            <div class="col-md-6">
+                            <div class="col-md-6" id="divEditNombre">
+                                <label class="form-label-custom">Nombre del Cliente <span class="text-danger">*</span></label>
+                                <input type="text" id="editNombre" name="nombreCliente" class="form-control" placeholder="Ej. Ana Lilia Gómez">
+                                <div class="linked-info d-none" id="infoEditNombre"><i class="bi bi-link-45deg"></i> Vinculado al CRM</div>
+                            </div>
+                            <div class="col-md-6" id="divEditTelefono">
                                 <label class="form-label-custom">Teléfono Contacto</label>
                                 <input type="text" id="editTelefono" name="telefonoCliente" class="form-control" placeholder="10 dígitos">
                             </div>
@@ -289,9 +312,9 @@
                                 </div>
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label-custom">Mesa (Opcional)</label>
-                                <select id="editMesa" name="mesa.id" class="form-select">
-                                    <option value="">-- Sin asignar --</option>
+                                <label class="form-label-custom">Mesa <span class="text-danger">*</span></label>
+                                <select id="editMesa" name="mesa.id" class="form-select" required>
+                                    <option value="" disabled>-- Selecciona Mesa --</option>
                                     <option th:each="m : ${mesas}" th:value="${m.id}" th:text="'Mesa ' + ${m.numero} + ' (Cap: ' + ${m.capacidad} + ')'" ></option>
                                 </select>
                             </div>
@@ -341,20 +364,26 @@
                 </div>
                 <form th:action="@{/reservas/guardar}" method="post" th:object="${reserva}">
                     <div class="modal-body px-4 py-4">
-                        <div class="alert-chip mb-4">
-                            <i class="bi bi-info-circle-fill text-primary"></i> 
-                            <span>Completa los datos del cliente. Si el cliente ya existe, búscala en CRM, esta v1 rápida permite crearlo al vuelo.</span>
-                        </div>
                         
                         <div class="row g-4">
-                            <!-- Datos del Cliente (No registrado) -->
-                            <div class="col-md-6">
-                                <label class="form-label-custom">Nombre del Cliente <span class="text-danger">*</span></label>
-                                <input type="text" class="form-control" th:field="*{nombreCliente}" required placeholder="Ej. Ana Lilia Gómez">
+                            <!-- Vincular Cliente CRM -->
+                            <div class="col-md-12">
+                                <label class="form-label-custom">Vincular con Cliente CRM (Opcional)</label>
+                                <select class="form-select" th:field="*{cliente.id}" id="newCliente" onchange="toggleManualFields('new')">
+                                    <option value="">-- Entrada Manual (No registrado) --</option>
+                                    <option th:each="c : ${clientes}" th:value="${c.id}" th:text="${c.nombre} + ' (' + ${c.telefono} + ')'"></option>
+                                </select>
                             </div>
-                            <div class="col-md-6">
+
+                            <!-- Datos del Cliente (No registrado) -->
+                            <div class="col-md-6" id="divNewNombre">
+                                <label class="form-label-custom">Nombre del Cliente <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" th:field="*{nombreCliente}" placeholder="Ej. Ana Lilia Gómez" id="inputNewNombre">
+                                <div class="linked-info d-none" id="infoNewNombre"><i class="bi bi-link-45deg"></i> Vinculado al CRM</div>
+                            </div>
+                            <div class="col-md-6" id="divNewTelefono">
                                 <label class="form-label-custom">Teléfono Contacto <span class="text-danger">*</span></label>
-                                <input type="text" class="form-control" th:field="*{telefonoCliente}" required placeholder="10 dígitos">
+                                <input type="text" class="form-control" th:field="*{telefonoCliente}" placeholder="10 dígitos" id="inputNewTelefono">
                             </div>
                             
                             <hr class="my-4" style="border-color:var(--border);">
@@ -372,9 +401,9 @@
                                 </div>
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label-custom">Mesa (Opcional)</label>
-                                <select class="form-select" th:field="*{mesa.id}">
-                                    <option value="">-- Sin asignar --</option>
+                                <label class="form-label-custom">Mesa <span class="text-danger">*</span></label>
+                                <select class="form-select" th:field="*{mesa.id}" required>
+                                    <option value="" disabled selected>-- Selecciona Mesa --</option>
                                     <option th:each="m : ${mesas}" th:value="${m.id}" th:text="'Mesa ' + ${m.numero} + ' (Cap: ' + ${m.capacidad} + ')'"></option>
                                 </select>
                             </div>
@@ -406,6 +435,14 @@
     <script th:inline="javascript">
         /*<![CDATA[*/
         document.addEventListener('DOMContentLoaded', function() {
+            // Auto-abrir modal si viene mesa preseleccionada
+            const preselectedMesaId = [[${mesaIdPreselected}]];
+            if (preselectedMesaId) {
+                const selectMesa = document.getElementById('mesa.id');
+                if (selectMesa) selectMesa.value = preselectedMesaId;
+                new bootstrap.Modal(document.getElementById('modalNuevaReserva')).show();
+            }
+
             const calendarEl = document.getElementById('calendar');
             
             const calendar = new FullCalendar.Calendar(calendarEl, {
@@ -527,13 +564,49 @@
                     // Origen
                     const selOrigen = document.getElementById('editOrigen');
                     selOrigen.value = d.origen || 'TELEFONO';
-                    // Mesa
-                    const selMesa = document.getElementById('editMesa');
-                    selMesa.value = d.mesaId != null ? d.mesaId : '';
+                    // Cliente
+                    const selCliente = document.getElementById('editCliente');
+                    selCliente.value = d.clienteId != null ? d.clienteId : '';
+                    toggleManualFields('edit');
 
                     new bootstrap.Modal(document.getElementById('modalEditarReserva')).show();
                 })
                 .catch(() => alert('No se pudo cargar la reserva.'));
+        }
+
+        /* ── Toggle campos manuales ── */
+        function toggleManualFields(prefix) {
+            const isNew = prefix === 'new';
+            const select = document.getElementById(isNew ? 'newCliente' : 'editCliente');
+            const hasCliente = select.value !== '';
+            
+            const divNombre = document.getElementById(isNew ? 'divNewNombre' : 'divEditNombre');
+            const divTelefono = document.getElementById(isNew ? 'divNewTelefono' : 'divEditTelefono');
+            
+            const inputNombre = isNew ? document.getElementById('inputNewNombre') : document.getElementById('editNombre');
+            const inputTelefono = isNew ? document.getElementById('inputNewTelefono') : document.getElementById('editTelefono');
+            
+            const infoNombre = document.getElementById(isNew ? 'infoNewNombre' : 'infoEditNombre');
+
+            if (hasCliente) {
+                divNombre.classList.add('linked-field');
+                divTelefono.classList.add('linked-field');
+                infoNombre.classList.remove('d-none');
+                
+                inputNombre.required = false;
+                inputTelefono.required = false;
+                inputNombre.readOnly = true;
+                inputTelefono.readOnly = true;
+            } else {
+                divNombre.classList.remove('linked-field');
+                divTelefono.classList.remove('linked-field');
+                infoNombre.classList.add('d-none');
+                
+                inputNombre.required = true;
+                inputTelefono.required = true;
+                inputNombre.readOnly = false;
+                inputTelefono.readOnly = false;
+            }
         }
 
         /* ── Eliminar Reserva (modal de confirmación) ── */

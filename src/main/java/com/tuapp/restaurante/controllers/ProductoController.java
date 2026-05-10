@@ -44,6 +44,9 @@ public class ProductoController {
         return "productos/lista";
     }
 
+    @org.springframework.beans.factory.annotation.Value("${app.upload-dir}")
+    private String uploadDir;
+
     @PostMapping("/guardar")
     public String guardar(@Valid @ModelAttribute("producto") Producto producto,
                           BindingResult result,
@@ -64,8 +67,22 @@ public class ProductoController {
             if (eliminarFoto) {
                 producto.setImagenUrl(null);
             } else if (foto != null && !foto.isEmpty()) {
-                String nombreArchivo = java.util.UUID.randomUUID().toString() + "_" + foto.getOriginalFilename();
-                java.nio.file.Path rutaDirectorio = java.nio.file.Paths.get("src/main/resources/static/uploads");
+                // Validación básica de extensión para seguridad
+                String originalName = foto.getOriginalFilename();
+                String ext = (originalName != null && originalName.contains(".")) 
+                             ? originalName.substring(originalName.lastIndexOf(".")).toLowerCase() 
+                             : "";
+                
+                if (!ext.matches(".(jpg|jpeg|png|gif|webp)")) {
+                    throw new IllegalArgumentException("Tipo de archivo no permitido. Solo se aceptan imágenes (jpg, png, gif, webp).");
+                }
+
+                String nombreArchivo = java.util.UUID.randomUUID().toString() + ext;
+                
+                // Ruta específica por restaurante
+                String tenantId = com.tuapp.restaurante.tenant.TenantContext.getTenant();
+                java.nio.file.Path rutaDirectorio = java.nio.file.Paths.get(uploadDir, tenantId != null ? tenantId : "public");
+                
                 if (!java.nio.file.Files.exists(rutaDirectorio)) {
                     java.nio.file.Files.createDirectories(rutaDirectorio);
                 }

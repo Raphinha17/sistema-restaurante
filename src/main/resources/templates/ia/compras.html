@@ -50,6 +50,16 @@
     .stat-box { background: rgba(255,255,255,0.03); border-radius: 10px; padding: 0.6rem 0.9rem; text-align: center; }
     .stat-box .val { font-size: 1.1rem; font-weight: 700; color: #fff; }
     .stat-box .lbl { font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; }
+
+    .horizontal-scroll::-webkit-scrollbar { height: 8px; }
+    .horizontal-scroll::-webkit-scrollbar-track { background: rgba(255,255,255,0.02); border-radius: 4px; }
+    .horizontal-scroll::-webkit-scrollbar-thumb { background: rgba(245, 158, 11, 0.4); border-radius: 4px; }
+    .horizontal-scroll::-webkit-scrollbar-thumb:hover { background: rgba(245, 158, 11, 0.6); }
+
+    .custom-scrollbar::-webkit-scrollbar { width: 8px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: rgba(255,255,255,0.02); border-radius: 4px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(99,102,241, 0.4); border-radius: 4px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(99,102,241, 0.6); }
 </style>
 
 <div class="d-flex justify-content-between align-items-start page-header mb-0">
@@ -122,6 +132,38 @@
         </div>
     </div>
 
+
+    <!-- Control de Mermas -->
+    <div th:if="${not #lists.isEmpty(diagnostico.alertasMermas)}" class="mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+            <h4 class="fw-bold mb-0" style="color: #fcd34d;"><i class="bi bi-recycle me-2"></i>Control de Mermas</h4>
+            <div class="position-relative" style="min-width: 250px;">
+                <i class="bi bi-search position-absolute top-50 start-0 translate-middle-y ms-3" style="color: var(--text-muted);"></i>
+                <input type="text" id="buscadorMermas" class="form-control" placeholder="Buscar merma..." style="background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: white; padding-left: 2.5rem; border-radius: 10px;" onkeyup="filtrarMermas()">
+            </div>
+        </div>
+        <div class="d-flex gap-3 pb-3 horizontal-scroll" style="overflow-x: auto; flex-wrap: nowrap; scroll-behavior: smooth; -webkit-overflow-scrolling: touch;">
+            <div th:each="merma : ${diagnostico.alertasMermas}" class="merma-card" th:attr="data-nombre=${merma.nombreInsumo}" style="flex: 0 0 auto; width: 340px;">
+                <div class="card-custom p-3 h-100" style="border-color: rgba(245, 158, 11, 0.3); background: rgba(245, 158, 11, 0.05);">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div class="fw-bold text-warning" style="font-size: 1.1rem;" th:text="${merma.nombreInsumo}">Insumo</div>
+                        <span class="badge" style="background: rgba(245, 158, 11, 0.2); color: #fcd34d;" th:text="${merma.diasCobertura} + ' días stock'">0 días</span>
+                    </div>
+                    <div style="font-size: .85rem; color: var(--text-muted); margin-bottom: 1rem;">
+                        Stock en riesgo: <span class="fw-bold text-white" th:text="${merma.stockEnRiesgo} + ' ' + ${merma.unidadMedida}"></span><br>
+                        Valor estimado en riesgo: <span class="text-danger fw-bold" th:text="'$' + ${merma.costoEnRiesgo}"></span>
+                    </div>
+                    <div style="font-size: .85rem; background: rgba(0,0,0,0.2); padding: .75rem; border-radius: 8px; border-left: 3px solid #f59e0b; margin-bottom: 1rem;">
+                        <i class="bi bi-lightbulb-fill text-warning me-1"></i> <span th:text="${merma.sugerenciaAccion}">Sugerencia</span>
+                    </div>
+                    <button class="btn btn-sm w-100 mt-auto btn-notificar-chef" style="background: rgba(245, 158, 11, 0.15); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.3);" onclick="notificarChef(this)">
+                        <i class="bi bi-magic me-1"></i> Solicitar Especial al Chef
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- KPIs -->
     <div class="kpi-grid">
         <div class="kpi-card">
@@ -146,20 +188,26 @@
         </div>
     </div>
 
-    <!-- Filtros -->
-    <div class="filter-bar">
-        <button class="filter-btn active" onclick="filtrarUrgencia('TODOS', this)">Todos</button>
-        <button class="filter-btn" onclick="filtrarUrgencia('CRITICO', this)"><span style="color:#ef4444;">⛔</span> Críticos</button>
-        <button class="filter-btn" onclick="filtrarUrgencia('ALTO', this)"><span style="color:#f97316;">🔴</span> Urgentes</button>
-        <button class="filter-btn" onclick="filtrarUrgencia('MEDIO', this)"><span style="color:#eab308;">🟡</span> Planificar</button>
-        <button class="filter-btn" onclick="filtrarUrgencia('BAJO', this)"><span style="color:#22c55e;">✅</span> Estables</button>
+    <!-- Filtros y Buscador -->
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <div class="filter-bar mb-0">
+            <button class="filter-btn active" onclick="filtrarUrgencia('TODOS', this)">Todos</button>
+            <button class="filter-btn" onclick="filtrarUrgencia('CRITICO', this)"><span style="color:#ef4444;">⛔</span> Críticos</button>
+            <button class="filter-btn" onclick="filtrarUrgencia('ALTO', this)"><span style="color:#f97316;">🔴</span> Urgentes</button>
+            <button class="filter-btn" onclick="filtrarUrgencia('MEDIO', this)"><span style="color:#eab308;">🟡</span> Planificar</button>
+            <button class="filter-btn" onclick="filtrarUrgencia('BAJO', this)"><span style="color:#22c55e;">✅</span> Estables</button>
+        </div>
+        <div class="position-relative" style="min-width: 250px;">
+            <i class="bi bi-search position-absolute top-50 start-0 translate-middle-y ms-3" style="color: var(--text-muted);"></i>
+            <input type="text" id="buscadorInsumos" class="form-control" placeholder="Buscar insumo..." style="background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: white; padding-left: 2.5rem; border-radius: 10px;" onkeyup="filtrarBuscador()">
+        </div>
     </div>
 
     <!-- Lista de recomendaciones -->
-    <div id="listaRecomendaciones">
+    <div id="listaRecomendaciones" style="max-height: 600px; overflow-y: auto; padding-right: 10px;" class="custom-scrollbar">
         <div th:each="rec : ${diagnostico.recomendaciones}"
              th:class="'rec-card ' + ${#strings.toLowerCase(rec.nivelUrgencia)}"
-             th:attr="data-urgencia=${rec.nivelUrgencia}">
+             th:attr="data-urgencia=${rec.nivelUrgencia}, data-nombre=${rec.nombreInsumo}">
 
             <div class="row align-items-start g-3">
                 <!-- Columna principal -->
@@ -245,18 +293,98 @@
 </div><!-- fin diagnostico -->
 
 <script>
+let currentUrgencia = 'TODOS';
+
 function filtrarUrgencia(nivel, btn) {
-    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
+    if (btn) {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+    }
+    currentUrgencia = nivel;
+    aplicarFiltros();
+}
+
+function filtrarBuscador() {
+    aplicarFiltros();
+}
+
+function aplicarFiltros() {
+    const textoBusqueda = document.getElementById('buscadorInsumos').value.toLowerCase();
+    
     document.querySelectorAll('.rec-card').forEach(card => {
-        if (nivel === 'TODOS' || card.dataset.urgencia === nivel) {
+        const nombreInsumo = card.dataset.nombre.toLowerCase();
+        const urgenciaInsumo = card.dataset.urgencia;
+        
+        const coincideTexto = textoBusqueda === '' || nombreInsumo.includes(textoBusqueda);
+        const coincideUrgencia = currentUrgencia === 'TODOS' || urgenciaInsumo === currentUrgencia;
+        
+        if (coincideTexto && coincideUrgencia) {
             card.style.display = '';
         } else {
             card.style.display = 'none';
         }
     });
 }
+
+function filtrarMermas() {
+    const textoBusqueda = document.getElementById('buscadorMermas').value.toLowerCase();
+    
+    document.querySelectorAll('.merma-card').forEach(card => {
+        const nombreInsumo = card.dataset.nombre.toLowerCase();
+        
+        if (textoBusqueda === '' || nombreInsumo.includes(textoBusqueda)) {
+            card.style.display = '';
+        } else {
+            card.style.display = 'none';
+        }
+    });
+}
+
+function notificarChef(btn) {
+    const card = btn.closest('.merma-card');
+    const insumo = card.dataset.nombre;
+    
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Notificando...';
+    btn.disabled = true;
+
+    const formData = new FormData();
+    formData.append('insumo', insumo);
+
+    const csrfToken = document.querySelector('meta[name="_csrf"]')?.content;
+    const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.content;
+
+    fetch('/kds/api/notificacion-especial', {
+        method: 'POST',
+        body: formData,
+        headers: csrfHeader && csrfToken ? { [csrfHeader]: csrfToken } : {}
+    }).then(response => {
+        if (response.ok) {
+            Swal.fire({
+                title: '¡Chef Notificado!',
+                html: `Se ha enviado la sugerencia de crear un <b>Especial del Día</b> utilizando <b>${insumo}</b> a la pantalla de cocina (KDS).`,
+                icon: 'success',
+                background: '#141721',
+                color: '#E8EAF0',
+                confirmButtonColor: '#2AB6A1',
+                iconColor: '#fcd34d'
+            });
+            
+            btn.innerHTML = '<i class="bi bi-check2-all me-1"></i> Sugerencia Enviada';
+            btn.classList.add('disabled');
+            btn.style.opacity = '0.7';
+        } else {
+            throw new Error('Network response was not ok.');
+        }
+    }).catch(error => {
+        btn.innerHTML = '<i class="bi bi-x-circle me-1"></i> Error al notificar';
+        btn.disabled = false;
+        console.error("Error al notificar al chef:", error);
+    });
+}
 </script>
+
+<!-- SweetAlert2 para alertas interactivas -->
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 </main>
 </body>

@@ -164,6 +164,8 @@ public class DashboardController {
         long alertasCriticasIA = diagnosticoIA.recomendaciones.stream()
                                   .filter(r -> "CRITICO".equals(r.nivelUrgencia) || "ALTO".equals(r.nivelUrgencia))
                                   .count();
+ 
+        com.tuapp.restaurante.services.PredictiveAnalysisService.PronosticoVentas pronosticoVentas = iaService.predecirVentas7Dias();
 
         // Atributos base
         model.addAttribute("totalProductos", totalProductos);
@@ -181,6 +183,9 @@ public class DashboardController {
         model.addAttribute("ingenieriaMenu", ingenieriaMenu);
         model.addAttribute("alertasCriticasIA", alertasCriticasIA);
         model.addAttribute("confianzaIA", diagnosticoIA.confianzaGlobal);
+        model.addAttribute("alertasMermas", diagnosticoIA.alertasMermas);
+        model.addAttribute("pronosticoVentas", pronosticoVentas);
+        model.addAttribute("totalEsperadoIA", pronosticoVentas.totalEsperado);
         model.addAttribute("config", configuracionService.obtener());
 
         return "dashboard";

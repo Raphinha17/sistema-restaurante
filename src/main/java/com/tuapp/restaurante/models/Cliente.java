@@ -19,22 +19,31 @@ public class Cliente implements Serializable {
     private String email;
     private String telefono;
 
-    @Column(nullable = false)
+    @Column(length = 500)
+    private String direccion;
+
+    @Column(length = 500)
+    private String referencias;
+
+    @Column(name = "mapa_url", length = 1000)
+    private String mapaUrl;
+
+    @Column(name = "tipo", nullable = false)
     private String tipo = "NORMAL"; // NORMAL, VIP
 
-    @Column(nullable = false)
+    @Column(name = "puntos", nullable = false)
     private Integer puntos = 0;
 
-    @Column(precision = 10, scale = 2, nullable = false)
+    @Column(name = "saldo_credito", precision = 10, scale = 2, nullable = false)
     private BigDecimal saldoCredito = BigDecimal.ZERO;
 
-    @Column(precision = 10, scale = 2, nullable = false)
+    @Column(name = "limite_credito", precision = 10, scale = 2, nullable = false)
     private BigDecimal limiteCredito = BigDecimal.ZERO;
 
-    @Column(precision = 12, scale = 2, nullable = false)
+    @Column(name = "total_gastado", precision = 12, scale = 2, nullable = false)
     private BigDecimal totalGastado = BigDecimal.ZERO;
 
-    @Column(nullable = false)
+    @Column(name = "fecha_registro", nullable = false)
     private LocalDateTime fechaRegistro;
 
     @Column(name = "activo", nullable = false, columnDefinition = "BOOLEAN DEFAULT true")
@@ -71,4 +80,13 @@ public class Cliente implements Serializable {
     public void setFechaRegistro(LocalDateTime fechaRegistro) { this.fechaRegistro = fechaRegistro; }
     public boolean isActivo() { return activo; }
     public void setActivo(boolean activo) { this.activo = activo; }
+
+    public String getDireccion() { return direccion; }
+    public void setDireccion(String direccion) { this.direccion = direccion; }
+
+    public String getReferencias() { return referencias; }
+    public void setReferencias(String referencias) { this.referencias = referencias; }
+
+    public String getMapaUrl() { return mapaUrl; }
+    public void setMapaUrl(String mapaUrl) { this.mapaUrl = mapaUrl; }
 }

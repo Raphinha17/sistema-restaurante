@@ -62,7 +62,7 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/login", "/css/**", "/js/**", "/img/**", "/images/**", "/uploads/**", "/webjars/**", "/menu**", "/menu/**", "/asistencia/reloj").permitAll()
+                .requestMatchers("/login", "/error", "/css/**", "/js/**", "/img/**", "/images/**", "/uploads/**", "/webjars/**", "/menu**", "/menu/**", "/asistencia/reloj").permitAll()
                 .requestMatchers("/superadmin/**").hasRole("SUPER_ADMIN")
                 .requestMatchers("/usuarios/**", "/configuracion/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                 .requestMatchers("/insumos/**", "/proveedores/**", "/categorias/**",
@@ -87,6 +87,18 @@ public class SecurityConfig {
                 .invalidateHttpSession(true)
                 .deleteCookies("JSESSIONID")
                 .permitAll()
+            )
+            .headers(headers -> headers
+                .frameOptions(frame -> frame.deny())
+                .contentSecurityPolicy(csp -> csp.policyDirectives(
+                    "default-src 'self'; " +
+                    "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; " +
+                    "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; " +
+                    "font-src 'self' data: https://cdn.jsdelivr.net https://fonts.gstatic.com; " +
+                    "img-src 'self' data: https://*; " +
+                    "connect-src 'self';"
+                ))
+                .httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true).maxAgeInSeconds(31536000))
             )
             .authenticationProvider(authenticationProvider());
 

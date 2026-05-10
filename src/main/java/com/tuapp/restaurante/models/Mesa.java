@@ -22,6 +22,7 @@ public class Mesa implements Serializable {
 
     private String zona;
 
+    @Column(name = "hora_apertura")
     private java.time.LocalDateTime horaApertura;
 
     private String mozo;

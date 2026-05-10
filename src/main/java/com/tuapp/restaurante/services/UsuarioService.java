@@ -1,6 +1,7 @@
 package com.tuapp.restaurante.services;
 
 import com.tuapp.restaurante.models.Usuario;
+import com.tuapp.restaurante.models.ConfiguracionSistema;
 import com.tuapp.restaurante.repositories.UsuarioRepository;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.User;

@@ -213,13 +213,13 @@
     <div class="row g-3" th:unless="${mesas.isEmpty()}">
         <div class="col-6 col-sm-4 col-md-3 col-xl-2" th:each="m : ${mesas}">
             <div class="mesa-card"
-                 th:classappend="${'mesa-' + m.estado.toLowerCase()}"
+                 th:classappend="${m.estado == 'OCUPADA' ? 'mesa-ocupada' : (proximasReservas != null and proximasReservas.containsKey(m.id) ? 'mesa-reservada' : 'mesa-' + m.estado.toLowerCase())}"
                  th:id="'mesa-' + ${m.id}">
 
                 <!-- Estado badge -->
                 <div class="mesa-estado-badge"
-                     th:classappend="${'badge-' + m.estado.toLowerCase()}"
-                     th:text="${m.estado}">LIBRE</div>
+                     th:classappend="${m.estado == 'OCUPADA' ? 'badge-ocupada' : (proximasReservas != null and proximasReservas.containsKey(m.id) ? 'badge-reservada' : 'badge-' + m.estado.toLowerCase())}"
+                     th:text="${m.estado == 'OCUPADA' ? 'OCUPADA' : (proximasReservas != null and proximasReservas.containsKey(m.id) ? 'RESERVADA' : m.estado)}">LIBRE</div>
 
                 <!-- Número grande -->
                 <div class="mesa-numero" th:text="${m.numero}">1</div>
@@ -259,12 +259,9 @@
                                 <i class="bi bi-door-open-fill"></i> Abrir
                             </button>
                         </form>
-                        <form th:action="@{/mesas/{id}/estado(id=${m.id})}" method="post" class="d-inline">
-                            <input type="hidden" name="estado" value="RESERVADA">
-                            <button type="submit" class="mesa-btn btn-reservar" title="Reservar">
-                                <i class="bi bi-calendar-check-fill"></i> Reservar
-                            </button>
-                        </form>
+                        <a th:href="@{/reservas(mesaId=${m.id})}" class="mesa-btn btn-reservar" title="Hacer reservación">
+                            <i class="bi bi-calendar-check-fill"></i> Reservar
+                        </a>
                     </th:block>
 
                     <!-- OCUPADA: ir al POS o marcar sucia -->

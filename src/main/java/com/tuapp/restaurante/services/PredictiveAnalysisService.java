@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.*;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -70,6 +71,7 @@ public class PredictiveAnalysisService {
 
     public static class ResumenPrediccion {
         public List<RecomendacionCompra> recomendaciones;
+        public List<AlertaMerma> alertasMermas;
         public BigDecimal inversionTotalEstimada;
         public int insumosEnRiesgo;
         public int insumosEstables;
@@ -78,9 +80,86 @@ public class PredictiveAnalysisService {
         public Map<String, Object> estadisticas;
     }
 
+    public static class AlertaMerma {
+        public Long insumoId;
+        public String nombreInsumo;
+        public String unidadMedida;
+        public BigDecimal stockEnRiesgo;
+        public BigDecimal costoEnRiesgo;
+        public int diasCobertura;
+        public String sugerenciaAccion;
+    }
+
+    public static class PronosticoVentas {
+        public List<String> labels;
+        public List<BigDecimal> valores;
+        public BigDecimal totalEsperado;
+        public String insight;
+    }
+
     // ─────────────────────────────────────────────
     // Método principal
     // ─────────────────────────────────────────────
+
+    public PronosticoVentas predecirVentas7Dias() {
+        LocalDateTime ahora = LocalDateTime.now();
+        LocalDateTime hace90Dias = ahora.minusDays(90);
+        
+        List<String> labels = new ArrayList<>();
+        List<BigDecimal> valores = new ArrayList<>();
+        BigDecimal totalEsperado = BigDecimal.ZERO;
+        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd MMM");
+
+        // Factor base de ventas por comensal (promedio histórico)
+        List<Venta> todasVentas = ventaRepository.findByFechaBetweenOrderByFechaDesc(hace90Dias, ahora);
+        BigDecimal ticketPromedio = BigDecimal.valueOf(15.0); // fallback
+        if (!todasVentas.isEmpty()) {
+            BigDecimal suma = todasVentas.stream()
+                    .map(v -> v.getTotal() != null ? v.getTotal() : BigDecimal.ZERO)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            ticketPromedio = suma.divide(BigDecimal.valueOf(todasVentas.size()), 2, RoundingMode.HALF_UP);
+        }
+
+        double factorFinde = calcularFactorFinde(hace90Dias);
+        
+        for (int i = 0; i < 7; i++) {
+            LocalDateTime dia = ahora.plusDays(i);
+            labels.add(dia.format(fmt));
+            
+            // Lógica: Base + Reservas + Factor Día
+            int comensalesReservados = reservaRepository.findByFechaHoraBetweenOrderByFechaHoraAsc(
+                    dia.withHour(0).withMinute(0), dia.withHour(23).withMinute(59))
+                    .stream().mapToInt(r -> r.getNumeroPersonas() != null ? r.getNumeroPersonas() : 0).sum();
+            
+            // Estimación de comensales espontáneos (walk-ins) basada en promedio histórico diario
+            double walkInsBase = todasVentas.size() / 90.0 * 2.0; // Simplificado
+            
+            DayOfWeek dow = dia.getDayOfWeek();
+            double multiplicadorDia = (dow == DayOfWeek.FRIDAY || dow == DayOfWeek.SATURDAY || dow == DayOfWeek.SUNDAY) ? factorFinde : 1.0;
+            
+            BigDecimal predicho = ticketPromedio.multiply(BigDecimal.valueOf((comensalesReservados + walkInsBase) * multiplicadorDia))
+                    .setScale(2, RoundingMode.HALF_UP);
+            
+            valores.add(predicho);
+            totalEsperado = totalEsperado.add(predicho);
+        }
+
+        PronosticoVentas pronostico = new PronosticoVentas();
+        pronostico.labels = labels;
+        pronostico.valores = valores;
+        pronostico.totalEsperado = totalEsperado;
+        
+        // Generar insight inteligente
+        if (factorFinde > 1.5) {
+            pronostico.insight = "Tendencia alcista para el fin de semana (+"+String.format("%.0f%%", (factorFinde-1)*100)+"). Refuerza personal en salón.";
+        } else if (totalEsperado.compareTo(BigDecimal.valueOf(1000)) > 0) {
+            pronostico.insight = "Semana con alta demanda proyectada. Revisa el stock de productos Estrella.";
+        } else {
+            pronostico.insight = "Demanda estable. Buen momento para lanzar promociones en productos 'Perro' o 'Rompecabezas'.";
+        }
+
+        return pronostico;
+    }
 
     public ResumenPrediccion generarDiagnostico() {
         List<Insumo> insumos = insumoRepository.findByActivoTrueOrderByIdAsc();
@@ -129,6 +208,31 @@ public class PredictiveAnalysisService {
                 .filter(r -> r.nivelUrgencia.equals("CRITICO"))
                 .map(r -> r.nombreInsumo)
                 .findFirst().orElse("Ninguno");
+
+        List<AlertaMerma> alertasMermas = new ArrayList<>();
+        for (RecomendacionCompra rec : recomendaciones) {
+            Insumo insumo = insumos.stream().filter(i -> i.getId().equals(rec.insumoId)).findFirst().orElse(null);
+            if (insumo != null && esPerecedero(insumo)) {
+                if (rec.diasCobertura > 7 && rec.stockActual.compareTo(BigDecimal.ZERO) > 0) {
+                    BigDecimal demandaDiaria = rec.stockActual.divide(BigDecimal.valueOf(rec.diasCobertura), 2, RoundingMode.HALF_UP);
+                    BigDecimal demanda7Dias = demandaDiaria.multiply(BigDecimal.valueOf(7));
+                    BigDecimal stockEnRiesgo = rec.stockActual.subtract(demanda7Dias);
+                    
+                    if (stockEnRiesgo.compareTo(BigDecimal.ZERO) > 0) {
+                        AlertaMerma alerta = new AlertaMerma();
+                        alerta.insumoId = insumo.getId();
+                        alerta.nombreInsumo = insumo.getNombre();
+                        alerta.unidadMedida = insumo.getUnidadMedida();
+                        alerta.stockEnRiesgo = stockEnRiesgo.setScale(2, RoundingMode.HALF_UP);
+                        alerta.costoEnRiesgo = stockEnRiesgo.multiply(insumo.getCostoUnitario()).setScale(2, RoundingMode.HALF_UP);
+                        alerta.diasCobertura = rec.diasCobertura;
+                        alerta.sugerenciaAccion = generarSugerenciaMerma(insumo.getNombre(), alerta.stockEnRiesgo.toPlainString(), alerta.unidadMedida);
+                        alertasMermas.add(alerta);
+                    }
+                }
+            }
+        }
+        resumen.alertasMermas = alertasMermas;
 
         resumen.confianzaGlobal = recomendaciones.isEmpty() ? 0 : 
                 (int) recomendaciones.stream().mapToInt(r -> r.confianzaPronostico).average().orElse(0);
@@ -355,5 +459,38 @@ public class PredictiveAnalysisService {
         }
 
         return sb.toString();
+    }
+
+    private boolean esPerecedero(Insumo insumo) {
+        String n = insumo.getNombre() != null ? insumo.getNombre().toLowerCase() : "";
+        String c = insumo.getCategoria() != null && insumo.getCategoria().getNombre() != null 
+                   ? insumo.getCategoria().getNombre().toLowerCase() : "";
+        return n.contains("carne") || n.contains("pollo") || n.contains("pescado") 
+            || n.contains("salmon") || n.contains("leche") || n.contains("queso")
+            || n.contains("tomate") || n.contains("cebolla") || n.contains("lechuga")
+            || c.contains("lácteo") || c.contains("carne") || c.contains("verdura") 
+            || c.contains("fruta") || c.contains("marisco") || c.contains("perecedero")
+            || c.contains("lacteo");
+    }
+
+    private String generarSugerenciaMerma(String nombre, String cantidad, String unidad) {
+        String n = nombre.toLowerCase();
+        if (n.contains("leche") || n.contains("crema") || n.contains("queso") || n.contains("yogurt")) {
+            return "Sugiere incluir postres, malteadas o platillos gratinados para aprovechar " + cantidad + " " + unidad + ".";
+        } else if (n.contains("carne") || n.contains("hamburguesa") || n.contains("res") || n.contains("cerdo")) {
+            return "Lanza una promoción 2x1 o un combo especial de parrilla para mover " + cantidad + " " + unidad + ".";
+        } else if (n.contains("pollo")) {
+            return "Considera agregar alitas, ensaladas con pollo o tacos dorados para reducir " + cantidad + " " + unidad + ".";
+        } else if (n.contains("pescado") || n.contains("salmon") || n.contains("camaron") || n.contains("marisco")) {
+            return "Ofrece un 'Especial del Mar' o ceviches como entrada para agotar " + cantidad + " " + unidad + ".";
+        } else if (n.contains("salsa") || n.contains("tomate") || n.contains("cebolla") || n.contains("ajo") || n.contains("chile") || n.contains("pimiento")) {
+            return "Útil para preparar salsas caseras, guisos o bases para pastas; aprovecha " + cantidad + " " + unidad + ".";
+        } else if (n.contains("fresa") || n.contains("fruta") || n.contains("platano") || n.contains("limon") || n.contains("naranja")) {
+            return "Ideal para coctelería, aguas frescas, smoothies o postres. Usa " + cantidad + " " + unidad + ".";
+        } else if (n.contains("pan") || n.contains("tortilla") || n.contains("bolillo")) {
+            return "Promociona sándwiches, tapas o chilaquiles para consumir " + cantidad + " " + unidad + ".";
+        } else {
+            return "Crea un 'Especial del Día' impulsado por el chef para mover " + cantidad + " " + unidad + " extra.";
+        }
     }
 }

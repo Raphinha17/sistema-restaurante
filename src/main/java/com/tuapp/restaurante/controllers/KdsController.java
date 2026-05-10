@@ -15,9 +15,30 @@ import java.util.List;
 public class KdsController {
 
     private final DetalleVentaRepository detalleVentaRepository;
+    
+    // Lista estática para almacenar notificaciones de la IA (Especiales del día)
+    private static final java.util.List<java.util.Map<String, String>> notificacionesChef = new java.util.ArrayList<>();
 
     public KdsController(DetalleVentaRepository detalleVentaRepository) {
         this.detalleVentaRepository = detalleVentaRepository;
+    }
+
+    @PostMapping("/api/notificacion-especial")
+    @ResponseBody
+    public org.springframework.http.ResponseEntity<?> recibirNotificacionEspecial(@RequestParam String insumo) {
+        java.util.Map<String, String> notif = new java.util.HashMap<>();
+        notif.put("id", java.util.UUID.randomUUID().toString());
+        notif.put("insumo", insumo);
+        notif.put("fecha", java.time.LocalDateTime.now().toString());
+        notificacionesChef.add(notif);
+        return org.springframework.http.ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/api/marcar-notificacion-leida")
+    @ResponseBody
+    public org.springframework.http.ResponseEntity<?> marcarNotificacionLeida(@RequestParam String id) {
+        notificacionesChef.removeIf(n -> n.get("id").equals(id));
+        return org.springframework.http.ResponseEntity.ok().build();
     }
 
     @GetMapping
@@ -79,6 +100,8 @@ public class KdsController {
             "preparando", preparando,
             "urgentes", urgentes
         ));
+        
+        response.put("notificaciones", notificacionesChef);
         
         return response;
     }

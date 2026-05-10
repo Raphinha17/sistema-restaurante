@@ -21,10 +21,10 @@ public class DetalleVenta {
     @Column(nullable = false)
     private Integer cantidad;
 
-    @Column(nullable = false)
+    @Column(name = "precio_unidad", nullable = false)
     private BigDecimal precioUnidad;
 
-    @Column(nullable = false)
+    @Column(name = "subtotal", nullable = false)
     private BigDecimal subtotal;
 
     @Column(length = 255)

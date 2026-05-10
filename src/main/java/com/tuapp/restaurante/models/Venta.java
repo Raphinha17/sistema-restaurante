@@ -18,16 +18,16 @@ public class Venta {
     @Column(nullable = false)
     private BigDecimal total;
 
-    @Column(nullable = true)
+    @Column(name = "metodo_pago", nullable = true)
     private String metodoPago = "EFECTIVO"; // EFECTIVO, TARJETA, MIXTO
 
-    @Column(precision = 10, scale = 2)
+    @Column(name = "monto_efectivo", precision = 10, scale = 2)
     private BigDecimal montoEfectivo = BigDecimal.ZERO;
 
-    @Column(precision = 10, scale = 2)
+    @Column(name = "monto_tarjeta", precision = 10, scale = 2)
     private BigDecimal montoTarjeta = BigDecimal.ZERO;
 
-    @Column(precision = 10, scale = 2)
+    @Column(name = "cambio", precision = 10, scale = 2)
     private BigDecimal cambio = BigDecimal.ZERO;
 
     @ManyToOne(fetch = FetchType.LAZY)

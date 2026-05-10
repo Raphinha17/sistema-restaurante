@@ -38,12 +38,12 @@ public class MesaController {
 
         // Buscar próximas reservas en las siguientes 3 horas
         LocalDateTime ahora = LocalDateTime.now();
-        LocalDateTime enTresHoras = ahora.plusHours(3);
+        LocalDateTime enDosHoras = ahora.plusHours(2);
         List<com.tuapp.restaurante.models.Reserva> proximas = reservaRepository.findProximasActivas(ahora);
         
         java.util.Map<Long, com.tuapp.restaurante.models.Reserva> proximasReservas = new java.util.HashMap<>();
         for (com.tuapp.restaurante.models.Reserva r : proximas) {
-            if (r.getMesa() != null && r.getFechaHora().isBefore(enTresHoras)) {
+            if (r.getMesa() != null && r.getFechaHora().isBefore(enDosHoras)) {
                 // Como están ordenadas por fecha, la primera que encontremos es la más próxima
                 if (!proximasReservas.containsKey(r.getMesa().getId())) {
                     proximasReservas.put(r.getMesa().getId(), r);

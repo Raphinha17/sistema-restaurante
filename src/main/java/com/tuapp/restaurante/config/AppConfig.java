@@ -19,9 +19,11 @@ import java.nio.file.Paths;
 public class AppConfig implements WebMvcConfigurer {
 
     private final SaaSPlanInterceptor saasPlanInterceptor;
+    private final com.tuapp.restaurante.tenant.TenantInterceptor tenantInterceptor;
 
-    public AppConfig(SaaSPlanInterceptor saasPlanInterceptor) {
+    public AppConfig(SaaSPlanInterceptor saasPlanInterceptor, com.tuapp.restaurante.tenant.TenantInterceptor tenantInterceptor) {
         this.saasPlanInterceptor = saasPlanInterceptor;
+        this.tenantInterceptor = tenantInterceptor;
     }
 
     /**
@@ -35,15 +37,25 @@ public class AppConfig implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(org.springframework.web.servlet.config.annotation.InterceptorRegistry registry) {
+        // Excluimos recursos estáticos del interceptor de tenant para evitar carga extra y errores de diseño
+        registry.addInterceptor(tenantInterceptor)
+                .addPathPatterns("/**")
+                .excludePathPatterns("/css/**", "/js/**", "/img/**", "/images/**", "/webjars/**", "/favicon.ico");
+
         registry.addInterceptor(saasPlanInterceptor)
                 .addPathPatterns("/**")
                 .excludePathPatterns("/css/**", "/js/**", "/img/**", "/uploads/**", "/login", "/logout", "/error", "/dashboard", "/configuracion/**");
     }
 
+    @org.springframework.beans.factory.annotation.Value("${app.upload-dir}")
+    private String uploadDir;
+
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        Path uploadDir = Paths.get("src/main/resources/static/uploads");
-        String uploadPath = uploadDir.toFile().getAbsolutePath();
+        // Solo necesitamos manejar de forma especial la carpeta de subidas (uploads)
+        String currentTenant = com.tuapp.restaurante.tenant.TenantContext.getTenant();
+        String tenantUploadDir = uploadDir + "/" + (currentTenant != null ? currentTenant : "public");
+        Path uploadPath = Paths.get(tenantUploadDir).toAbsolutePath();
         
         registry.addResourceHandler("/uploads/**")
                 .addResourceLocations("file:" + uploadPath + "/");

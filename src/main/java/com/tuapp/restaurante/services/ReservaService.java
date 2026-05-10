@@ -50,6 +50,15 @@ public class ReservaService {
             // Evitar TransientPropertyValueException si la mesa está vacía
             reserva.setMesa(null);
         }
+
+        // Validar cliente CRM si viene especificado
+        if (reserva.getCliente() != null && reserva.getCliente().getId() != null) {
+            // No es necesario cargar el objeto completo si solo queremos vincularlo,
+            // pero validamos que el ID no esté vacío
+        } else {
+            // Evitar que Hibernate intente guardar un objeto Cliente vacío sin ID
+            reserva.setCliente(null);
+        }
         return reservaRepository.save(reserva);
     }
 
