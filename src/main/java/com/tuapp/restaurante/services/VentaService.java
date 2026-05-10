@@ -159,16 +159,47 @@ public class VentaService {
     private void procesarVentaInventario(Producto producto, Integer cantidadVendida, Usuario usuario) {
         BigDecimal cantVendida = new BigDecimal(cantidadVendida);
 
-        // 1. Validar stock técnico
+        // ── Rama A: Producto de REVENTA (descuenta insumo directamente, sin receta) ──
+        if (producto.isEsReventa()) {
+            Insumo insumo = producto.getInsumoReventa();
+            if (insumo == null) {
+                throw new RuntimeException("El producto de reventa '" + producto.getNombre() + "' no tiene un insumo vinculado. Edítalo y selecciona el insumo correspondiente.");
+            }
+            if (insumo.getStockActual().compareTo(cantVendida) < 0) {
+                throw new RuntimeException("Stock insuficiente de: " + insumo.getNombre() +
+                    " (Disponible: " + insumo.getStockActual() + " " + insumo.getUnidadMedida() + ")");
+            }
+            insumo.setStockActual(insumo.getStockActual().subtract(cantVendida));
+            insumoRepository.save(insumo);
+
+            MovimientoInventario mov = new MovimientoInventario();
+            mov.setInsumo(insumo);
+            mov.setUsuario(usuario);
+            mov.setTipoMovimiento("SALIDA_VENTA");
+            mov.setCantidad(cantVendida);
+            mov.setFecha(LocalDateTime.now());
+            mov.setComentario("Reventa: " + cantidadVendida + "x " + producto.getNombre());
+            movimientoInventarioRepository.save(mov);
+
+            if (insumo.getStockActual().compareTo(insumo.getStockMinimo()) <= 0) {
+                auditoriaService.registrarLog("INVENTARIO", "STOCK_CRITICO",
+                        "El insumo '" + insumo.getNombre() + "' llegó a stock crítico: " + insumo.getStockActual() + " " + insumo.getUnidadMedida());
+            }
+            return; // ← sale aquí, no procesa receta
+        }
+
+        // ── Rama B: Producto PREPARADO (descuenta ingredientes de la receta) ──
+
+        // 1. Validar stock de todos los ingredientes antes de descontar
         for (Receta rec : producto.getIngredientes()) {
             BigDecimal requerido = rec.getCantidad().multiply(cantVendida);
             if (rec.getInsumo().getStockActual().compareTo(requerido) < 0) {
-                throw new RuntimeException("Stock insuficiente de: " + rec.getInsumo().getNombre() + 
+                throw new RuntimeException("Stock insuficiente de: " + rec.getInsumo().getNombre() +
                     " (Faltan " + requerido.subtract(rec.getInsumo().getStockActual()) + " " + rec.getInsumo().getUnidadMedida() + ")");
             }
         }
 
-        // 2. Ejecutar descuento
+        // 2. Ejecutar descuento ingrediente por ingrediente
         for (Receta rec : producto.getIngredientes()) {
             Insumo insumo = rec.getInsumo();
             BigDecimal aDescontar = rec.getCantidad().multiply(cantVendida);
@@ -183,12 +214,10 @@ public class VentaService {
             mov.setCantidad(aDescontar);
             mov.setFecha(LocalDateTime.now());
             mov.setComentario("Venta ticket: " + cantidadVendida + "x " + producto.getNombre());
-
             movimientoInventarioRepository.save(mov);
 
-            // ALERTA DE STOCK CRITICO
             if (insumo.getStockActual().compareTo(insumo.getStockMinimo()) <= 0) {
-                auditoriaService.registrarLog("INVENTARIO", "STOCK_CRITICO", 
+                auditoriaService.registrarLog("INVENTARIO", "STOCK_CRITICO",
                         "El insumo '" + insumo.getNombre() + "' llegó a stock crítico: " + insumo.getStockActual() + " " + insumo.getUnidadMedida());
             }
         }

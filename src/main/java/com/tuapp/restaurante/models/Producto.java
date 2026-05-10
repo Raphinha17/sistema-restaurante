@@ -45,6 +45,18 @@ public class Producto {
     @Column(name = "puntos_precio", nullable = false)
     private Integer puntosPrecio = 0;
 
+    /** Si es true, este producto descuenta directamente un insumo (sin receta) */
+    @Column(name = "es_reventa", nullable = false, columnDefinition = "BOOLEAN DEFAULT false")
+    private boolean esReventa = false;
+
+    /**
+     * Insumo que se descuenta al vender este producto de reventa.
+     * Cantidad descontada = 1 unidad por cada producto vendido.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "insumo_reventa_id")
+    private Insumo insumoReventa;
+
     public Producto() {}
 
     public Long getId() { return id; }
@@ -67,4 +79,8 @@ public class Producto {
     public void setPuntosOtorgados(Integer puntosOtorgados) { this.puntosOtorgados = puntosOtorgados; }
     public Integer getPuntosPrecio() { return puntosPrecio; }
     public void setPuntosPrecio(Integer puntosPrecio) { this.puntosPrecio = puntosPrecio; }
+    public boolean isEsReventa() { return esReventa; }
+    public void setEsReventa(boolean esReventa) { this.esReventa = esReventa; }
+    public Insumo getInsumoReventa() { return insumoReventa; }
+    public void setInsumoReventa(Insumo insumoReventa) { this.insumoReventa = insumoReventa; }
 }

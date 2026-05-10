@@ -1,6 +1,7 @@
 package com.tuapp.restaurante.controllers;
 
 import com.tuapp.restaurante.models.Producto;
+import com.tuapp.restaurante.repositories.InsumoRepository;
 import com.tuapp.restaurante.services.AuditoriaService;
 import com.tuapp.restaurante.services.CategoriaService;
 import com.tuapp.restaurante.services.ProductoService;
@@ -16,20 +17,24 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class ProductoController {
 
 
-    public ProductoController(ProductoService productoService, CategoriaService categoriaService, AuditoriaService auditoriaService) {
+    public ProductoController(ProductoService productoService, CategoriaService categoriaService,
+                               AuditoriaService auditoriaService, InsumoRepository insumoRepository) {
         this.productoService = productoService;
         this.categoriaService = categoriaService;
         this.auditoriaService = auditoriaService;
+        this.insumoRepository = insumoRepository;
     }
 
     private final ProductoService productoService;
     private final CategoriaService categoriaService;
     private final AuditoriaService auditoriaService;
+    private final InsumoRepository insumoRepository;
 
     @GetMapping
     public String listar(Model model) {
         model.addAttribute("productos", productoService.listarTodos());
         model.addAttribute("categorias", categoriaService.listarPorTipo("MENU"));
+        model.addAttribute("insumos", insumoRepository.findAll());
         model.addAttribute("titulo", "Menú / Productos");
         return "productos/lista";
     }
@@ -39,6 +44,7 @@ public class ProductoController {
         model.addAttribute("producto", new Producto());
         model.addAttribute("productos", productoService.listarTodos());
         model.addAttribute("categorias", categoriaService.listarPorTipo("MENU"));
+        model.addAttribute("insumos", insumoRepository.findAll());
         model.addAttribute("titulo", "Menú / Productos");
         model.addAttribute("esNuevo", true);
         return "productos/lista";
@@ -52,12 +58,14 @@ public class ProductoController {
                           BindingResult result,
                           @RequestParam(value = "foto", required = false) org.springframework.web.multipart.MultipartFile foto,
                           @RequestParam(value = "eliminarFoto", required = false, defaultValue = "false") boolean eliminarFoto,
+                          @RequestParam(value = "insumoReventaId", required = false) Long insumoReventaId,
                           RedirectAttributes flash,
                           Model model) {
 
         if (result.hasErrors()) {
             model.addAttribute("productos", productoService.listarTodos());
             model.addAttribute("categorias", categoriaService.listarPorTipo("MENU"));
+            model.addAttribute("insumos", insumoRepository.findAll());
             model.addAttribute("titulo", "Menú / Productos");
             model.addAttribute("mensajeError", "Por favor corrija los errores en el formulario.");
             return "productos/lista";
@@ -95,6 +103,18 @@ public class ProductoController {
             }
 
             productoService.guardar(producto);
+
+            // Vincular el insumo de reventa
+            if (producto.isEsReventa() && insumoReventaId != null) {
+                insumoRepository.findById(insumoReventaId).ifPresent(insumo -> {
+                    producto.setInsumoReventa(insumo);
+                    productoService.guardar(producto);
+                });
+            } else if (!producto.isEsReventa()) {
+                producto.setInsumoReventa(null);
+                productoService.guardar(producto);
+            }
+
             flash.addFlashAttribute("mensajeExito", "Producto guardado exitosamente.");
         } catch (Exception e) {
             flash.addFlashAttribute("mensajeError", "Error: " + e.getMessage());
@@ -109,6 +129,7 @@ public class ProductoController {
             model.addAttribute("producto", producto);
             model.addAttribute("productos", productoService.listarTodos());
             model.addAttribute("categorias", categoriaService.listarPorTipo("MENU"));
+            model.addAttribute("insumos", insumoRepository.findAll());
             model.addAttribute("titulo", "Menú / Productos");
             model.addAttribute("esNuevo", false);
             return "productos/lista";

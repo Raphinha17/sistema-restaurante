@@ -101,11 +101,15 @@
                 <td><span class="badge" style="background: rgba(139, 92, 246, 0.2); color: #a78bfa;" th:text="${producto.puntosPrecio} + ' pts'">0 pts</span></td>
                 <td class="d-none d-md-table-cell" th:text="${producto.categoria != null ? producto.categoria.nombre : '—'}">Cat</td>
                 <td class="d-none d-md-table-cell">
-                    <span class="badge" style="background: rgba(245,158,11,0.2); color: #f59e0b;" 
+                    <span th:if="${producto.esReventa}"
+                          class="badge" style="background:rgba(99,102,241,0.2);color:#818cf8;">🏪 Reventa</span>
+                    <span th:unless="${producto.esReventa}"
+                          class="badge" style="background: rgba(245,158,11,0.2); color: #f59e0b;"
                           th:text="${#lists.size(producto.ingredientes)} + ' insumo(s)'">0</span>
                 </td>
                 <td class="text-center d-flex gap-2 justify-content-center">
-                    <button type="button" class="btn-sm-icon receta" title="Ver / Editar Receta"
+                    <!-- Botón Receta: solo visible si NO es producto de reventa -->
+                    <button th:unless="${producto.esReventa}" type="button" class="btn-sm-icon receta" title="Ver / Editar Receta"
                             th:data-url="@{/recetas/producto/{id}(id=${producto.id})}"
                             onclick="abrirModalReceta(this.dataset.url)">
                         <i class="bi bi-journal-plus"></i>
@@ -119,6 +123,8 @@
                             th:data-puntos="${producto.puntosOtorgados}"
                             th:data-puntos-precio="${producto.puntosPrecio}"
                             th:data-foto="${producto.imagenUrl}"
+                            th:data-es-reventa="${producto.esReventa}"
+                            th:data-insumo-reventa="${producto.insumoReventa != null ? producto.insumoReventa.id : ''}"
                             onclick="abrirModalEditar(this)">
                         <i class="bi bi-pencil-fill"></i>
                     </button>
@@ -241,6 +247,30 @@
                         <label class="form-label-custom">Descripción</label>
                         <textarea id="productoDescripcion" name="descripcion" class="form-control" rows="2" placeholder="Ingredientes o notas..."></textarea>
                     </div>
+
+                    <!-- Toggle Reventa -->
+                    <div class="mt-3 p-3" style="background:rgba(99,102,241,0.07);border:1px solid rgba(99,102,241,0.2);border-radius:12px;">
+                        <div class="d-flex align-items-center justify-content-between">
+                            <div>
+                                <div style="color:#fff;font-weight:600;font-size:.9rem;">🏪 Producto de Reventa</div>
+                                <div style="color:var(--text-muted);font-size:.75rem;">Refrescos, snacks empacados, etc.</div>
+                            </div>
+                            <div class="form-check form-switch mb-0">
+                                <input class="form-check-input" type="checkbox" id="esReventa" name="esReventa" value="true"
+                                       onchange="toggleReventa(this.checked)" style="width:2.5em;height:1.3em;cursor:pointer;">
+                            </div>
+                        </div>
+                        <!-- Selector de insumo (visible solo si esReventa = true) -->
+                        <div id="wrapperInsumoReventa" class="d-none mt-3">
+                            <label class="form-label-custom">Insumo vinculado <span style="color:var(--primary)">*</span></label>
+                            <select id="insumoReventaId" name="insumoReventaId" class="form-select">
+                                <option value="">Selecciona el insumo de stock...</option>
+                                <option th:each="ins : ${insumos}" th:value="${ins.id}"
+                                        th:text="${ins.nombre} + ' (' + ${ins.stockActual} + ' ' + ${ins.unidadMedida} + ')'"></option>
+                            </select>
+                            <div style="font-size:.73rem;color:var(--text-muted);margin-top:4px;">Al venderse, se descontará 1 unidad de este insumo automáticamente.</div>
+                        </div>
+                    </div>
                 </div>
                 <div class="modal-footer border-0 px-4 pb-4 pt-0 d-flex gap-2">
                     <button type="button" class="btn-form-cancel" data-bs-dismiss="modal"><i class="bi bi-x-lg"></i> Cancelar</button>
@@ -253,9 +283,11 @@
 
 <script>
     function abrirModalNuevo() {
-        document.getElementById('modalProductoTitulo').textContent = 'Nuevo Platillo';
+        document.getElementById('modalProductoTitulo').textContent = 'Nuevo Platillo / Producto';
         document.getElementById('modalProductoSub').textContent = 'Agrega un nuevo producto al menú';
-        document.getElementById('btnProductoLabel').textContent = 'Crear Platillo';
+        document.getElementById('btnProductoLabel').textContent = 'Crear Producto';
+        document.getElementById('productoId').value = '';
+        document.getElementById('productoNombre').value = '';
         document.getElementById('productoCategoria').value = '';
         document.getElementById('productoPuntos').value = '0';
         document.getElementById('productoPuntosPrecio').value = '0';
@@ -263,11 +295,23 @@
         document.getElementById('productoFoto').value = '';
         document.getElementById('wrapperFotoExistente').classList.add('d-none');
         document.getElementById('eliminarFoto').checked = false;
+        document.getElementById('esReventa').checked = false;
+        toggleReventa(false);
+    }
+
+    function toggleReventa(activo) {
+        const wrapper = document.getElementById('wrapperInsumoReventa');
+        if (activo) {
+            wrapper.classList.remove('d-none');
+        } else {
+            wrapper.classList.add('d-none');
+            document.getElementById('insumoReventaId').value = '';
+        }
     }
 
     function abrirModalEditar(btn) {
-        document.getElementById('modalProductoTitulo').textContent = 'Editar Platillo';
-        document.getElementById('modalProductoSub').textContent = 'Modifica los datos del platillo';
+        document.getElementById('modalProductoTitulo').textContent = 'Editar Producto';
+        document.getElementById('modalProductoSub').textContent = 'Modifica los datos del producto';
         document.getElementById('btnProductoLabel').textContent = 'Guardar Cambios';
         document.getElementById('productoId').value = btn.dataset.id;
         document.getElementById('productoNombre').value = btn.dataset.nombre;
@@ -275,9 +319,17 @@
         document.getElementById('productoCategoria').value = btn.dataset.categoria;
         document.getElementById('productoPuntos').value = btn.dataset.puntos;
         document.getElementById('productoPuntosPrecio').value = btn.dataset.puntosPrecio;
-        document.getElementById('productoDescripcion').value = btn.dataset.descripcion;
+        document.getElementById('productoDescripcion').value = btn.dataset.descripcion || '';
         document.getElementById('productoFoto').value = '';
-        
+
+        // Reventa
+        const esReventa = btn.dataset.esReventa === 'true';
+        document.getElementById('esReventa').checked = esReventa;
+        toggleReventa(esReventa);
+        if (esReventa && btn.dataset.insumoReventa) {
+            document.getElementById('insumoReventaId').value = btn.dataset.insumoReventa;
+        }
+
         const fotoUrl = btn.dataset.foto;
         const wrapper = document.getElementById('wrapperFotoExistente');
         if (fotoUrl && fotoUrl !== 'null' && fotoUrl !== '') {
@@ -287,7 +339,7 @@
             wrapper.classList.add('d-none');
         }
         document.getElementById('eliminarFoto').checked = false;
-        
+
         new bootstrap.Modal(document.getElementById('modalProducto')).show();
     }
 </script>
