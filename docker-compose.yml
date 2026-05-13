@@ -6,6 +6,7 @@ services:
     container_name: restaurante_db
     restart: always
     environment:
+      TZ: America/Monterrey
       POSTGRES_DB: restaurante_db
       POSTGRES_USER: ${DB_USER:-postgres}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
@@ -23,6 +24,7 @@ services:
     env_file:
       - .env
     environment:
+      - TZ=America/Monterrey
       - DB_URL=jdbc:postgresql://db:5432/restaurante_db
       - DB_USER=${DB_USER:-postgres}
       - DB_PASSWORD=${DB_PASSWORD}
