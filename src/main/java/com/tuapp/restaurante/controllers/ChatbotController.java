@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
+import java.text.Normalizer;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -36,32 +37,33 @@ public class ChatbotController {
     @PostMapping("/mensaje")
     public ResponseEntity<Map<String, String>> responder(@RequestBody Map<String, String> body) {
         String pregunta = body.getOrDefault("mensaje", "").toLowerCase().trim();
-        String respuesta = procesarPregunta(pregunta);
+        // Normalizamos la entrada para ignorar acentos
+        String respuesta = procesarPregunta(normalizar(pregunta));
         return ResponseEntity.ok(Map.of("respuesta", respuesta));
     }
 
     private String procesarPregunta(String q) {
         // Saludos
-        if (contiene(q, "hola", "buenos días", "buenas", "qué tal", "hey")) {
+        if (contiene(q, "hola", "buenos dias", "buenas", "que tal", "hey")) {
             return "¡Hola! Soy Ventro AI 🤖 Tu asistente inteligente. Puedes preguntarme sobre ventas, stock, reservas, clientes o recomendaciones. ¿En qué te ayudo?";
         }
 
         // Ventas
-        if (contiene(q, "ventas de hoy", "cuanto vendí hoy", "venta hoy")) {
+        if (contiene(q, "ventas de hoy", "cuanto vendi hoy", "venta hoy")) {
             return getVentasHoy();
         }
         if (contiene(q, "ventas de ayer")) {
             return getVentasAyer();
         }
-        if (contiene(q, "ventas", "ingresos", "dinero", "cuanto vendí")) {
+        if (contiene(q, "ventas", "ingresos", "dinero", "cuanto vendi")) {
             return getResumenVentas();
         }
 
-        // Stock / Inventario
-        if (contiene(q, "stock crítico", "insumos críticos", "qué me falta", "inventario crítico", "alertas stock")) {
+        // Stock / Inventario (Diferenciando por especificidad)
+        if (contiene(q, "stock critico", "insumos criticos", "que me falta", "inventario critico", "alertas stock")) {
             return getStockCritico();
         }
-        if (contiene(q, "inventario", "stock", "insumos")) {
+        if (contiene(q, "resumen de inventario", "inventario", "stock", "insumos")) {
             return getResumenInventario();
         }
 
@@ -72,7 +74,7 @@ public class ChatbotController {
         if (contiene(q, "reservas de mañana", "reservas mañana")) {
             return getReservasMañana();
         }
-        if (contiene(q, "próximas reservas", "reservas", "cuantas reservas")) {
+        if (contiene(q, "proximas reservas", "reservas", "cuantas reservas")) {
             return getResumenReservas();
         }
 
@@ -83,26 +85,33 @@ public class ChatbotController {
             return String.format("📋 Tienes **%d clientes** registrados en el CRM, de los cuales **%d son VIP**.", total, vip);
         }
 
-        // IA / Diagnóstico
-        if (contiene(q, "diagnóstico", "análisis", "ia", "inteligencia", "compras", "qué comprar")) {
+        // Ayuda
+        if (contiene(q, "ayuda", "que puedes hacer", "que sabes", "funciones", "opciones")) {
+            return "👋 ¡Claro! Aquí tienes todo lo que puedo hacer por ti:\n\n" +
+                    "💰 **Ventas**: Prueba con \"ventas de hoy\", \"ventas de ayer\" o \"resumen de ventas\".\n" +
+                    "📦 **Inventario**: Pregúntame por \"stock crítico\" o \"resumen de inventario\".\n" +
+                    "📅 **Reservas**: Consulta \"reservas de hoy\", \"mañana\" o \"proximas reservas\".\n" +
+                    "👥 **Clientes**: Escribe \"cuantos clientes\" para ver estadísticas del CRM.\n" +
+                    "🧠 **Inteligencia**: Pídeme un \"diagnostico\" (estado actual) o un \"analisis\" (proyecciones).\n" +
+                    "💡 **Consejos**: Escribe \"recomendacion\" para recibir tips de mejora.\n\n" +
+                    "¿Sobre qué te gustaría obtener información ahora?";
+        }
+
+        // IA / Diagnóstico (Estado Actual de Insumos)
+        if (contiene(q, "diagnostico", "ia", "compras", "que comprar")) {
             return getDiagnosticoIA();
         }
 
         // Recomendaciones
-        if (contiene(q, "recomendación", "consejo", "qué hacer", "ayuda", "mejoras")) {
+        if (contiene(q, "recomendacion", "consejo", "que hacer", "mejoras")) {
             return getRecomendacion();
         }
 
-        // Proyección
-        if (contiene(q, "proyección", "predicción", "futuro", "semana", "cuánto voy a vender")) {
+        // Proyección / Análisis (Predicciones Futuras)
+        if (contiene(q, "analisis", "proyeccion", "prediccion", "futuro", "semana", "cuanto voy a vender")) {
             PredictiveAnalysisService.PronosticoVentas p = iaService.predecirVentas7Dias();
-            return String.format("🔮 Según mi análisis predictivo, la proyección de ingresos para los próximos 7 días es de **$%s**.\n\n💡 %s",
+            return String.format("🔮 **Análisis Predictivo Ventro**\n\nSegún mis cálculos, la proyección de ingresos para los próximos 7 días es de **$%s**.\n\n💡 %s",
                     p.totalEsperado.toPlainString(), p.insight);
-        }
-
-        // Ayuda
-        if (contiene(q, "ayuda", "qué puedes hacer", "qué sabes", "funciones")) {
-            return "Puedo responder sobre:\n• 💰 **Ventas** — de hoy, ayer o resumen\n• 📦 **Inventario** — stock crítico o general\n• 📅 **Reservas** — de hoy, mañana o próximas\n• 👥 **Clientes** — total y VIP\n• 🧠 **IA** — diagnóstico de compras y proyecciones\n• 💡 **Recomendaciones** — consejos para el negocio";
         }
 
         return "No entendí bien tu pregunta 🤔 Puedes preguntarme sobre **ventas**, **stock**, **reservas**, **clientes** o **proyecciones**. También puedes escribir *ayuda* para ver todo lo que sé.";
@@ -199,8 +208,14 @@ public class ChatbotController {
 
     private boolean contiene(String texto, String... palabras) {
         for (String p : palabras) {
-            if (texto.contains(p)) return true;
+            if (texto.contains(normalizar(p.toLowerCase()))) return true;
         }
         return false;
+    }
+
+    private String normalizar(String texto) {
+        if (texto == null) return null;
+        return Normalizer.normalize(texto, Normalizer.Form.NFD)
+                .replaceAll("\\p{InCombiningDiacriticalMarks}+", "");
     }
 }

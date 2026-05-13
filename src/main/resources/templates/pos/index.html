@@ -154,13 +154,18 @@
                                         th:data-precio="${producto.precioVenta}"
                                         th:data-puntos-precio="${producto.puntosPrecio}"
                                         onclick="addToCart(this)"
-                                        th:disabled="${#lists.isEmpty(producto.ingredientes) or maxPorciones == 0}">
+                                        th:disabled="${maxPorciones == 0 or (!producto.esReventa and #lists.isEmpty(producto.ingredientes))}">
                                     <i th:if="${maxPorciones > 0}" class="bi bi-plus-lg"></i> 
                                     <i th:if="${maxPorciones == 0}" class="bi bi-slash-circle"></i>
                                     <span th:text="${maxPorciones == 0 ? 'Sin Stock' : 'Agregar'}"></span>
                                 </button>
                             </th:block>
-                            <div th:if="${#lists.isEmpty(producto.ingredientes)}" class="text-danger small mt-2">Sin receta</div>
+                            <div th:if="${!producto.esReventa and #lists.isEmpty(producto.ingredientes)}" class="text-danger small mt-2">
+                                <i class="bi bi-exclamation-circle"></i> Sin receta
+                            </div>
+                            <div th:if="${producto.esReventa}" class="text-primary small mt-2">
+                                <i class="bi bi-box-seam"></i> Producto de reventa
+                            </div>
                         </div>
                     </div>
                 </div>

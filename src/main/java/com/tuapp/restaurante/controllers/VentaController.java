@@ -52,9 +52,17 @@ public class VentaController {
         java.util.Map<Long, Integer> disponibilidadMap = new java.util.HashMap<>();
         
         for (com.tuapp.restaurante.models.Producto p : productos) {
-            int maxPorciones = 999; // Por defecto infinito si no tiene receta
+            int maxPorciones = 999;
             
-            if (p.getIngredientes() != null && !p.getIngredientes().isEmpty()) {
+            if (p.isEsReventa()) {
+                // Si es reventa, la disponibilidad es el stock actual del insumo vinculado
+                if (p.getInsumoReventa() != null) {
+                    maxPorciones = p.getInsumoReventa().getStockActual().intValue();
+                } else {
+                    maxPorciones = 0; // Error de configuración
+                }
+            } else if (p.getIngredientes() != null && !p.getIngredientes().isEmpty()) {
+                // Si es preparado, se calcula en base a la receta
                 for (com.tuapp.restaurante.models.Receta r : p.getIngredientes()) {
                     if (r.getInsumo() != null && r.getCantidad().compareTo(BigDecimal.ZERO) > 0) {
                         int porcionesPosibles = r.getInsumo().getStockActual().divideToIntegralValue(r.getCantidad()).intValue();
@@ -63,7 +71,11 @@ public class VentaController {
                         }
                     }
                 }
+            } else {
+                // Producto sin receta y no es reventa (bloqueado por seguridad)
+                maxPorciones = 0; 
             }
+            
             if (maxPorciones < 0) maxPorciones = 0;
             disponibilidadMap.put(p.getId(), maxPorciones);
         }

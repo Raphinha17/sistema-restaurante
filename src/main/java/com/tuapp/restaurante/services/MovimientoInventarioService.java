@@ -8,6 +8,7 @@ import com.tuapp.restaurante.repositories.MovimientoInventarioRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
@@ -47,9 +48,22 @@ public class MovimientoInventarioService {
         if ("ENTRADA".equalsIgnoreCase(movimiento.getTipoMovimiento())) {
             insumo.setStockActual(insumo.getStockActual().add(movimiento.getCantidad()));
         } else if ("SALIDA".equalsIgnoreCase(movimiento.getTipoMovimiento()) || "MERMA".equalsIgnoreCase(movimiento.getTipoMovimiento())) {
+            // Validar que haya suficiente stock para una salida o merma
+            if (insumo.getStockActual().compareTo(movimiento.getCantidad()) < 0) {
+                String tipo = "MERMA".equalsIgnoreCase(movimiento.getTipoMovimiento()) ? "la merma" : "la salida";
+                throw new IllegalArgumentException("No hay suficiente inventario de " + insumo.getNombre() + 
+                    " para registrar " + tipo + ". Stock actual: " + 
+                    insumo.getStockActual() + " " + insumo.getUnidadMedida());
+            }
             insumo.setStockActual(insumo.getStockActual().subtract(movimiento.getCantidad()));
         } else if ("AJUSTE".equalsIgnoreCase(movimiento.getTipoMovimiento())) {
-            insumo.setStockActual(insumo.getStockActual().add(movimiento.getCantidad()));
+            // Un ajuste positivo o negativo. Si el resultado es negativo, Hibernate lanzará error por @Min(0)
+            // pero podemos validarlo aquí también para un mensaje más limpio
+            BigDecimal nuevoStock = insumo.getStockActual().add(movimiento.getCantidad());
+            if (nuevoStock.compareTo(BigDecimal.ZERO) < 0) {
+                throw new IllegalArgumentException("El ajuste resultaría en un stock negativo (" + nuevoStock + "). Verifique la cantidad.");
+            }
+            insumo.setStockActual(nuevoStock);
         }
 
         insumoRepository.save(insumo); 

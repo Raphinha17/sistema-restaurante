@@ -93,6 +93,10 @@ public class SubRecetaController {
             subReceta.setCantidad(cantidad);
 
             subRecetaRepository.save(subReceta);
+            
+            // Sincronizar la colección en memoria para que el renderizado AJAX vea el cambio de inmediato
+            destino.getIngredientesPreparacion().add(subReceta);
+
             String msg = "Ingrediente añadido.";
             if ("XMLHttpRequest".equals(requestedWith)) model.addAttribute("mensajeExito", msg);
             else flash.addFlashAttribute("mensajeExito", msg);
@@ -113,6 +117,11 @@ public class SubRecetaController {
                                     @RequestHeader(value = "X-Requested-With", required = false) String requestedWith,
                                     Model model, RedirectAttributes flash) {
         try {
+            // Sincronizar la colección antes de eliminar de la base de datos
+            insumoService.buscarPorId(insumoDestinoId).ifPresent(destino -> {
+                destino.getIngredientesPreparacion().removeIf(sr -> sr.getId().equals(id));
+            });
+            
             subRecetaRepository.deleteById(id);
             String msg = "Ingrediente retirado.";
             if ("XMLHttpRequest".equals(requestedWith)) model.addAttribute("mensajeExito", msg);

@@ -88,6 +88,12 @@ public class SecurityConfig {
                 .deleteCookies("JSESSIONID")
                 .permitAll()
             )
+            .rememberMe(rm -> rm
+                .key("ventro_secret_key_2026")
+                .tokenValiditySeconds(2592000) // 30 días
+                .userDetailsService(usuarioService)
+                .rememberMeParameter("remember-me")
+            )
             .headers(headers -> headers
                 .frameOptions(frame -> frame.deny())
                 .contentSecurityPolicy(csp -> csp.policyDirectives(
