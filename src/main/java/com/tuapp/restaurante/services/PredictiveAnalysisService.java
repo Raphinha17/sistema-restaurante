@@ -32,18 +32,15 @@ public class PredictiveAnalysisService {
     private final MovimientoInventarioRepository movimientoRepository;
     private final VentaRepository ventaRepository;
     private final ReservaRepository reservaRepository;
-    private final RecetaRepository recetaRepository;
 
     public PredictiveAnalysisService(InsumoRepository insumoRepository,
                                      MovimientoInventarioRepository movimientoRepository,
                                      VentaRepository ventaRepository,
-                                     ReservaRepository reservaRepository,
-                                     RecetaRepository recetaRepository) {
+                                     ReservaRepository reservaRepository) {
         this.insumoRepository = insumoRepository;
         this.movimientoRepository = movimientoRepository;
         this.ventaRepository = ventaRepository;
         this.reservaRepository = reservaRepository;
-        this.recetaRepository = recetaRepository;
     }
 
     // ─────────────────────────────────────────────
@@ -111,28 +108,28 @@ public class PredictiveAnalysisService {
         DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd MMM");
 
         // Factor base de ventas por comensal (promedio histórico)
-        List<Venta> todasVentas = ventaRepository.findByFechaBetweenOrderByFechaDesc(hace90Dias, ahora);
+        com.tuapp.restaurante.repositories.SalesPeriodTotals ventas90d = ventaRepository.totalesPeriodo(hace90Dias, ahora);
         BigDecimal ticketPromedio = BigDecimal.valueOf(15.0); // fallback
-        if (!todasVentas.isEmpty()) {
-            BigDecimal suma = todasVentas.stream()
-                    .map(v -> v.getTotal() != null ? v.getTotal() : BigDecimal.ZERO)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
-            ticketPromedio = suma.divide(BigDecimal.valueOf(todasVentas.size()), 2, RoundingMode.HALF_UP);
+        if (ventas90d.getCuenta() > 0) {
+            ticketPromedio = ventas90d.getTotal().divide(BigDecimal.valueOf(ventas90d.getCuenta()), 2, RoundingMode.HALF_UP);
         }
 
         double factorFinde = calcularFactorFinde(hace90Dias);
+        LocalDateTime inicioReservas = ahora;
+        LocalDateTime finReservas = ahora.plusDays(6).withHour(23).withMinute(59);
+        Map<LocalDate, Integer> comensalesPorDia = new HashMap<>();
+        reservaRepository.sumarPersonasPorDia(inicioReservas, finReservas)
+                .forEach(row -> comensalesPorDia.put(row.getDia(), row.getComensales().intValue()));
         
         for (int i = 0; i < 7; i++) {
             LocalDateTime dia = ahora.plusDays(i);
             labels.add(dia.format(fmt));
             
             // Lógica: Base + Reservas + Factor Día
-            int comensalesReservados = reservaRepository.findByFechaHoraBetweenOrderByFechaHoraAsc(
-                    dia.withHour(0).withMinute(0), dia.withHour(23).withMinute(59))
-                    .stream().mapToInt(r -> r.getNumeroPersonas() != null ? r.getNumeroPersonas() : 0).sum();
+            int comensalesReservados = comensalesPorDia.getOrDefault(dia.toLocalDate(), 0);
             
             // Estimación de comensales espontáneos (walk-ins) basada en promedio histórico diario
-            double walkInsBase = todasVentas.size() / 90.0 * 2.0; // Simplificado
+            double walkInsBase = ventas90d.getCuenta() / 90.0 * 2.0; // Simplificado
             
             DayOfWeek dow = dia.getDayOfWeek();
             double multiplicadorDia = (dow == DayOfWeek.FRIDAY || dow == DayOfWeek.SATURDAY || dow == DayOfWeek.SUNDAY) ? factorFinde : 1.0;
@@ -168,23 +165,28 @@ public class PredictiveAnalysisService {
         LocalDateTime ahora = LocalDateTime.now();
 
         // V4: Reservas próximos 7 días → comensales totales esperados
-        List<Reserva> reservasProximas = reservaRepository.findByFechaHoraBetweenOrderByFechaHoraAsc(
-                ahora, ahora.plusDays(7));
-        int totalComensalesReservados = reservasProximas.stream()
-                .mapToInt(r -> r.getNumeroPersonas() != null ? r.getNumeroPersonas() : 0)
-                .sum();
+        int totalComensalesReservados = reservaRepository.sumarPersonasEntre(ahora, ahora.plusDays(7)).intValue();
 
         // V2: Factor fin de semana: ¿cuánto más se vende Viernes/Sábado/Domingo?
         double factorFindeGlobal = calcularFactorFinde(hace90Dias);
 
         // Mermas globales últimos 90 días
-        List<MovimientoInventario> mermasGlobales = movimientoRepository.findMermasDesde(hace90Dias);
+        Map<Long, com.tuapp.restaurante.repositories.MovementAggregateProjection> consumoPorInsumo =
+                movimientoRepository.resumirConsumo(List.of("SALIDA", "SALIDA_PRODUCCION", "MERMA"), hace30Dias)
+                        .stream().collect(Collectors.toMap(
+                                com.tuapp.restaurante.repositories.MovementAggregateProjection::getInsumoId, row -> row));
+        Map<Long, com.tuapp.restaurante.repositories.MovementAggregateProjection> mermasPorInsumo =
+                movimientoRepository.resumirMermas(hace90Dias).stream().collect(Collectors.toMap(
+                        com.tuapp.restaurante.repositories.MovementAggregateProjection::getInsumoId, row -> row));
+        long totalMermas90d = mermasPorInsumo.values().stream()
+                .mapToLong(com.tuapp.restaurante.repositories.MovementAggregateProjection::getCuenta).sum();
+        Map<Long, Insumo> insumosPorId = insumos.stream().collect(Collectors.toMap(Insumo::getId, insumo -> insumo));
 
         List<RecomendacionCompra> recomendaciones = new ArrayList<>();
 
         for (Insumo insumo : insumos) {
-            RecomendacionCompra rec = analizarInsumo(insumo, hace30Dias, hace90Dias,
-                    mermasGlobales, reservasProximas, totalComensalesReservados, factorFindeGlobal);
+            RecomendacionCompra rec = analizarInsumo(insumo, consumoPorInsumo.get(insumo.getId()),
+                    mermasPorInsumo.get(insumo.getId()), totalComensalesReservados, factorFindeGlobal);
             recomendaciones.add(rec);
         }
 
@@ -211,7 +213,7 @@ public class PredictiveAnalysisService {
 
         List<AlertaMerma> alertasMermas = new ArrayList<>();
         for (RecomendacionCompra rec : recomendaciones) {
-            Insumo insumo = insumos.stream().filter(i -> i.getId().equals(rec.insumoId)).findFirst().orElse(null);
+            Insumo insumo = insumosPorId.get(rec.insumoId);
             if (insumo != null && esPerecedero(insumo)) {
                 if (rec.diasCobertura > 7 && rec.stockActual.compareTo(BigDecimal.ZERO) > 0) {
                     BigDecimal demandaDiaria = rec.stockActual.divide(BigDecimal.valueOf(rec.diasCobertura), 2, RoundingMode.HALF_UP);
@@ -241,7 +243,7 @@ public class PredictiveAnalysisService {
         stats.put("totalInsumos", insumos.size());
         stats.put("totalComensalesReservados7d", totalComensalesReservados);
         stats.put("factorFinDeSemana", String.format("%.0f%%", factorFindeGlobal * 100));
-        stats.put("mermasTotales90d", mermasGlobales.size());
+        stats.put("mermasTotales90d", totalMermas90d);
         resumen.estadisticas = stats;
 
         return resumen;
@@ -252,10 +254,8 @@ public class PredictiveAnalysisService {
     // ─────────────────────────────────────────────
 
     private RecomendacionCompra analizarInsumo(Insumo insumo,
-                                               LocalDateTime hace30Dias,
-                                               LocalDateTime hace90Dias,
-                                               List<MovimientoInventario> mermasGlobales,
-                                               List<Reserva> reservasProximas,
+                                               com.tuapp.restaurante.repositories.MovementAggregateProjection consumo,
+                                               com.tuapp.restaurante.repositories.MovementAggregateProjection merma,
                                                int totalComensalesReservados,
                                                double factorFindeGlobal) {
         RecomendacionCompra rec = new RecomendacionCompra();
@@ -268,23 +268,14 @@ public class PredictiveAnalysisService {
         rec.senalesAlerta = new ArrayList<>();
 
         // V1: Consumo histórico (SALIDA_PRODUCCION + SALIDA + MERMA en 30 días)
-        List<String> tiposSalida = List.of("SALIDA", "SALIDA_PRODUCCION", "MERMA");
-        List<MovimientoInventario> movs30d = movimientoRepository
-                .findByInsumoIdAndTipoMovimientoInAndFechaAfter(insumo.getId(), tiposSalida, hace30Dias);
-
-        BigDecimal consumo30d = movs30d.stream()
-                .map(MovimientoInventario::getCantidad)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal consumo30d = consumo == null ? BigDecimal.ZERO : consumo.getCantidad();
 
         BigDecimal consumoDiarioPromedio = consumo30d.compareTo(BigDecimal.ZERO) > 0
                 ? consumo30d.divide(BigDecimal.valueOf(30), 4, RoundingMode.HALF_UP)
                 : BigDecimal.valueOf(0.01); // mínimo para evitar divisiones por cero
 
         // V3: Tasa de merma
-        BigDecimal mermaInsumo = mermasGlobales.stream()
-                .filter(m -> m.getInsumo().getId().equals(insumo.getId()))
-                .map(MovimientoInventario::getCantidad)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal mermaInsumo = merma == null ? BigDecimal.ZERO : merma.getCantidad();
 
         rec.tasaMerma = consumo30d.compareTo(BigDecimal.ZERO) > 0
                 ? mermaInsumo.divide(consumo30d, 4, RoundingMode.HALF_UP).doubleValue() * 100
@@ -321,7 +312,8 @@ public class PredictiveAnalysisService {
                 : 999;
 
         // Confianza basada en cantidad de datos históricos
-        rec.confianzaPronostico = calcularConfianza(movs30d.size());
+        long movimientos30d = consumo == null ? 0 : consumo.getCuenta();
+        rec.confianzaPronostico = calcularConfianza((int) Math.min(Integer.MAX_VALUE, movimientos30d));
 
         // Cantidad a pedir: diferencia entre demanda proyectada y stock disponible
         double cantidadNecesaria = demandaProyectada7d - insumo.getStockActual().doubleValue();
@@ -340,7 +332,7 @@ public class PredictiveAnalysisService {
         if (rec.diasCobertura <= 2) rec.senalesAlerta.add("🚨 Stock crítico: solo " + rec.diasCobertura + " días de cobertura");
         if (rec.diasCobertura <= 7 && rec.diasCobertura > 2) rec.senalesAlerta.add("⏰ Stock bajo: " + rec.diasCobertura + " días de cobertura");
         if (diasFindeEnProximos7 >= 2) rec.senalesAlerta.add("📈 " + diasFindeEnProximos7 + " días de fin de semana próximos (alta demanda)");
-        if (movs30d.isEmpty()) rec.senalesAlerta.add("📊 Sin datos de consumo reciente (baja confianza)");
+        if (movimientos30d == 0) rec.senalesAlerta.add("📊 Sin datos de consumo reciente (baja confianza)");
 
         // Determinar nivel de urgencia
         rec.nivelUrgencia = determinarUrgencia(rec.diasCobertura, insumo, demandaProyectada7d);
@@ -359,13 +351,14 @@ public class PredictiveAnalysisService {
         // Obtener ventas por día de semana de los últimos 90 días
         // DAYOFWEEK: 1=Domingo, 2=Lunes, ... 6=Viernes, 7=Sábado
         try {
-            List<Venta> ventasFinde = ventaRepository.findByDiaSemanaAndFechaAfter(1, desde); // Domingo
-            List<Venta> ventasViernes = ventaRepository.findByDiaSemanaAndFechaAfter(6, desde);
-            List<Venta> ventasSabado = ventaRepository.findByDiaSemanaAndFechaAfter(7, desde);
-            List<Venta> ventasMiercoles = ventaRepository.findByDiaSemanaAndFechaAfter(4, desde); // referencia
-
-            double promedioFinde = promedioDiario(ventasFinde, ventasViernes, ventasSabado);
-            double promedioSemana = promedioDiario(ventasMiercoles);
+            Map<Integer, com.tuapp.restaurante.repositories.WeekdaySalesProjection> resumen =
+                    ventaRepository.resumenPorDiaSemana(desde).stream().collect(Collectors.toMap(
+                            com.tuapp.restaurante.repositories.WeekdaySalesProjection::getDiaSemana, row -> row));
+            double sumaFin = totalDia(resumen, 1) + totalDia(resumen, 6) + totalDia(resumen, 7);
+            double conteoFin = Math.max(conteoDia(resumen, 1), 1) + Math.max(conteoDia(resumen, 6), 1) +
+                    Math.max(conteoDia(resumen, 7), 1);
+            double promedioFinde = sumaFin / conteoFin;
+            double promedioSemana = totalDia(resumen, 4) / Math.max(conteoDia(resumen, 4), 1);
 
             if (promedioSemana > 0 && promedioFinde > 0) {
                 return Math.min(promedioFinde / promedioSemana, 2.5); // Cap en 250%
@@ -374,15 +367,14 @@ public class PredictiveAnalysisService {
         return 1.3; // factor por defecto conservador
     }
 
-    @SafeVarargs
-    private double promedioDiario(List<Venta>... grupos) {
-        double total = 0;
-        int count = 0;
-        for (List<Venta> grupo : grupos) {
-            total += grupo.stream().mapToDouble(v -> v.getTotal() != null ? v.getTotal().doubleValue() : 0).sum();
-            count += Math.max(grupo.size(), 1);
-        }
-        return count > 0 ? total / count : 0;
+    private double totalDia(Map<Integer, com.tuapp.restaurante.repositories.WeekdaySalesProjection> resumen, int dia) {
+        var row = resumen.get(dia);
+        return row == null || row.getTotal() == null ? 0 : row.getTotal().doubleValue();
+    }
+
+    private long conteoDia(Map<Integer, com.tuapp.restaurante.repositories.WeekdaySalesProjection> resumen, int dia) {
+        var row = resumen.get(dia);
+        return row == null ? 0 : row.getCuenta();
     }
 
     private long contarDiasFindePorVenir(int dias) {

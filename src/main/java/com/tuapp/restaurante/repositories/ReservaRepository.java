@@ -7,9 +7,20 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import org.springframework.data.repository.query.Param;
 
 @Repository
 public interface ReservaRepository extends JpaRepository<Reserva, Long> {
+
+    @Query("select coalesce(sum(r.numeroPersonas), 0) from Reserva r where r.fechaHora between :desde and :hasta")
+    Long sumarPersonasEntre(@Param("desde") LocalDateTime desde, @Param("hasta") LocalDateTime hasta);
+
+    @Query(value = "select cast(fecha_hora as date) as dia, cast(coalesce(sum(numero_personas),0) as bigint) as comensales " +
+            "from reservas where fecha_hora between :desde and :hasta " +
+            "and cast(fecha_hora as time) between cast(:desde as time) and cast(:hasta as time) " +
+            "group by cast(fecha_hora as date)", nativeQuery = true)
+    List<ReservationDailyProjection> sumarPersonasPorDia(@Param("desde") LocalDateTime desde,
+                                                         @Param("hasta") LocalDateTime hasta);
     
     // Buscar reservas entre fechas (para vista de calendario)
     List<Reserva> findByFechaHoraBetweenOrderByFechaHoraAsc(LocalDateTime start, LocalDateTime end);

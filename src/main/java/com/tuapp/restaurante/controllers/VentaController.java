@@ -15,6 +15,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.UUID;
 
 @Controller
 @RequestMapping("/pos")
@@ -84,6 +85,7 @@ public class VentaController {
         model.addAttribute("disponibilidad", disponibilidadMap);
         model.addAttribute("categorias", categoriaService.listarTodas());
         model.addAttribute("clientes", clienteRepository.findByActivoTrue());
+        model.addAttribute("idempotencyKey", UUID.randomUUID().toString());
         
         if (mesaId != null) {
             mesaRepository.findById(mesaId).ifPresent(mesa -> model.addAttribute("mesaActiva", mesa));
@@ -123,13 +125,14 @@ public class VentaController {
             @RequestParam(value = "mesaId", required = false) Long mesaId,
             @RequestParam(value = "clienteId", required = false) Long clienteId,
             @RequestParam(value = "esCanjeado", required = false) List<Boolean> esCanjeado,
+            @RequestParam(value = "idempotencyKey", required = false) String idempotencyKey,
             Authentication auth,
             RedirectAttributes flash) {
         try {
             Usuario usuarioAuth = usuarioService.buscarPorUsername(auth.getName()).orElseThrow();
             com.tuapp.restaurante.models.Venta v = ventaService.procesarVentasMultiples(
                     productoIds, cantidades, notas, usuarioAuth.getId(),
-                    metodoPago, montoEfectivo, montoTarjeta, mesaId, clienteId, esCanjeado);
+                    metodoPago, montoEfectivo, montoTarjeta, mesaId, clienteId, esCanjeado, idempotencyKey);
             
             flash.addFlashAttribute("mensajeExito", "¡Venta procesada con éxito!");
             flash.addFlashAttribute("ultimoTicketId", v.getId());

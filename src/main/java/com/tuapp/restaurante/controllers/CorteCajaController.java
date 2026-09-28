@@ -12,8 +12,10 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -53,9 +55,14 @@ public class CorteCajaController {
     }
 
     @PostMapping("/abrir")
+    @Transactional
     public String abrirCaja(@RequestParam BigDecimal montoInicial,
                              Authentication auth,
                              RedirectAttributes flash) {
+        if (!validMoney(montoInicial)) {
+            flash.addFlashAttribute("mensajeError", "Monto inicial inválido.");
+            return "redirect:/caja";
+        }
         // Solo una caja activa a la vez
         Optional<CorteCaja> activa = corteCajaRepository.findFirstByEstadoOrderByFechaAperturaDesc("ABIERTO");
         if (activa.isPresent()) {
@@ -93,7 +100,8 @@ public class CorteCajaController {
                 caja.getFechaApertura(), LocalDateTime.now());
 
         BigDecimal totalEfectivo = ventasTurno.stream()
-                .map(v -> v.getMontoEfectivo() != null ? v.getMontoEfectivo() : BigDecimal.ZERO)
+                .map(v -> (v.getMontoEfectivo() != null ? v.getMontoEfectivo() : BigDecimal.ZERO)
+                        .subtract(v.getCambio() != null ? v.getCambio() : BigDecimal.ZERO))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         BigDecimal totalTarjeta = ventasTurno.stream()
@@ -117,19 +125,29 @@ public class CorteCajaController {
     }
 
     @PostMapping("/cerrar/{id}")
+    @Transactional
     public String cerrarCaja(@PathVariable Long id,
                               @RequestParam BigDecimal montoContado,
                               @RequestParam(required = false) String notasCierre,
                               Authentication auth,
                               RedirectAttributes flash) {
+        if (!validMoney(montoContado)) {
+            flash.addFlashAttribute("mensajeError", "Monto contado inválido.");
+            return "redirect:/caja";
+        }
         CorteCaja caja = corteCajaRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Turno no encontrado"));
+        if (!"ABIERTO".equals(caja.getEstado())) {
+            flash.addFlashAttribute("mensajeError", "El turno ya está cerrado.");
+            return "redirect:/caja";
+        }
 
         List<Venta> ventasTurno = ventaRepository.findByFechaBetweenOrderByFechaDesc(
                 caja.getFechaApertura(), LocalDateTime.now());
 
         BigDecimal totalEfectivo = ventasTurno.stream()
-                .map(v -> v.getMontoEfectivo() != null ? v.getMontoEfectivo() : BigDecimal.ZERO)
+                .map(v -> (v.getMontoEfectivo() != null ? v.getMontoEfectivo() : BigDecimal.ZERO)
+                        .subtract(v.getCambio() != null ? v.getCambio() : BigDecimal.ZERO))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         BigDecimal totalTarjeta = ventasTurno.stream()
@@ -158,5 +176,11 @@ public class CorteCajaController {
 
         flash.addFlashAttribute("mensajeExito", "💰 Turno cerrado. " + tipo + ": $" + diferencia.abs());
         return "redirect:/caja";
+    }
+
+    private boolean validMoney(BigDecimal value) {
+        if (value == null || value.signum() < 0 || value.compareTo(new BigDecimal("99999999.99")) > 0) return false;
+        try { value.setScale(2, RoundingMode.UNNECESSARY); return true; }
+        catch (ArithmeticException ex) { return false; }
     }
 }

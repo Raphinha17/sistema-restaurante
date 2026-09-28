@@ -3,7 +3,6 @@ version: '3.8'
 services:
   db:
     image: postgres:15-alpine
-    container_name: restaurante_db
     restart: always
     environment:
       TZ: America/Monterrey
@@ -12,10 +11,11 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD}
     volumes:
       - restaurante_data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${DB_HOST_PORT:-5432}:5432"
 
   app:
     build: .
-    container_name: restaurante_app
     restart: always
     depends_on:
       - db
@@ -26,16 +26,18 @@ services:
       - DB_URL=jdbc:postgresql://db:5432/restaurante_db
       - DB_USER=${DB_USER:-postgres}
       - DB_PASSWORD=${DB_PASSWORD}
-      - SUPERADMIN_PASSWORD=${SUPERADMIN_PASSWORD}
-      - ADMIN_PASSWORD=${ADMIN_PASSWORD}
+      - VENTRO_RESTAURANT_ID=${VENTRO_RESTAURANT_ID}
+      - VENTRO_BRANCH_ID=${VENTRO_BRANCH_ID}
+      - VENTRO_BOOTSTRAP_ADMIN_USERNAME=${VENTRO_BOOTSTRAP_ADMIN_USERNAME:-}
+      - VENTRO_BOOTSTRAP_ADMIN_PASSWORD=${VENTRO_BOOTSTRAP_ADMIN_PASSWORD:-}
       - PORT=${PORT:-8080}
       - THYMELEAF_CACHE=${THYMELEAF_CACHE:-true}
       - JPA_DDL_AUTO=${JPA_DDL_AUTO:-validate}
-      - UPLOAD_DIR=/app/uploads
+      - UPLOAD_DIR=/app/uploads/public
     ports:
       - "127.0.0.1:${PORT:-8080}:${PORT:-8080}"
     volumes:
-      - ./uploads:/app/uploads
+      - ${UPLOADS_HOST_DIR:?Configurar directorio exclusivo de uploads}:/app/uploads
 
 volumes:
   restaurante_data:

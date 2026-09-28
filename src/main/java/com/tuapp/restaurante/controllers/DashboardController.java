@@ -1,6 +1,7 @@
 package com.tuapp.restaurante.controllers;
 
-import com.tuapp.restaurante.models.*;
+import com.tuapp.restaurante.models.Insumo;
+import com.tuapp.restaurante.models.MovimientoInventario;
 import com.tuapp.restaurante.repositories.*;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -11,7 +12,6 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
-import java.util.stream.Collectors;
 
 @Controller
 public class DashboardController {
@@ -21,8 +21,6 @@ public class DashboardController {
     private final MovimientoInventarioRepository movimientoRepository;
     private final VentaRepository ventaRepository;
     private final GastoRepository gastoRepository;
-    private final DetalleVentaRepository detalleVentaRepository;
-    private final com.tuapp.restaurante.services.ProductoService productoService;
     private final com.tuapp.restaurante.services.PredictiveAnalysisService iaService;
     private final com.tuapp.restaurante.services.ConfiguracionService configuracionService;
 
@@ -31,8 +29,6 @@ public class DashboardController {
                                MovimientoInventarioRepository movimientoRepository, 
                                VentaRepository ventaRepository, 
                                GastoRepository gastoRepository,
-                               DetalleVentaRepository detalleVentaRepository,
-                               com.tuapp.restaurante.services.ProductoService productoService,
                                com.tuapp.restaurante.services.PredictiveAnalysisService iaService,
                                com.tuapp.restaurante.services.ConfiguracionService configuracionService) {
         this.productoRepository = productoRepository;
@@ -40,8 +36,6 @@ public class DashboardController {
         this.movimientoRepository = movimientoRepository;
         this.ventaRepository = ventaRepository;
         this.gastoRepository = gastoRepository;
-        this.detalleVentaRepository = detalleVentaRepository;
-        this.productoService = productoService;
         this.iaService = iaService;
         this.configuracionService = configuracionService;
     }
@@ -53,27 +47,19 @@ public class DashboardController {
         List<MovimientoInventario> ultimosMovimientos = movimientoRepository.findTop10ByOrderByFechaDesc();
 
         // Finanzas Generales
-        BigDecimal totalVentas = ventaRepository.findAll().stream()
-                .map(v -> v.getTotal() != null ? v.getTotal() : BigDecimal.ZERO)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-        
-        BigDecimal totalGastos = gastoRepository.findByActivoTrue().stream()
-                .map(Gasto::getMonto)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalVentas = ventaRepository.sumTotal();
+        BigDecimal totalGastos = gastoRepository.sumMontoActivos();
 
         BigDecimal utilidad = totalVentas.subtract(totalGastos);
 
         // --- DATOS PARA GRÁFICOS ---
-        LocalDateTime sieteDiasAtras = LocalDateTime.now().minusDays(7).withHour(0).withMinute(0).withSecond(0);
-        List<Venta> ventasRecientes = ventaRepository.findByFechaBetweenOrderByFechaDesc(sieteDiasAtras, LocalDateTime.now());
+        LocalDateTime ahora = LocalDateTime.now();
+        LocalDateTime sieteDiasAtras = ahora.minusDays(7).withHour(0).withMinute(0).withSecond(0);
 
         // 1. Ventas últimos 7 días
-        Map<LocalDate, BigDecimal> ventasPorDia = ventasRecientes.stream()
-                .collect(Collectors.groupingBy(
-                        v -> v.getFecha().toLocalDate(),
-                        TreeMap::new,
-                        Collectors.reducing(BigDecimal.ZERO, Venta::getTotal, BigDecimal::add)
-                ));
+        Map<LocalDate, BigDecimal> ventasPorDia = new TreeMap<>();
+        ventaRepository.sumarPorDia(sieteDiasAtras, ahora)
+                .forEach(row -> ventasPorDia.put(row.getDia(), row.getTotal()));
         
         List<String> labelsVentas = new ArrayList<>();
         List<BigDecimal> dataVentas = new ArrayList<>();
@@ -86,52 +72,43 @@ public class DashboardController {
         }
 
         // 2. Top 5 Productos (Basado en cantidad vendida)
-        Map<String, Long> productosTop = ventasRecientes.stream()
-                .flatMap(v -> v.getDetalles().stream())
-                .collect(Collectors.groupingBy(
-                        d -> d.getProducto().getNombre(),
-                        Collectors.summingLong(DetalleVenta::getCantidad)
-                ));
-
-        List<String> labelsTopProd = productosTop.entrySet().stream()
-                .sorted(Map.Entry.<String, Long>comparingByValue().reversed())
+        List<com.tuapp.restaurante.repositories.ProductQuantityProjection> topProductos =
+                ventaRepository.cantidadesPorProducto(sieteDiasAtras, ahora);
+        List<String> labelsTopProd = topProductos.stream()
+                .sorted(Comparator.comparing(com.tuapp.restaurante.repositories.ProductQuantityProjection::getCantidad).reversed())
                 .limit(5)
-                .map(Map.Entry::getKey)
-                .collect(Collectors.toList());
+                .map(com.tuapp.restaurante.repositories.ProductQuantityProjection::getNombre)
+                .toList();
 
-        List<Long> dataTopProd = labelsTopProd.stream()
-                .map(productosTop::get)
-                .collect(Collectors.toList());
+        List<Long> dataTopProd = topProductos.stream()
+                .sorted(Comparator.comparing(com.tuapp.restaurante.repositories.ProductQuantityProjection::getCantidad).reversed())
+                .limit(5)
+                .map(com.tuapp.restaurante.repositories.ProductQuantityProjection::getCantidad)
+                .toList();
 
         // 3. Matriz de Ingeniería de Menú (Últimos 30 días para datos más estables)
         LocalDateTime treintaDiasAtras = LocalDateTime.now().minusDays(30).withHour(0).withMinute(0);
-        List<Venta> ventas30d = ventaRepository.findByFechaBetweenOrderByFechaDesc(treintaDiasAtras, LocalDateTime.now());
-        
-        // Calcular rentabilidad y popularidad de cada producto vendido
-        Map<Producto, Long> popularidadMap = ventas30d.stream()
-                .flatMap(v -> v.getDetalles().stream())
-                .collect(Collectors.groupingBy(DetalleVenta::getProducto, Collectors.summingLong(DetalleVenta::getCantidad)));
+        List<com.tuapp.restaurante.repositories.ProductPerformanceProjection> ventas30d =
+                ventaRepository.rendimientoProductos(treintaDiasAtras, LocalDateTime.now());
 
-        long totalVendidos30d = popularidadMap.values().stream().mapToLong(Long::longValue).sum();
-        double mediaPopularidad = popularidadMap.isEmpty() ? 0 : (double) totalVendidos30d / popularidadMap.size();
+        long totalVendidos30d = ventas30d.stream().mapToLong(com.tuapp.restaurante.repositories.ProductPerformanceProjection::getCantidad).sum();
+        double mediaPopularidad = ventas30d.isEmpty() ? 0 : (double) totalVendidos30d / ventas30d.size();
 
         List<Map<String, Object>> ingenieriaMenu = new ArrayList<>();
         BigDecimal gananciaTotal = BigDecimal.ZERO;
 
-        for (Map.Entry<Producto, Long> entry : popularidadMap.entrySet()) {
-            Producto p = entry.getKey();
-            Long cantidad = entry.getValue();
-            
-            BigDecimal costoProduccion = productoService.calcularCostoProduccion(p.getId());
-            BigDecimal margen = p.getPrecioVenta().subtract(costoProduccion);
+        for (com.tuapp.restaurante.repositories.ProductPerformanceProjection row : ventas30d) {
+            Long cantidad = row.getCantidad();
+            BigDecimal costoProduccion = row.getCosto();
+            BigDecimal margen = row.getPrecio().subtract(costoProduccion);
             gananciaTotal = gananciaTotal.add(margen.multiply(BigDecimal.valueOf(cantidad)));
             
             Map<String, Object> itemData = new HashMap<>();
-            itemData.put("nombre", p.getNombre());
+            itemData.put("nombre", row.getNombre());
             itemData.put("popularidad", cantidad);
             itemData.put("margen", margen);
             itemData.put("costo", costoProduccion);
-            itemData.put("precio", p.getPrecioVenta());
+            itemData.put("precio", row.getPrecio());
             ingenieriaMenu.add(itemData);
         }
 

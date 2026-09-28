@@ -29,12 +29,23 @@ public class InsumoService {
 
     @Transactional
     public Insumo guardar(Insumo insumo) {
-        return insumoRepository.save(insumo);
+        if (insumo.getId() == null) return insumoRepository.save(insumo);
+        // El formulario de edición envía el stock mostrado como campo oculto.
+        // Nunca usar ese saldo, pues puede haber una venta posterior a la carga del formulario.
+        Insumo current = insumoRepository.lockById(insumo.getId())
+                .orElseThrow(() -> new IllegalArgumentException("Insumo no encontrado"));
+        current.setNombre(insumo.getNombre());
+        current.setUnidadMedida(insumo.getUnidadMedida());
+        current.setCostoUnitario(insumo.getCostoUnitario());
+        current.setStockMinimo(insumo.getStockMinimo());
+        current.setCategoria(insumo.getCategoria());
+        current.setProveedor(insumo.getProveedor());
+        return current;
     }
 
     @Transactional
     public void eliminar(Long id) {
-        insumoRepository.findById(id).ifPresent(insumo -> {
+        insumoRepository.lockById(id).ifPresent(insumo -> {
             insumo.setActivo(false);
             insumoRepository.save(insumo);
         });

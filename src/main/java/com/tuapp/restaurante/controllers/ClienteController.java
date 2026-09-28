@@ -2,6 +2,7 @@ package com.tuapp.restaurante.controllers;
 
 import com.tuapp.restaurante.models.Cliente;
 import com.tuapp.restaurante.repositories.ClienteRepository;
+import com.tuapp.restaurante.services.ClienteBalanceService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -15,11 +16,13 @@ import java.util.List;
 public class ClienteController {
 
 
-    public ClienteController(ClienteRepository clienteRepository) {
+    public ClienteController(ClienteRepository clienteRepository, ClienteBalanceService balances) {
         this.clienteRepository = clienteRepository;
+        this.balances = balances;
     }
 
     private final ClienteRepository clienteRepository;
+    private final ClienteBalanceService balances;
 
     // ─── LISTAR ─────────────────────────────────────────────────────────────────
     @GetMapping
@@ -58,29 +61,7 @@ public class ClienteController {
     @PostMapping("/guardar")
     public String guardar(@ModelAttribute Cliente cliente, RedirectAttributes flash) {
         try {
-            // Si es NORMAL, limpiar datos de crédito
-            if ("NORMAL".equals(cliente.getTipo())) {
-                cliente.setLimiteCredito(BigDecimal.ZERO);
-                cliente.setSaldoCredito(BigDecimal.ZERO);
-            }
-            // Preservar saldo de crédito en VIP si ya existía (no sobreescribir en edición)
-            if (cliente.getId() != null) {
-                clienteRepository.findById(cliente.getId()).ifPresent(existing -> {
-                    if (cliente.getSaldoCredito() == null) {
-                        cliente.setSaldoCredito(existing.getSaldoCredito());
-                    }
-                    if (cliente.getTotalGastado() == null) {
-                        cliente.setTotalGastado(existing.getTotalGastado());
-                    }
-                    if (cliente.getPuntos() == null) {
-                        cliente.setPuntos(existing.getPuntos());
-                    }
-                    if (cliente.getFechaRegistro() == null) {
-                        cliente.setFechaRegistro(existing.getFechaRegistro());
-                    }
-                });
-            }
-            clienteRepository.save(cliente);
+            balances.guardar(cliente);
             flash.addFlashAttribute("mensajeExito", "Cliente guardado correctamente.");
         } catch (Exception e) {
             flash.addFlashAttribute("mensajeError", "Error al guardar: " + e.getMessage());
@@ -93,11 +74,12 @@ public class ClienteController {
     public String agregarPuntos(@PathVariable Long id,
                                 @RequestParam("puntos") Integer puntos,
                                 RedirectAttributes flash) {
-        clienteRepository.findById(id).ifPresent(c -> {
-            c.setPuntos(c.getPuntos() + puntos);
-            clienteRepository.save(c);
-        });
-        flash.addFlashAttribute("mensajeExito", "Puntos actualizados.");
+        try {
+            balances.ajustarPuntos(id, puntos);
+            flash.addFlashAttribute("mensajeExito", "Puntos actualizados.");
+        } catch (RuntimeException ex) {
+            flash.addFlashAttribute("mensajeError", ex.getMessage());
+        }
         return "redirect:/clientes";
     }
 
@@ -106,19 +88,13 @@ public class ClienteController {
     public String consumirCredito(@PathVariable Long id,
                                   @RequestParam("monto") BigDecimal monto,
                                   RedirectAttributes flash) {
-        clienteRepository.findById(id).ifPresent(c -> {
-            BigDecimal disponible = c.getLimiteCredito().subtract(c.getSaldoCredito());
-            if (monto.compareTo(disponible) > 0) {
-                flash.addFlashAttribute("mensajeError",
-                        "Crédito insuficiente. Disponible: $" + disponible);
-                return;
-            }
-            c.setSaldoCredito(c.getSaldoCredito().add(monto));
-            c.setTotalGastado(c.getTotalGastado().add(monto));
-            clienteRepository.save(c);
+        try {
+            BigDecimal saldo = balances.consumirCredito(id, monto);
             flash.addFlashAttribute("mensajeExito",
-                    "Cargo a crédito registrado: $" + monto + ". Saldo pendiente: $" + c.getSaldoCredito());
-        });
+                    "Cargo a crédito registrado: $" + monto + ". Saldo pendiente: $" + saldo);
+        } catch (RuntimeException ex) {
+            flash.addFlashAttribute("mensajeError", ex.getMessage());
+        }
         return "redirect:/clientes";
     }
 
@@ -127,12 +103,12 @@ public class ClienteController {
     public String abonarCredito(@PathVariable Long id,
                                 @RequestParam("abono") BigDecimal abono,
                                 RedirectAttributes flash) {
-        clienteRepository.findById(id).ifPresent(c -> {
-            BigDecimal nuevoSaldo = c.getSaldoCredito().subtract(abono);
-            c.setSaldoCredito(nuevoSaldo.compareTo(BigDecimal.ZERO) < 0 ? BigDecimal.ZERO : nuevoSaldo);
-            clienteRepository.save(c);
+        try {
+            balances.abonarCredito(id, abono);
             flash.addFlashAttribute("mensajeExito", "Abono de $" + abono + " registrado.");
-        });
+        } catch (RuntimeException ex) {
+            flash.addFlashAttribute("mensajeError", ex.getMessage());
+        }
         return "redirect:/clientes";
     }
 

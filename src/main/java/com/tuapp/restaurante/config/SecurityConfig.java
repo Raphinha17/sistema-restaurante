@@ -1,6 +1,7 @@
 package com.tuapp.restaurante.config;
 
 import com.tuapp.restaurante.services.UsuarioService;
+import com.tuapp.restaurante.repositories.UsuarioRepository;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -10,6 +11,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -20,10 +22,13 @@ public class SecurityConfig {
 
     private final UsuarioService usuarioService;
     private final PasswordEncoder passwordEncoder;
+    private final UsuarioRepository users;
 
-    public SecurityConfig(UsuarioService usuarioService, PasswordEncoder passwordEncoder) {
+    public SecurityConfig(UsuarioService usuarioService, PasswordEncoder passwordEncoder,
+                          UsuarioRepository users) {
         this.usuarioService = usuarioService;
         this.passwordEncoder = passwordEncoder;
+        this.users = users;
     }
 
     @Bean
@@ -85,14 +90,8 @@ public class SecurityConfig {
                 .logoutUrl("/logout")
                 .logoutSuccessUrl("/login?logout=true")
                 .invalidateHttpSession(true)
-                .deleteCookies("JSESSIONID")
+                .deleteCookies("JSESSIONID", "remember-me")
                 .permitAll()
-            )
-            .rememberMe(rm -> rm
-                .key("ventro_secret_key_2026")
-                .tokenValiditySeconds(2592000) // 30 días
-                .userDetailsService(usuarioService)
-                .rememberMeParameter("remember-me")
             )
             .headers(headers -> headers
                 .frameOptions(frame -> frame.deny())
@@ -106,7 +105,8 @@ public class SecurityConfig {
                 ))
                 .httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true).maxAgeInSeconds(31536000))
             )
-            .authenticationProvider(authenticationProvider());
+            .authenticationProvider(authenticationProvider())
+            .addFilterBefore(new ActiveUserFilter(users), AuthorizationFilter.class);
 
         return http.build();
     }

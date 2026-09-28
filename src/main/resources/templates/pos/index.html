@@ -207,6 +207,7 @@
                     </div>
                     
                     <form id="checkout-form" th:action="@{/pos/venta-multiple}" method="post">
+                        <input type="hidden" name="idempotencyKey" th:value="${idempotencyKey}">
                         <!-- Campos dinámicos de productos irán aquí -->
                         <div id="hidden-inputs"></div>
                         <input th:if="${mesaActiva}" type="hidden" name="mesaId" th:value="${mesaActiva.id}">

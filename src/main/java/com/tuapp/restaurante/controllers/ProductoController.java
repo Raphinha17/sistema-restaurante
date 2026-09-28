@@ -5,6 +5,7 @@ import com.tuapp.restaurante.repositories.InsumoRepository;
 import com.tuapp.restaurante.services.AuditoriaService;
 import com.tuapp.restaurante.services.CategoriaService;
 import com.tuapp.restaurante.services.ProductoService;
+import com.tuapp.restaurante.config.DeploymentStorage;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -18,17 +19,20 @@ public class ProductoController {
 
 
     public ProductoController(ProductoService productoService, CategoriaService categoriaService,
-                               AuditoriaService auditoriaService, InsumoRepository insumoRepository) {
+                               AuditoriaService auditoriaService, InsumoRepository insumoRepository,
+                               DeploymentStorage storage) {
         this.productoService = productoService;
         this.categoriaService = categoriaService;
         this.auditoriaService = auditoriaService;
         this.insumoRepository = insumoRepository;
+        this.storage = storage;
     }
 
     private final ProductoService productoService;
     private final CategoriaService categoriaService;
     private final AuditoriaService auditoriaService;
     private final InsumoRepository insumoRepository;
+    private final DeploymentStorage storage;
 
     @GetMapping
     public String listar(Model model) {
@@ -49,9 +53,6 @@ public class ProductoController {
         model.addAttribute("esNuevo", true);
         return "productos/lista";
     }
-
-    @org.springframework.beans.factory.annotation.Value("${app.upload-dir}")
-    private String uploadDir;
 
     @PostMapping("/guardar")
     public String guardar(@Valid @ModelAttribute("producto") Producto producto,
@@ -87,9 +88,7 @@ public class ProductoController {
 
                 String nombreArchivo = java.util.UUID.randomUUID().toString() + ext;
                 
-                // Ruta específica por restaurante
-                String tenantId = com.tuapp.restaurante.tenant.TenantContext.getTenant();
-                java.nio.file.Path rutaDirectorio = java.nio.file.Paths.get(uploadDir, tenantId != null ? tenantId : "public");
+                java.nio.file.Path rutaDirectorio = storage.root();
                 
                 if (!java.nio.file.Files.exists(rutaDirectorio)) {
                     java.nio.file.Files.createDirectories(rutaDirectorio);

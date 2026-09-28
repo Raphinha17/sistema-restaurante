@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 
 @Service
@@ -41,7 +42,26 @@ public class MovimientoInventarioService {
 
     @Transactional
     public MovimientoInventario registrarMovimiento(MovimientoInventario movimiento) {
-        Insumo insumo = insumoRepository.findById(movimiento.getInsumo().getId())
+        if (movimiento.getInsumo() == null || movimiento.getInsumo().getId() == null ||
+                movimiento.getCantidad() == null || movimiento.getTipoMovimiento() == null ||
+                (!"AJUSTE".equalsIgnoreCase(movimiento.getTipoMovimiento()) &&
+                        movimiento.getCantidad().signum() <= 0)) {
+            throw new IllegalArgumentException("Movimiento o cantidad inválida.");
+        }
+        if (!List.of("ENTRADA", "SALIDA", "MERMA", "AJUSTE")
+                .contains(movimiento.getTipoMovimiento().toUpperCase(java.util.Locale.ROOT))) {
+            throw new IllegalArgumentException("Tipo de movimiento inválido.");
+        }
+        try {
+            movimiento.setCantidad(movimiento.getCantidad().setScale(2, RoundingMode.UNNECESSARY));
+        } catch (ArithmeticException ex) {
+            throw new IllegalArgumentException("La cantidad de inventario admite dos decimales.");
+        }
+        if (movimiento.getCantidad().signum() == 0 ||
+                movimiento.getCantidad().abs().compareTo(new BigDecimal("99999999.99")) > 0) {
+            throw new IllegalArgumentException("Cantidad de inventario inválida.");
+        }
+        Insumo insumo = insumoRepository.lockById(movimiento.getInsumo().getId())
                 .orElseThrow(() -> new IllegalArgumentException("Insumo no encontrado"));
 
         // Se actualiza el stock dependiendo del tipo de movimiento
