@@ -11,6 +11,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
@@ -118,7 +119,7 @@ public class VentaController {
     public String procesarVentaMultiple(
             @RequestParam("productoId") List<Long> productoIds,
             @RequestParam("cantidadVendida") List<Integer> cantidades,
-            @RequestParam(value = "notas", required = false) List<String> notas,
+            @RequestParam MultiValueMap<String, String> formFields,
             @RequestParam(value = "metodoPago", defaultValue = "EFECTIVO") String metodoPago,
             @RequestParam(value = "montoEfectivo", defaultValue = "0") BigDecimal montoEfectivo,
             @RequestParam(value = "montoTarjeta", defaultValue = "0") BigDecimal montoTarjeta,
@@ -131,15 +132,18 @@ public class VentaController {
         try {
             Usuario usuarioAuth = usuarioService.buscarPorUsername(auth.getName()).orElseThrow();
             com.tuapp.restaurante.models.Venta v = ventaService.procesarVentasMultiples(
-                    productoIds, cantidades, notas, usuarioAuth.getId(),
+                    productoIds, cantidades, formFields.get("notas"), usuarioAuth.getId(),
                     metodoPago, montoEfectivo, montoTarjeta, mesaId, clienteId, esCanjeado, idempotencyKey);
             
             flash.addFlashAttribute("mensajeExito", "¡Venta procesada con éxito!");
             flash.addFlashAttribute("ultimoTicketId", v.getId());
+            flash.addFlashAttribute("ventaAceptadaKey", idempotencyKey);
         } catch (RuntimeException re) {
             flash.addFlashAttribute("mensajeError", "Error al procesar pedido: " + re.getMessage());
+            flash.addFlashAttribute("ventaRechazadaKey", idempotencyKey);
         } catch (Exception e) {
             flash.addFlashAttribute("mensajeError", "Error crítico: " + e.getMessage());
+            flash.addFlashAttribute("ventaRechazadaKey", idempotencyKey);
         }
         return "redirect:/pos";
     }

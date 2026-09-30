@@ -1,10 +1,12 @@
 package com.tuapp.restaurante.controllers;
 
 import com.tuapp.restaurante.services.AsistenciaService;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import java.util.UUID;
 
 @Controller
 @RequestMapping("/asistencia")
@@ -18,17 +20,21 @@ public class AsistenciaController {
 
     // Pantalla pública para empleados
     @GetMapping("/reloj")
-    public String relojAsistencia() {
+    public String relojAsistencia(Model model) {
+        model.addAttribute("requestId", UUID.randomUUID().toString());
         return "asistencia/reloj";
     }
 
     @PostMapping("/reloj")
-    public String registrarAsistencia(@RequestParam("pin") String pin, RedirectAttributes flash) {
+    public String registrarAsistencia(@RequestParam(value = "pin", required = false) String pin,
+                                      @RequestParam(value = "requestId", required = false) String requestId,
+                                      HttpServletRequest request, RedirectAttributes flash) {
         try {
-            String mensaje = asistenciaService.registrarAsistenciaPorPin(pin);
-            flash.addFlashAttribute("mensajeExito", mensaje);
+            AsistenciaService.MarkResult result = asistenciaService.registrarAsistenciaPorPin(
+                    pin, requestId, request.getRemoteAddr());
+            flash.addFlashAttribute(result.success() ? "mensajeExito" : "mensajeError", result.message());
         } catch (RuntimeException e) {
-            flash.addFlashAttribute("mensajeError", e.getMessage());
+            flash.addFlashAttribute("mensajeError", "No se pudo registrar la asistencia. Intenta de nuevo.");
         }
         return "redirect:/asistencia/reloj";
     }

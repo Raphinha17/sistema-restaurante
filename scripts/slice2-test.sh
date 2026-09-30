@@ -57,7 +57,9 @@ start_app() {
     -e DB_USER="$db_user" -e DB_PASSWORD="$db_password" \
     -e VENTRO_RESTAURANT_ID="$restaurant" -e VENTRO_BRANCH_ID="$branch" \
     -e VENTRO_BOOTSTRAP_ADMIN_USERNAME="$username" \
-    -e VENTRO_BOOTSTRAP_ADMIN_PASSWORD="$password" "$@" "$image" >/dev/null
+    -e VENTRO_BOOTSTRAP_ADMIN_PASSWORD="$password" \
+    -e VENTRO_ATTENDANCE_PIN_PEPPER=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY= \
+    "$@" "$image" >/dev/null
 }
 restaurant_a=00000000-0000-4000-8000-0000000000a1
 branch_a=00000000-0000-4000-8000-0000000000a2

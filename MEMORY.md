@@ -1,0 +1,46 @@
+# Ventro Resto · Memoria operativa
+
+## Estado actual
+
+- Slices 0–4 completados; el núcleo sigue en Spring Boot 3.2.4 / Java 21, PostgreSQL 15 y despliegues aislados por restaurante.
+- Checkpoint actual: commit `d016430f7ee55721f39fa416da8cdcbac2156a01` (`feat: harden restaurant core through slices 0-4`).
+- La arquitectura objetivo está definida en [`docs/target-architecture.md`](docs/target-architecture.md); no se ha elegido una arquitectura futura distinta.
+- Las decisiones de producto de Slice 5 están aceptadas y registradas en [`docs/slice5-product-decisions.md`](docs/slice5-product-decisions.md); Slice 5 aún no inicia.
+
+## Baselines y checkpoints
+
+- [`docs/manual-qa-2026-09-28.md`](docs/manual-qa-2026-09-28.md) es el baseline del QA manual. La auditoría técnica de B01–B10 y T01–T09 quedó completada y sus resultados, pruebas y backlog están en [`docs/technical-audit-2026-09-29.md`](docs/technical-audit-2026-09-29.md).
+- [`docs/performance-baseline.md`](docs/performance-baseline.md) conserva la medición histórica del estado previo a Slices 0–4; [`docs/slice4-critical-queries.md`](docs/slice4-critical-queries.md) documenta la comparación reproducible posterior con catálogos de 30 y 60 productos.
+- `./scripts/slice0-test.sh` valida build limpio, suite de integración sobre PostgreSQL descartable, repetición y arranque con `/login` HTTP 200. Los procedimientos de migración/restore y aislamiento A/B están en `scripts/slice1-test.sh` y `scripts/slice2-test.sh`.
+
+## Decisiones y trabajo completado
+
+- Mantener por ahora un monolito modular Spring Boot + PostgreSQL. El primer restaurante opera en despliegue aislado app + BD + uploads; no hay tenancy compartida.
+- Flyway versiona el esquema; Hibernate arranca con `validate`. Venta/POS, pagos, stock y saldos tienen validaciones, transacción e idempotencia según Slice 3.
+- P0-C cierra B06: V6 vincula cada cobro monetario al turno abierto y coordina venta/cierre mediante bloqueo transaccional. Exige cerrar turnos heredados antes de migrar y conserva ventas previas sin atribución; ver [`docs/p0-c-cash-shift.md`](docs/p0-c-cash-shift.md) y el [`contrato aprobado`](docs/checkout-cash-shift-contract.md). `slice0-test.sh` pasó 35 + 35 pruebas, arranque y `/login`; `slice1-test.sh` y `slice2-test.sh` pasaron. Los canjes 100 % por puntos siguen pendientes de decisión.
+- Slice 4 reduce consultas críticas sin cambiar contratos funcionales ni añadir índices. El mapa de slices y sus dependencias sigue en [`docs/target-architecture.md`](docs/target-architecture.md).
+- P0-A POS cerró B01 y B02: las notas vacías conservan una entrada por línea; carrito y subcuenta permanecen hasta confirmar la venta; los reintentos del mismo payload conservan idempotencia. Las notas se persisten al editar y se renderizan sin interpolarlas con `innerHTML`. `./scripts/slice0-test.sh` pasó con 23 pruebas y 23 en repetición; `scripts/pos-client-smoke.py` valida notas, fallo/reintento, split e idempotencia.
+- P0-B Asistencia cerró T07 y sus dos correcciones: V4 invalida PIN heredados en claro, exige restablecimiento con clave del despliegue, impone unicidad de PIN y una sola asistencia abierta mediante transacción e índice único; V5 guarda cada marca aceptada por `requestId` para que dos POST del mismo intento devuelvan el mismo resultado. El límite persistido cuenta solo PIN inválidos/inactivos. Historiales conservados; operación en [`docs/p0-b-attendance.md`](docs/p0-b-attendance.md). `./scripts/slice0-test.sh` pasó con 29 pruebas y 29 en repetición, arranque y `/login` HTTP 200; `scripts/slice1-test.sh` y `scripts/slice2-test.sh` también pasaron.
+
+## Comportamiento conocido y trabajo abierto
+
+- Las decisiones de producto aún no asentadas no deben convertirse en invariantes por suposición. Slice 3 conserva split como ventas separadas; su descripción de caja por intervalo corresponde al comportamiento anterior a P0-C. Ver [`docs/slice3-invariants.md`](docs/slice3-invariants.md) y [`docs/p0-c-cash-shift.md`](docs/p0-c-cash-shift.md).
+- El QA manual y la auditoría técnica describen hallazgos; las decisiones abiertas de producto no deben convertirse en invariantes por suposición. Consultar el informe técnico para causas, cobertura y riesgos; Slice 5 sigue sin iniciar.
+- El carrito global por pestaña/mesa sigue pendiente para P1; no se ha definido todavía un contexto de carrito por mesa.
+
+## Siguiente paso y posteriores
+
+1. Abordar P1/P2 en tareas separadas según [`docs/technical-audit-2026-09-29.md`](docs/technical-audit-2026-09-29.md), manteniendo la regresión con PostgreSQL descartable.
+2. Decidir por separado la política de canjes 100 % por puntos y, después, si se cumplen las condiciones para iniciar Slice 5.
+
+## Fuentes de verdad
+
+- Arquitectura y dependencias: [`docs/target-architecture.md`](docs/target-architecture.md).
+- QA manual: [`docs/manual-qa-2026-09-28.md`](docs/manual-qa-2026-09-28.md).
+- Auditoría técnica B01–B10/T01–T09 y backlog P0/P1/P2: [`docs/technical-audit-2026-09-29.md`](docs/technical-audit-2026-09-29.md).
+- Contrato de cobro monetario y turno de caja: [`docs/checkout-cash-shift-contract.md`](docs/checkout-cash-shift-contract.md).
+- Implementación y operación P0-C: [`docs/p0-c-cash-shift.md`](docs/p0-c-cash-shift.md).
+- Operación, clave y migración de asistencia P0-B: [`docs/p0-b-attendance.md`](docs/p0-b-attendance.md).
+- Baseline y resultados de rendimiento: [`docs/performance-baseline.md`](docs/performance-baseline.md) y [`docs/slice4-critical-queries.md`](docs/slice4-critical-queries.md).
+- Contratos y verificación por slice: [`docs/slice0-safety-net.md`](docs/slice0-safety-net.md), [`docs/slice1-migrations.md`](docs/slice1-migrations.md), [`docs/slice2-identity.md`](docs/slice2-identity.md), [`docs/slice3-invariants.md`](docs/slice3-invariants.md) y [`docs/slice4-critical-queries.md`](docs/slice4-critical-queries.md).
+- Procedimiento para agentes: [`AGENTS.md`](AGENTS.md). Ante discrepancias, contrastar documentación con código y migraciones actuales antes de cambiar comportamiento.

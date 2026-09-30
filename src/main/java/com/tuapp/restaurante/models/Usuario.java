@@ -34,8 +34,8 @@ public class Usuario implements Serializable {
     @Column(name = "activo", nullable = false, columnDefinition = "BOOLEAN DEFAULT true")
     private boolean activo = true;
 
-    @Column(name = "pin", length = 6)
-    private String pin;
+    @Column(name = "pin_digest", length = 64)
+    private String pinDigest;
 
     public Usuario() {}
 
@@ -59,6 +59,6 @@ public class Usuario implements Serializable {
     public void setRol(String rol) { this.rol = rol; }
     public boolean isActivo() { return activo; }
     public void setActivo(boolean activo) { this.activo = activo; }
-    public String getPin() { return pin; }
-    public void setPin(String pin) { this.pin = pin; }
+    public String getPinDigest() { return pinDigest; }
+    public void setPinDigest(String pinDigest) { this.pinDigest = pinDigest; }
 }

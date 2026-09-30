@@ -76,7 +76,7 @@
     </div>
 
     <!-- Mensajes Flash -->
-    <div th:if="${mensajeExito}" class="alert alert-success border-0 mb-4 d-flex align-items-center justify-content-between" style="background: rgba(16,185,129,0.2); color: #34d399;">
+    <div th:if="${mensajeExito}" id="pos-sale-success" th:data-sale-key="${ventaAceptadaKey}" class="alert alert-success border-0 mb-4 d-flex align-items-center justify-content-between" style="background: rgba(16,185,129,0.2); color: #34d399;">
         <div>
             <i class="bi bi-check-circle-fill me-2"></i>
             <span th:text="${mensajeExito}"></span>
@@ -90,7 +90,9 @@
             </a>
         </div>
     </div>
-    <div th:if="${mensajeError}" class="alert alert-danger border-0 mb-4" style="background: rgba(239,68,68,0.2); color: #f87171;" th:text="${mensajeError}"></div>
+    <div th:if="${mensajeError}" id="pos-sale-error" th:data-sale-key="${ventaRechazadaKey}" class="alert alert-danger border-0 mb-4" style="background: rgba(239,68,68,0.2); color: #f87171;">
+        <span th:text="${mensajeError}"></span>
+    </div>
 
     <!-- Filtros y Búsqueda -->
     <div class="row g-3 mb-4">
@@ -224,6 +226,7 @@
                                 <i class="bi bi-credit-card-2-front me-1"></i> Cobrar Pedido
                             </button>
                         </div>
+                        <button type="button" id="retry-split-payment" class="btn btn-sm btn-outline-warning mt-2 d-none" onclick="abrirModalPago(true)">Reintentar subcuenta pendiente</button>
                     </form>
                 </div>
             </div>
@@ -352,25 +355,49 @@
     let currentCategoryId = null;
     let isSplitActive = false;
     let splitCartToPay = [];
+    let pendingSale = null;
+    let splitSelection = [];
+
+    function saveCart() {
+        sessionStorage.setItem('pos_cart', JSON.stringify(cart));
+    }
+
+    function copyItems(items) {
+        return items.map(item => ({ ...item }));
+    }
 
     document.addEventListener('DOMContentLoaded', () => {
-        const hasSuccess = document.querySelector('.alert-success') !== null;
-        if (hasSuccess) {
-            const isSplit = sessionStorage.getItem('split_in_progress');
-            if (isSplit) {
-                sessionStorage.removeItem('split_in_progress');
-            } else {
-                sessionStorage.removeItem('pos_cart');
-            }
+        try {
+            const saved = sessionStorage.getItem('pos_cart');
+            if (saved) cart = JSON.parse(saved);
+            const pending = sessionStorage.getItem('pos_pending_sale');
+            if (pending) pendingSale = JSON.parse(pending);
+        } catch (e) {
+            pendingSale = null;
         }
-        
-        const saved = sessionStorage.getItem('pos_cart');
-        if (saved) {
-            try {
-                cart = JSON.parse(saved);
-                renderCart();
-            } catch(e) {}
+
+        const success = document.getElementById('pos-sale-success');
+        const error = document.getElementById('pos-sale-error');
+        if (pendingSale && success && success.dataset.saleKey === pendingSale.key) {
+            cart = pendingSale.remainingCart;
+            sessionStorage.removeItem('pos_pending_sale');
+            pendingSale = null;
+        } else if (pendingSale && error && error.dataset.saleKey === pendingSale.key) {
+            // El servidor rechazó este intento. El carrito sigue intacto y el mismo payload conserva su clave.
+            pendingSale.failed = true;
+            sessionStorage.setItem('pos_pending_sale', JSON.stringify(pendingSale));
         }
+        if (pendingSale && pendingSale.split) {
+            isSplitActive = true;
+            splitCartToPay = copyItems(pendingSale.attemptedCart);
+            splitSelection = cart.map((item, index) => ({
+                ...item,
+                qtySelected: splitCartToPay.find(line => line.cartIndex === index)?.cantidad || 0
+            }));
+            document.getElementById('retry-split-payment').classList.remove('d-none');
+        }
+        if (pendingSale) document.getElementById('select-cliente').value = pendingSale.clienteId || '';
+        renderCart();
     });
 
     function setCategory(catId, btn) {
@@ -458,8 +485,14 @@
     }
 
     function updateNota(index, text) {
-        if (index > -1) {
+        if (cart[index]) {
             cart[index].nota = text;
+            if (isSplitActive) {
+                splitCartToPay.filter(item => item.cartIndex === index).forEach(item => item.nota = text);
+                if (splitSelection[index]) splitSelection[index].nota = text;
+            }
+            saveCart();
+            renderHiddenInputs();
         }
     }
 
@@ -495,6 +528,18 @@
         document.getElementById('inp-efectivo-total').value = '';
         document.getElementById('cambio-display').textContent = '$0.00';
         selectPaymentTab('efectivo');
+        const lines = (isSplitActive ? splitCartToPay : cart).map(item =>
+            [item.id, item.cantidad, item.nota || '', item.canjeado]);
+        if (pendingSale && pendingSale.split === isSplitActive &&
+                JSON.stringify(pendingSale.attemptedCart.map(item =>
+                    [item.id, item.cantidad, item.nota || '', item.canjeado])) === JSON.stringify(lines)) {
+            document.getElementById('select-cliente').value = pendingSale.clienteId || '';
+            selectPaymentTab(pendingSale.paymentTab);
+            document.getElementById('inp-efectivo-total').value = pendingSale.cashInput || '';
+            document.getElementById('inp-mixto-tarjeta').value = pendingSale.cardInput || '';
+            if (pendingSale.paymentTab === 'efectivo') calcularCambio();
+            if (pendingSale.paymentTab === 'mixto') calcularMixto();
+        }
         new bootstrap.Modal(document.getElementById('modalPago')).show();
     }
 
@@ -588,104 +633,139 @@
         document.getElementById('field-montoTarjeta').value = tarjeta.toFixed(2);
         document.getElementById('field-clienteId').value = clienteId;
         
-        if (isSplitActive) {
-            // Subtract split items from main cart
-            splitCartToPay.forEach(splitItem => {
-                const idx = cart.findIndex(c => c.id === splitItem.id && c.canjeado === splitItem.canjeado);
-                if (idx > -1) {
-                    cart[idx].cantidad -= splitItem.cantidad;
-                    if (cart[idx].cantidad <= 0) {
-                        cart.splice(idx, 1);
-                    }
-                }
-            });
-            sessionStorage.setItem('pos_cart', JSON.stringify(cart));
-            sessionStorage.setItem('split_in_progress', 'true');
-        } else {
-            sessionStorage.removeItem('pos_cart');
+        const form = document.getElementById('checkout-form');
+        const targetCart = isSplitActive ? splitCartToPay : cart;
+        const attemptedCart = copyItems(targetCart);
+        const payload = JSON.stringify({
+            lines: attemptedCart.map(item => [item.id, item.cantidad, item.nota || '', item.canjeado]),
+            metodo, efectivo: efectivo.toFixed(2), tarjeta: tarjeta.toFixed(2), clienteId,
+            mesaId: form.querySelector('[name="mesaId"]')?.value || ''
+        });
+        if (pendingSale && !pendingSale.failed && pendingSale.signature !== payload) {
+            alert('El cobro anterior no tiene un resultado confirmado. Reintenta el mismo cobro o verifica el ticket antes de cambiarlo.');
+            return;
         }
-        
+        const key = pendingSale && pendingSale.signature === payload
+            ? pendingSale.key : crypto.randomUUID();
+        const remainingCart = copyItems(cart);
+        if (isSplitActive) {
+            attemptedCart.forEach(item => {
+                const remaining = remainingCart[item.cartIndex];
+                if (remaining) remaining.cantidad -= item.cantidad;
+            });
+        }
+        pendingSale = {
+            key, signature: payload, attemptedCart, split: isSplitActive, clienteId,
+            paymentTab: currentPaymentTab,
+            cashInput: document.getElementById('inp-efectivo-total').value,
+            cardInput: document.getElementById('inp-mixto-tarjeta').value,
+            remainingCart: isSplitActive ? remainingCart.filter(item => item.cantidad > 0) : [],
+            failed: false
+        };
+        sessionStorage.setItem('pos_pending_sale', JSON.stringify(pendingSale));
+        form.elements['idempotencyKey'].value = key;
         renderHiddenInputs();
-
-        // Enviar el formulario — el servidor redirigirá al ticket
-        // Para recibir el ticketId usamos el endpoint que redirige a /pos/ticket/{id}
-        document.getElementById('checkout-form').submit();
-    }
-
-    function confirmarYEnviar() {
-        renderHiddenInputs();
-        document.getElementById('checkout-form').submit();
+        document.getElementById('btn-confirmar-pago').disabled = true;
+        form.submit();
     }
 
     function renderHiddenInputs() {
         const hiddenInputs = document.getElementById('hidden-inputs');
-        let inputsHtml = '';
+        hiddenInputs.replaceChildren();
         const targetCart = isSplitActive ? splitCartToPay : cart;
         targetCart.forEach(item => {
-            const notaVal = item.nota || '';
-            inputsHtml += '<input type="hidden" name="productoId" value="' + item.id + '">';
-            inputsHtml += '<input type="hidden" name="cantidadVendida" value="' + item.cantidad + '">';
-            inputsHtml += '<input type="hidden" name="notas" value="' + notaVal + '">';
-            inputsHtml += '<input type="hidden" name="esCanjeado" value="' + item.canjeado + '">';
+            for (const [name, value] of Object.entries({
+                productoId: item.id,
+                cantidadVendida: item.cantidad,
+                notas: item.nota || '',
+                esCanjeado: item.canjeado
+            })) {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = name;
+                input.value = String(value);
+                hiddenInputs.appendChild(input);
+            }
         });
-        hiddenInputs.innerHTML = inputsHtml;
+    }
+
+    function appendText(parent, tag, className, value) {
+        const node = document.createElement(tag);
+        node.className = className;
+        node.textContent = value;
+        parent.appendChild(node);
+        return node;
+    }
+
+    function quantityButton(parent, icon, index, delta, forSplit = false) {
+        const button = appendText(parent, 'button', 'btn btn-sm btn-link text-muted p-0', '');
+        button.type = 'button';
+        button.style.textDecoration = 'none';
+        appendText(button, 'i', 'bi ' + icon, '');
+        button.addEventListener('click', () => forSplit ? changeSplitQty(index, delta) : changeQty(index, delta));
     }
 
     function renderCart() {
         const container = document.getElementById('cart-items');
         const btnVender = document.getElementById('btn-vender-final');
         const btnDividir = document.getElementById('btn-dividir');
-        
-        sessionStorage.setItem('pos_cart', JSON.stringify(cart));
+        saveCart();
+        container.replaceChildren();
+        btnVender.disabled = cart.length === 0;
+        if (btnDividir) btnDividir.disabled = cart.length === 0;
 
         if (cart.length === 0) {
-            container.innerHTML = '<p class="text-muted text-center py-4">No hay platillos seleccionados</p>';
+            appendText(container, 'p', 'text-muted text-center py-4', 'No hay platillos seleccionados');
             document.getElementById('total').innerText = '$0.00';
             document.getElementById('subtotal').innerText = '$0.00';
-            btnVender.disabled = true;
-            if (btnDividir) btnDividir.disabled = true;
-            document.getElementById('hidden-inputs').innerHTML = '';
+            renderHiddenInputs();
             return;
         }
 
-        btnVender.disabled = false;
-        if (btnDividir) btnDividir.disabled = false;
-        let html = '';
         let total = 0;
-
         cart.forEach((item, index) => {
             const sub = item.canjeado ? 0 : item.price * item.cantidad;
             const ptsTotal = item.canjeado ? item.puntosPrecio * item.cantidad : 0;
-            const notaVal = item.nota || '';
             total += sub;
-            html += '<div class="ticket-item flex-column align-items-stretch" style="border-bottom: 1px solid var(--border); padding: 0.75rem 0;">' +
-                        '<div class="d-flex justify-content-between align-items-center">' +
-                            '<div style="flex-grow:1">' +
-                                '<div class="fw-bold" style="font-size:0.9rem">' + (item.canjeado ? '🎁 ' : '') + item.name + '</div>' +
-                                '<div class="text-muted small" style="opacity:0.8">' + (item.canjeado ? 'Canje por ' + item.puntosPrecio + ' pts' : '$' + item.price.toFixed(2) + ' c/u') + '</div>' +
-                            '</div>' +
-                            '<div class="d-flex align-items-center gap-2" style="background:rgba(255,255,255,0.08); padding:2px 8px; border-radius:8px">' +
-                                '<button type="button" class="btn btn-sm btn-link text-muted p-0" style="text-decoration:none" onclick="changeQty(' + index + ', -1)"><i class="bi bi-dash-lg"></i></button>' +
-                                '<span class="px-2" style="font-size:0.9rem; font-weight:700; color:#fff">' + item.cantidad + '</span>' +
-                                '<button type="button" class="btn btn-sm btn-link text-muted p-0" style="text-decoration:none" onclick="changeQty(' + index + ', 1)"><i class="bi bi-plus-lg"></i></button>' +
-                            '</div>' +
-                            '<div class="ms-3 text-end" style="min-width:70px">' +
-                                '<div class="fw-bold" style="color:' + (item.canjeado ? '#a78bfa' : 'var(--text-main)') + '">' + (item.canjeado ? ptsTotal + ' pts' : '$' + sub.toFixed(2)) + '</div>' +
-                            '</div>' +
-                        '</div>' +
-                        '<div class="d-flex gap-2 mt-2 align-items-center">' +
-                            '<input type="text" class="form-control form-control-sm border-0" style="background:rgba(255,255,255,0.03); color:var(--primary); font-size:0.75rem; border-radius:6px; flex-grow:1" placeholder="Instrucción especial..." value="' + notaVal + '" oninput="updateNota(' + index + ', this.value)">';
-            
-            if (item.puntosPrecio > 0) {
-                html += '<button type="button" class="btn btn-sm ' + (item.canjeado ? 'btn-success' : 'btn-outline-warning') + '" style="font-size:0.7rem; border-radius:6px; padding: 2px 8px;" onclick="toggleCanje(' + index + ')">' +
-                        (item.canjeado ? '<i class="bi bi-cash"></i> Cobrar' : '<i class="bi bi-gift"></i> Canjear') +
-                        '</button>';
-            }
-            
-            html += '</div></div>';
-        });
+            const row = appendText(container, 'div', 'ticket-item flex-column align-items-stretch', '');
+            row.style.cssText = 'border-bottom:1px solid var(--border); padding:0.75rem 0';
+            const top = appendText(row, 'div', 'd-flex justify-content-between align-items-center', '');
+            const description = appendText(top, 'div', '', '');
+            description.style.flexGrow = '1';
+            const title = appendText(description, 'div', 'fw-bold', (item.canjeado ? '🎁 ' : '') + item.name);
+            title.style.fontSize = '0.9rem';
+            const price = appendText(description, 'div', 'text-muted small',
+                item.canjeado ? 'Canje por ' + item.puntosPrecio + ' pts' : '$' + item.price.toFixed(2) + ' c/u');
+            price.style.opacity = '0.8';
+            const qty = appendText(top, 'div', 'd-flex align-items-center gap-2', '');
+            qty.style.cssText = 'background:rgba(255,255,255,0.08); padding:2px 8px; border-radius:8px';
+            quantityButton(qty, 'bi-dash-lg', index, -1);
+            const qtyLabel = appendText(qty, 'span', 'px-2', String(item.cantidad));
+            qtyLabel.style.cssText = 'font-size:0.9rem; font-weight:700; color:#fff';
+            quantityButton(qty, 'bi-plus-lg', index, 1);
+            const amountBox = appendText(top, 'div', 'ms-3 text-end', '');
+            amountBox.style.minWidth = '70px';
+            const amount = appendText(amountBox, 'div', 'fw-bold',
+                item.canjeado ? ptsTotal + ' pts' : '$' + sub.toFixed(2));
+            amount.style.color = item.canjeado ? '#a78bfa' : 'var(--text-main)';
 
-        container.innerHTML = html;
+            const bottom = appendText(row, 'div', 'd-flex gap-2 mt-2 align-items-center', '');
+            const note = appendText(bottom, 'input', 'form-control form-control-sm border-0', '');
+            note.type = 'text';
+            note.placeholder = 'Instrucción especial...';
+            note.value = item.nota || '';
+            note.style.cssText = 'background:rgba(255,255,255,0.03); color:var(--primary); font-size:0.75rem; border-radius:6px; flex-grow:1';
+            note.addEventListener('input', () => updateNota(index, note.value));
+            if (item.puntosPrecio > 0) {
+                const redeem = appendText(bottom, 'button',
+                    'btn btn-sm ' + (item.canjeado ? 'btn-success' : 'btn-outline-warning'), '');
+                redeem.type = 'button';
+                redeem.style.cssText = 'font-size:0.7rem; border-radius:6px; padding:2px 8px';
+                appendText(redeem, 'i', item.canjeado ? 'bi bi-cash' : 'bi bi-gift', '');
+                redeem.appendChild(document.createTextNode(item.canjeado ? ' Cobrar' : ' Canjear'));
+                redeem.addEventListener('click', () => toggleCanje(index));
+            }
+        });
         document.getElementById('total').innerText = '$' + total.toFixed(2);
         document.getElementById('subtotal').innerText = '$' + total.toFixed(2);
         renderHiddenInputs();
@@ -693,11 +773,11 @@
     // ══════════════════════════════════════
     // MÓDULO DE DIVISIÓN DE CUENTAS
     // ══════════════════════════════════════
-    let splitSelection = []; // temporary array matching cart to store selected quantities
-
     function abrirModalDividir() {
         if (cart.length === 0) return;
-        splitSelection = cart.map(item => ({ ...item, qtySelected: 0 }));
+        if (!isSplitActive || splitSelection.length !== cart.length) {
+            splitSelection = cart.map(item => ({ ...item, qtySelected: 0 }));
+        }
         renderSplitItems();
         new bootstrap.Modal(document.getElementById('modalDividir')).show();
     }
@@ -712,44 +792,40 @@
 
     function renderSplitItems() {
         const container = document.getElementById('split-items-container');
-        let html = '';
+        container.replaceChildren();
         let total = 0;
-        
         splitSelection.forEach((item, idx) => {
             if (item.cantidad <= 0) return;
             const sub = item.canjeado ? 0 : item.price * item.qtySelected;
             total += sub;
-            html += `
-            <div class="d-flex justify-content-between align-items-center mb-3 p-3" style="background:rgba(255,255,255,0.05); border-radius:12px; border:1px solid rgba(255,255,255,0.1);">
-                <div style="flex-grow:1">
-                    <div class="fw-bold">${item.name}</div>
-                    <div class="small text-muted">${item.canjeado ? 'Canjeado' : '$' + item.price.toFixed(2) + ' c/u'} (Disp: ${item.cantidad})</div>
-                </div>
-                <div class="d-flex align-items-center gap-2" style="background:rgba(255,255,255,0.1); padding:2px 8px; border-radius:8px">
-                    <button type="button" class="btn btn-sm btn-link text-muted p-0" style="text-decoration:none" onclick="changeSplitQty(${idx}, -1)"><i class="bi bi-dash-lg"></i></button>
-                    <span class="px-2 fw-bold" style="color:#fff">${item.qtySelected}</span>
-                    <button type="button" class="btn btn-sm btn-link text-muted p-0" style="text-decoration:none" onclick="changeSplitQty(${idx}, 1)"><i class="bi bi-plus-lg"></i></button>
-                </div>
-                <div class="ms-3 text-end" style="min-width:60px">
-                    <div class="fw-bold text-success">$${sub.toFixed(2)}</div>
-                </div>
-            </div>`;
+            const row = appendText(container, 'div', 'd-flex justify-content-between align-items-center mb-3 p-3', '');
+            row.style.cssText = 'background:rgba(255,255,255,0.05); border-radius:12px; border:1px solid rgba(255,255,255,0.1)';
+            const description = appendText(row, 'div', '', '');
+            description.style.flexGrow = '1';
+            appendText(description, 'div', 'fw-bold', item.name);
+            appendText(description, 'div', 'small text-muted',
+                (item.canjeado ? 'Canjeado' : '$' + item.price.toFixed(2) + ' c/u') + ' (Disp: ' + item.cantidad + ')');
+            const qty = appendText(row, 'div', 'd-flex align-items-center gap-2', '');
+            qty.style.cssText = 'background:rgba(255,255,255,0.1); padding:2px 8px; border-radius:8px';
+            quantityButton(qty, 'bi-dash-lg', idx, -1, true);
+            const qtyLabel = appendText(qty, 'span', 'px-2 fw-bold', String(item.qtySelected));
+            qtyLabel.style.color = '#fff';
+            quantityButton(qty, 'bi-plus-lg', idx, 1, true);
+            const amountBox = appendText(row, 'div', 'ms-3 text-end', '');
+            amountBox.style.minWidth = '60px';
+            appendText(amountBox, 'div', 'fw-bold text-success', '$' + sub.toFixed(2));
         });
-        
-        container.innerHTML = html;
         document.getElementById('split-total-display').textContent = '$' + total.toFixed(2);
     }
 
     function procesarSubcuenta() {
         splitCartToPay = splitSelection
-            .filter(item => item.qtySelected > 0)
-            .map(item => ({ ...item, cantidad: item.qtySelected }));
-            
+            .map((item, index) => ({ ...item, cartIndex: index, cantidad: item.qtySelected }))
+            .filter(item => item.cantidad > 0);
         if (splitCartToPay.length === 0) {
             alert('Selecciona al menos un artículo para cobrar.');
             return;
         }
-
         isSplitActive = true;
         bootstrap.Modal.getInstance(document.getElementById('modalDividir')).hide();
         abrirModalPago(true);

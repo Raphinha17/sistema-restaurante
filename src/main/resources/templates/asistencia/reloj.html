@@ -125,6 +125,7 @@
         </div>
 
         <form th:action="@{/asistencia/reloj}" method="post" id="asistenciaForm">
+            <input type="hidden" name="requestId" th:value="${requestId}">
             <input type="hidden" name="pin" id="pinInput">
             <div class="pin-display" id="pinDisplay">_ _ _ _</div>
             

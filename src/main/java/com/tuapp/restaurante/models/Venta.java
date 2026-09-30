@@ -42,6 +42,10 @@ public class Venta {
     @JoinColumn(name = "cliente_id")
     private Cliente cliente;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "corte_caja_id")
+    private CorteCaja corteCaja;
+
     @Column(name = "puntos_ganados")
     private Integer puntosGanados = 0;
 
@@ -71,6 +75,8 @@ public class Venta {
     public void setMesa(Mesa mesa) { this.mesa = mesa; }
     public Cliente getCliente() { return cliente; }
     public void setCliente(Cliente cliente) { this.cliente = cliente; }
+    public CorteCaja getCorteCaja() { return corteCaja; }
+    public void setCorteCaja(CorteCaja corteCaja) { this.corteCaja = corteCaja; }
     public Integer getPuntosGanados() { return puntosGanados; }
     public void setPuntosGanados(Integer puntosGanados) { this.puntosGanados = puntosGanados; }
     public Integer getPuntosCanjeados() { return puntosCanjeados; }

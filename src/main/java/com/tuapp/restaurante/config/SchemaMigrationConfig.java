@@ -1,5 +1,6 @@
 package com.tuapp.restaurante.config;
 
+import com.tuapp.restaurante.services.AttendancePinCodec;
 import org.springframework.boot.autoconfigure.flyway.FlywayMigrationStrategy;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -12,8 +13,11 @@ import java.sql.Connection;
 public class SchemaMigrationConfig {
 
     @Bean
-    FlywayMigrationStrategy flywayMigrationStrategy(Environment environment) {
+    FlywayMigrationStrategy flywayMigrationStrategy(Environment environment, AttendancePinCodec pinCodec) {
         return flyway -> {
+            // Fallar antes de aplicar V4: sin esta clave, los PIN heredados quedarían invalidados
+            // y el despliegue no podría arrancar para restablecerlos.
+            pinCodec.secretCheck();
             if (flyway.getConfiguration().isBaselineOnMigrate()) {
                 throw new IllegalStateException("baselineOnMigrate no esta permitido; usar verificacion heredada explicita");
             }

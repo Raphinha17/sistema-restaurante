@@ -46,5 +46,11 @@ public interface VentaRepository extends JpaRepository<Venta, Long> {
 
     List<Venta> findByOrderByFechaDesc();
     List<Venta> findByFechaBetweenOrderByFechaDesc(LocalDateTime start, LocalDateTime end);
+    List<Venta> findByCorteCajaIdOrderByFechaDesc(Long corteCajaId);
+
+    // Compatibilidad del contador de tickets: los canjes sin cobro aún no tienen contrato de turno.
+    @Query(value = "select count(*) from ventas where total = 0 and corte_caja_id is null " +
+            "and fecha between :desde and :hasta", nativeQuery = true)
+    long contarSinCobroEnPeriodo(@Param("desde") LocalDateTime desde, @Param("hasta") LocalDateTime hasta);
 
 }

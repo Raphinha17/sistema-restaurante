@@ -45,6 +45,7 @@ public class UsuarioController {
     @PostMapping("/guardar")
     public String guardar(@Valid @ModelAttribute("usuario") Usuario usuario,
             BindingResult resultado,
+            @RequestParam(value = "pinNuevo", required = false) String pinNuevo,
             RedirectAttributes flash,
             Model model,
             jakarta.servlet.http.HttpServletRequest request) {
@@ -62,7 +63,7 @@ public class UsuarioController {
         }
 
         try {
-            usuarioService.registrarUsuario(usuario);
+            usuarioService.registrarUsuario(usuario, pinNuevo);
             flash.addFlashAttribute("mensajeExito", "Usuario creado exitosamente.");
         } catch (Exception e) {
             flash.addFlashAttribute("mensajeError", "Error: " + e.getMessage());
@@ -95,6 +96,8 @@ public class UsuarioController {
     @PostMapping("/actualizar")
     public String actualizar(@ModelAttribute("usuario") Usuario usuario,
             @RequestParam(value = "nuevaPassword", required = false) String nuevaPassword,
+            @RequestParam(value = "pinNuevo", required = false) String pinNuevo,
+            @RequestParam(value = "revocarPin", defaultValue = "false") boolean revocarPin,
             RedirectAttributes flash,
             Model model,
             jakarta.servlet.http.HttpServletRequest request) {
@@ -112,7 +115,7 @@ public class UsuarioController {
                 return "redirect:/usuarios";
             }
 
-            usuarioService.actualizar(usuario, nuevaPassword);
+            usuarioService.actualizar(usuario, nuevaPassword, pinNuevo, revocarPin);
             flash.addFlashAttribute("mensajeExito", "Usuario actualizado exitosamente.");
         } catch (Exception e) {
             flash.addFlashAttribute("mensajeError", "Error: " + e.getMessage());

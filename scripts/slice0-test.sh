@@ -55,6 +55,7 @@ maven() {
     -v "$stage_dir/.m2:/root/.m2" \
     -e VENTRO_BOOTSTRAP_ADMIN_USERNAME=admin \
     -e VENTRO_BOOTSTRAP_ADMIN_PASSWORD=slice0_disposable_only \
+    -e VENTRO_ATTENDANCE_PIN_PEPPER=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY= \
     maven:3.9.6-eclipse-temurin-21 mvn --batch-mode --no-transfer-progress "$@"
 }
 
@@ -71,6 +72,7 @@ docker run -d --rm --name "$app" --network "$network" \
   -e DB_USER=slice0 -e DB_PASSWORD=slice0_disposable_only \
   -e VENTRO_BOOTSTRAP_ADMIN_USERNAME=admin \
   -e VENTRO_BOOTSTRAP_ADMIN_PASSWORD=slice0_disposable_only \
+  -e VENTRO_ATTENDANCE_PIN_PEPPER=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY= \
   -e VENTRO_RESTAURANT_ID=00000000-0000-4000-8000-000000000001 \
   -e VENTRO_BRANCH_ID=00000000-0000-4000-8000-000000000002 \
   -e JPA_DDL_AUTO=validate \

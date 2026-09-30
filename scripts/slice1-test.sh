@@ -34,7 +34,9 @@ start_pg() {
     -e POSTGRES_DB="$1" -e POSTGRES_USER=slice1 \
     -e POSTGRES_PASSWORD=slice1_disposable_only postgres:15-alpine >/dev/null
   for _ in $(seq 1 60); do
-    if docker exec "$pg" pg_isready -U slice1 -d "$1" >/dev/null 2>&1; then return; fi
+    # El servidor temporal del entrypoint solo escucha en socket Unix; esperar
+    # TCP evita restaurar justo durante su parada y el arranque definitivo.
+    if docker exec "$pg" pg_isready -h 127.0.0.1 -U slice1 -d "$1" >/dev/null 2>&1; then return; fi
     sleep 1
   done
   fail "PostgreSQL descartable no arranco"
@@ -54,6 +56,7 @@ start_app() {
     -e DB_USER=slice1 -e DB_PASSWORD=slice1_disposable_only \
     -e VENTRO_BOOTSTRAP_ADMIN_USERNAME=admin \
     -e VENTRO_BOOTSTRAP_ADMIN_PASSWORD=slice1_disposable_only \
+    -e VENTRO_ATTENDANCE_PIN_PEPPER=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY= \
     -e VENTRO_RESTAURANT_ID=00000000-0000-4000-8000-000000000011 \
     -e VENTRO_BRANCH_ID=00000000-0000-4000-8000-000000000012 \
     -e UPLOAD_DIR=/uploads "$@" "$image" >/dev/null
@@ -79,18 +82,49 @@ stop_app() { docker rm -f "$1" >/dev/null; }
 mkdir -p "$stage_dir/uploads"
 start_pg ventro_fresh
 
-echo '== BD vacía: Flyway V1/V2/V3 + Hibernate validate =='
+echo '== Inventario V1 sobre BD descartable =='
+docker exec "$pg" createdb -U slice1 ventro_v1_inventory
+docker exec -i "$pg" psql -X -v ON_ERROR_STOP=1 -U slice1 -d ventro_v1_inventory -f - \
+  < "$repo_dir/src/main/resources/db/migration/V1__legacy_schema.sql" >/dev/null
+docker exec -i "$pg" psql -X -v ON_ERROR_STOP=1 -U slice1 -d ventro_v1_inventory -At -f - \
+  < "$repo_dir/src/main/resources/db/legacy-schema-manifest.sql" > "$stage_dir/v1.manifest"
+diff -u "$repo_dir/src/main/resources/db/legacy-schema-manifest.txt" \
+  "$stage_dir/v1.manifest" || fail 'V1 difiere del esquema heredado inventariado'
+
+echo '== Sin clave de asistencia: fallo antes de migrar =='
+no_pin_secret="ventro-slice1-no-pin-secret-${run_id}"
+start_app "$no_pin_secret" ventro_fresh -e VENTRO_ATTENDANCE_PIN_PEPPER=
+exited=false
+for _ in $(seq 1 60); do
+  if [ "$(docker inspect -f '{{.State.Running}}' "$no_pin_secret")" = false ]; then exited=true; break; fi
+  sleep 1
+done
+[ "$exited" = true ] || fail 'La app sin clave de asistencia no fue detenida'
+[ "$(docker inspect -f '{{.State.ExitCode}}' "$no_pin_secret")" != 0 ] || fail 'La app sin clave arranco'
+[ "$(sql ventro_fresh "select to_regclass('public.flyway_schema_history') is null")" = t ] \
+  || fail 'Se migró sin la clave de asistencia'
+stop_app "$no_pin_secret"
+
+echo '== BD vacía: Flyway V1–V6 + Hibernate validate =='
 fresh="ventro-slice1-fresh-${run_id}"
 start_app "$fresh" ventro_fresh
 wait_login "$fresh" >/dev/null
-[ "$(sql ventro_fresh "select string_agg(version || ':' || type, ',' order by installed_rank) from flyway_schema_history where success")" = '1:SQL,2:SQL,3:SQL' ] || fail 'V1/V2/V3 no aplicadas'
-docker exec -i "$pg" psql -X -v ON_ERROR_STOP=1 -U slice1 -d ventro_fresh -At -f - \
-  < "$repo_dir/src/main/resources/db/legacy-schema-manifest.sql" > "$stage_dir/fresh.manifest"
-# El inventario heredado representa solo V1; V2/V3 agregan objetos nuevos.
-rg -v 'deployment_identity|pos_sale_request|slice3_' "$stage_dir/fresh.manifest" > "$stage_dir/v1.manifest"
-diff -u "$repo_dir/src/main/resources/db/legacy-schema-manifest.txt" \
-  "$stage_dir/v1.manifest" || fail 'V1 difiere del esquema heredado inventariado'
+[ "$(sql ventro_fresh "select string_agg(version || ':' || type, ',' order by installed_rank) from flyway_schema_history where success")" = '1:SQL,2:SQL,3:SQL,4:SQL,5:SQL,6:SQL' ] || fail 'V1–V6 no aplicadas'
 stop_app "$fresh"
+
+echo '== Clave de PIN incorrecta: rechazo de BD existente =='
+wrong_pepper="$(printf 'abcdefghijklmnopqrstuvwxyzABCDEF' | base64 -w0)"
+wrong_secret="ventro-slice1-wrong-pin-secret-${run_id}"
+start_app "$wrong_secret" ventro_fresh -e VENTRO_ATTENDANCE_PIN_PEPPER="$wrong_pepper"
+exited=false
+for _ in $(seq 1 60); do
+  if [ "$(docker inspect -f '{{.State.Running}}' "$wrong_secret")" = false ]; then exited=true; break; fi
+  sleep 1
+done
+[ "$exited" = true ] || fail 'La app con clave incorrecta no fue detenida'
+[ "$(docker inspect -f '{{.State.ExitCode}}' "$wrong_secret")" != 0 ] || fail 'La app con clave incorrecta arranco'
+[ "$(sql ventro_fresh 'select count(*) from flyway_schema_history')" = 6 ] || fail 'La clave incorrecta alteró las migraciones'
+stop_app "$wrong_secret"
 
 echo '== Fixture heredado independiente y caso incompatible =='
 docker exec "$pg" createdb -U slice1 ventro_legacy
@@ -150,20 +184,23 @@ start_app "$legacy" ventro_legacy \
   -e VENTRO_LEGACY_BASELINE_REQUESTED=true \
   -e VENTRO_LEGACY_BASELINE_DATABASE=ventro_legacy
 wait_login "$legacy" >/dev/null
-[ "$(sql ventro_legacy "select string_agg(version || ':' || type, ',' order by installed_rank) from flyway_schema_history where success")" = '1:BASELINE,2:SQL,3:SQL' ] \
-  || fail 'No se establecio baseline V1 ni se aplicaron V2/V3'
+[ "$(sql ventro_legacy "select string_agg(version || ':' || type, ',' order by installed_rank) from flyway_schema_history where success")" = '1:BASELINE,2:SQL,3:SQL,4:SQL,5:SQL,6:SQL' ] \
+  || fail 'No se establecio baseline V1 ni se aplicaron V2–V6'
 [ "$(sql ventro_legacy "select count(*) from categoria where nombre='Menu sintetico'")" = 1 ] \
   || fail 'El baseline altero datos'
 stop_app "$legacy"
 repeat="ventro-slice1-repeat-${run_id}"
 start_app "$repeat" ventro_legacy
 wait_login "$repeat" >/dev/null
-[ "$(sql ventro_legacy 'select count(*) from flyway_schema_history')" = 3 ] || fail 'La repeticion cambio el historial'
+[ "$(sql ventro_legacy 'select count(*) from flyway_schema_history')" = 6 ] || fail 'La repeticion cambio el historial'
 stop_app "$repeat"
 
 echo '== Backup validado, destrucción y restore de BD + archivos =='
 sql ventro_legacy "insert into clientes(nombre,tipo,puntos,saldo_credito,limite_credito,total_gastado,fecha_registro,activo) values ('Cliente sintetico','NORMAL',0,0,0,42,now(),true)" >/dev/null
-sql ventro_legacy "insert into ventas(fecha,total,metodo_pago,monto_efectivo,monto_tarjeta,cambio,usuario_id,cliente_id) select now(),42,'EFECTIVO',42,0,0,u.id,c.id from usuario u, clientes c where u.username='admin' and c.nombre='Cliente sintetico'" >/dev/null
+sql ventro_legacy "insert into corte_caja(fecha_apertura,monto_inicial,estado,total_efectivo,total_tarjeta,total_ventas,total_retiros,usuario_id) select now(),0,'ABIERTO',0,0,0,0,id from usuario where username='admin'" >/dev/null
+sql ventro_legacy "insert into ventas(fecha,total,metodo_pago,monto_efectivo,monto_tarjeta,cambio,usuario_id,cliente_id,corte_caja_id) select now(),42,'EFECTIVO',42,0,0,u.id,c.id,cc.id from usuario u, clientes c, corte_caja cc where u.username='admin' and c.nombre='Cliente sintetico'" >/dev/null
+# Fila sintética equivalente a una venta anterior a V6: el dump debe preservar la exención.
+sql ventro_legacy "insert into ventas(fecha,total,metodo_pago,monto_efectivo,monto_tarjeta,cambio,usuario_id,legacy_sin_turno) select now()-interval '1 day',7,'EFECTIVO',7,0,0,id,true from usuario where username='admin'" >/dev/null
 printf 'archivo sintetico de Ventro\n' > "$stage_dir/uploads/comprobante.txt"
 file_hash="$(sha256sum "$stage_dir/uploads/comprobante.txt" | cut -d ' ' -f 1)"
 docker exec "$pg" pg_dump -Fc --no-owner --no-privileges -U slice1 -d ventro_legacy \
@@ -183,8 +220,10 @@ tar -xf "$stage_dir/uploads.tar" -C "$stage_dir/uploads"
   || fail 'El archivo restaurado difiere'
 [ "$(sql ventro_legacy "select count(*) from categoria where nombre='Menu sintetico'")" = 1 ] \
   || fail 'Falta el catalogo restaurado'
-[ "$(sql ventro_legacy 'select sum(total) from ventas')" = 42.00 ] || fail 'Difiere el total de ventas'
-[ "$(sql ventro_legacy 'select count(*) from flyway_schema_history')" = 3 ] || fail 'Falta historial restaurado'
+[ "$(sql ventro_legacy 'select sum(total) from ventas')" = 49.00 ] || fail 'Difiere el total de ventas'
+[ "$(sql ventro_legacy 'select count(*) from ventas where corte_caja_id is null and legacy_sin_turno')" = 1 ] \
+  || fail 'La venta histórica perdió su estado después del restore'
+[ "$(sql ventro_legacy 'select count(*) from flyway_schema_history')" = 6 ] || fail 'Falta historial restaurado'
 restored="ventro-slice1-restored-${run_id}"
 start_app "$restored" ventro_legacy
 restored_port="$(wait_login "$restored")"
@@ -204,4 +243,4 @@ curl --silent --fail "http://127.0.0.1:${restored_port}/uploads/comprobante.txt"
   -o "$stage_dir/http-file.txt" || fail 'Archivo restaurado no disponible por HTTP'
 [ "$(sha256sum "$stage_dir/http-file.txt" | cut -d ' ' -f 1)" = "$file_hash" ] \
   || fail 'El archivo HTTP difiere del respaldo'
-echo 'OK: V1/V2/V3 desde vacío, baseline compatible, rechazo incompatible, repetición y restore verificables.'
+echo 'OK: V1–V6 desde vacío, baseline compatible, rechazo incompatible, repetición y restore verificables.'

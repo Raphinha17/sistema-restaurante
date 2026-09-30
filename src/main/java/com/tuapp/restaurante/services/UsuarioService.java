@@ -9,6 +9,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,15 +21,18 @@ import java.util.Optional;
 public class UsuarioService implements UserDetailsService {
 
 
-    public UsuarioService(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder, ConfiguracionService configuracionService) {
+    public UsuarioService(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder,
+                          ConfiguracionService configuracionService, AttendancePinCodec pinCodec) {
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
         this.configuracionService = configuracionService;
+        this.pinCodec = pinCodec;
     }
 
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
     private final ConfiguracionService configuracionService;
+    private final AttendancePinCodec pinCodec;
 
     /** Carga el usuario por username para Spring Security (login). */
     @Override
@@ -54,7 +58,7 @@ public class UsuarioService implements UserDetailsService {
 
     /** Registra un nuevo usuario encriptando su contrasena. */
     @Transactional
-    public Usuario registrarUsuario(Usuario usuario) {
+    public Usuario registrarUsuario(Usuario usuario, String pinNuevo) {
         if (usuarioRepository.existsByUsername(usuario.getUsername())) {
             throw new IllegalArgumentException(
                     "Ya existe un usuario con el username: " + usuario.getUsername());
@@ -69,11 +73,16 @@ public class UsuarioService implements UserDetailsService {
             }
         }
 
-        if (usuario.getPin() != null && usuario.getPin().isBlank()) {
-            usuario.setPin(null);
+        usuario.setPinDigest(null);
+        if (pinNuevo != null && !pinNuevo.isBlank()) {
+            String digest = pinCodec.pinDigest(pinNuevo);
+            if (usuarioRepository.existsByPinDigest(digest)) {
+                throw new IllegalArgumentException("El PIN ya está asignado a otro usuario.");
+            }
+            usuario.setPinDigest(digest);
         }
         usuario.setPassword(passwordEncoder.encode(usuario.getPassword()));
-        return usuarioRepository.save(usuario);
+        return saveWithUniquePin(usuario);
     }
 
     /**
@@ -82,7 +91,8 @@ public class UsuarioService implements UserDetailsService {
      * Si viene rellena, la re-encripta con BCrypt.
      */
     @Transactional
-    public Usuario actualizar(Usuario usuarioEditado, String nuevaPassword) {
+    public Usuario actualizar(Usuario usuarioEditado, String nuevaPassword,
+                              String pinNuevo, boolean revocarPin) {
         Usuario existente = usuarioRepository.findById(usuarioEditado.getId())
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Usuario no encontrado con ID: " + usuarioEditado.getId()));
@@ -108,18 +118,35 @@ public class UsuarioService implements UserDetailsService {
         
         existente.setActivo(usuarioEditado.isActivo());
         
-        // Manejar PIN opcional
-        if (usuarioEditado.getPin() != null && !usuarioEditado.getPin().isBlank()) {
-            existente.setPin(usuarioEditado.getPin());
-        } else {
-            existente.setPin(null);
+        if (revocarPin && pinNuevo != null && !pinNuevo.isBlank()) {
+            throw new IllegalArgumentException("No se puede asignar y revocar el PIN en la misma operación.");
+        }
+        if (revocarPin) {
+            existente.setPinDigest(null);
+        } else if (pinNuevo != null && !pinNuevo.isBlank()) {
+            String digest = pinCodec.pinDigest(pinNuevo);
+            if (usuarioRepository.existsByPinDigestAndIdNot(digest, existente.getId())) {
+                throw new IllegalArgumentException("El PIN ya está asignado a otro usuario.");
+            }
+            existente.setPinDigest(digest);
         }
 
         if (nuevaPassword != null && !nuevaPassword.isBlank()) {
             existente.setPassword(passwordEncoder.encode(nuevaPassword));
         }
 
-        return usuarioRepository.save(existente);
+        return saveWithUniquePin(existente);
+    }
+
+    private Usuario saveWithUniquePin(Usuario usuario) {
+        try {
+            return usuarioRepository.saveAndFlush(usuario);
+        } catch (DataIntegrityViolationException exception) {
+            if (exception.getMostSpecificCause().getMessage().contains("usuario_pin_digest_unique")) {
+                throw new IllegalArgumentException("El PIN ya está asignado a otro usuario.");
+            }
+            throw exception;
+        }
     }
 
     /** Lista todos los usuarios. */

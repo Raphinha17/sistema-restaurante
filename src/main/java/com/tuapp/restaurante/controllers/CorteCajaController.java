@@ -95,9 +95,7 @@ public class CorteCajaController {
         CorteCaja caja = corteCajaRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Turno no encontrado"));
 
-        // Sumar ventas desde apertura del turno
-        List<Venta> ventasTurno = ventaRepository.findByFechaBetweenOrderByFechaDesc(
-                caja.getFechaApertura(), LocalDateTime.now());
+        List<Venta> ventasTurno = ventaRepository.findByCorteCajaIdOrderByFechaDesc(caja.getId());
 
         BigDecimal totalEfectivo = ventasTurno.stream()
                 .map(v -> (v.getMontoEfectivo() != null ? v.getMontoEfectivo() : BigDecimal.ZERO)
@@ -117,6 +115,8 @@ public class CorteCajaController {
 
         model.addAttribute("caja", caja);
         model.addAttribute("ventasTurno", ventasTurno);
+        model.addAttribute("ticketsTurno", ventasTurno.size() + ventaRepository.contarSinCobroEnPeriodo(
+                caja.getFechaApertura(), caja.getFechaCierre() == null ? LocalDateTime.now() : caja.getFechaCierre()));
         model.addAttribute("totalEfectivo", totalEfectivo);
         model.addAttribute("totalTarjeta", totalTarjeta);
         model.addAttribute("totalVentas", totalVentas);
@@ -135,15 +135,14 @@ public class CorteCajaController {
             flash.addFlashAttribute("mensajeError", "Monto contado inválido.");
             return "redirect:/caja";
         }
-        CorteCaja caja = corteCajaRepository.findById(id)
+        CorteCaja caja = corteCajaRepository.lockById(id)
                 .orElseThrow(() -> new RuntimeException("Turno no encontrado"));
         if (!"ABIERTO".equals(caja.getEstado())) {
             flash.addFlashAttribute("mensajeError", "El turno ya está cerrado.");
             return "redirect:/caja";
         }
 
-        List<Venta> ventasTurno = ventaRepository.findByFechaBetweenOrderByFechaDesc(
-                caja.getFechaApertura(), LocalDateTime.now());
+        List<Venta> ventasTurno = ventaRepository.findByCorteCajaIdOrderByFechaDesc(caja.getId());
 
         BigDecimal totalEfectivo = ventasTurno.stream()
                 .map(v -> (v.getMontoEfectivo() != null ? v.getMontoEfectivo() : BigDecimal.ZERO)

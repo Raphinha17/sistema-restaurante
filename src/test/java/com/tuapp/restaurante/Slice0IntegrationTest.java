@@ -4,10 +4,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.FlywayException;
+import org.flywaydb.core.api.MigrationVersion;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.core.env.Environment;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.test.context.ActiveProfiles;
@@ -16,6 +19,8 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mock.web.MockMultipartFile;
 import com.tuapp.restaurante.services.VentaService;
+import com.tuapp.restaurante.services.UsuarioService;
+import com.tuapp.restaurante.models.Usuario;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -27,6 +32,8 @@ import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.Future;
+import javax.sql.DataSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -47,6 +54,9 @@ class Slice0IntegrationTest {
     @Autowired PasswordEncoder encoder;
     @Autowired Flyway flyway;
     @Autowired VentaService ventaService;
+    @Autowired UsuarioService usuarioService;
+    @Autowired Environment environment;
+    @Autowired DataSource dataSource;
 
     @BeforeEach
     void datosSinteticosNuevos() {
@@ -54,8 +64,9 @@ class Slice0IntegrationTest {
         assertThat(database).isEqualTo("ventro_slice0");
         List<String> tables = db.queryForList(
                 "select tablename from pg_tables where schemaname='public' " +
-                "and tablename not in ('flyway_schema_history','deployment_identity','pos_sale_request') order by tablename", String.class);
-        assertThat(tables).hasSize(18);
+                "and tablename not in ('flyway_schema_history','deployment_identity','pos_sale_request'," +
+                "'attendance_pin_config') order by tablename", String.class);
+        assertThat(tables).hasSize(20);
         db.execute("TRUNCATE TABLE pos_sale_request");
         db.execute("TRUNCATE TABLE " + tables.stream().map(t -> "public.\"" + t + "\"")
                 .reduce((a, b) -> a + ", " + b).orElseThrow() + " RESTART IDENTITY CASCADE");
@@ -63,6 +74,11 @@ class Slice0IntegrationTest {
             db.update("insert into usuario(username,password,nombre_completo,rol,activo) values (?,?,?,?,true)",
                     role.toLowerCase(), encoder.encode("synthetic-pass"), "Prueba " + role, "ROLE_" + role);
         }
+        // Los contratos de venta existentes se ejecutan con turno; los casos sin turno lo retiran explícitamente.
+        db.update("insert into corte_caja(fecha_apertura,monto_inicial,estado,total_efectivo,total_tarjeta," +
+                "total_ventas,total_retiros,usuario_id) select timezone('America/Monterrey', now())," +
+                "100,'ABIERTO',0,0,0,0,id " +
+                "from usuario where username='admin'");
     }
 
     private SecurityMockMvcRequestPostProcessors.UserRequestPostProcessor admin() {
@@ -110,12 +126,255 @@ class Slice0IntegrationTest {
                 .andExpect(redirectedUrl("/pos")).andReturn();
     }
 
+    private void assignPin(String username, String role, String pin) {
+        long userId = id("select id from usuario where username=?", username);
+        Usuario edited = new Usuario(userId, username, "", "Prueba " + role, "ROLE_" + role);
+        edited.setActivo(true);
+        usuarioService.actualizar(edited, null, pin, false);
+    }
+
+    private MvcResult clock(String pin, String address) throws Exception {
+        return clock(pin, address, UUID.randomUUID().toString());
+    }
+
+    private MvcResult clock(String pin, String address, String requestId) throws Exception {
+        return mvc.perform(post("/asistencia/reloj").with(csrf())
+                .with(request -> { request.setRemoteAddr(address); return request; })
+                .param("pin", pin).param("requestId", requestId))
+                .andExpect(redirectedUrl("/asistencia/reloj")).andReturn();
+    }
+
+    private String renderedClockRequestId() throws Exception {
+        MvcResult page = mvc.perform(get("/asistencia/reloj")).andExpect(status().isOk()).andReturn();
+        String key = (String) page.getModelAndView().getModel().get("requestId");
+        assertThat(key).isNotNull();
+        assertThat(page.getResponse().getContentAsString()).contains("name=\"requestId\"").contains(key);
+        return key;
+    }
+
+    @Test
+    void asistenciaPinProtegidoEntradaSalidaEHistorial() throws Exception {
+        assignPin("mesero", "MESERO", "135790");
+        assertThat(renderedClockRequestId()).isNotEqualTo(renderedClockRequestId());
+        long employee = id("select id from usuario where username='mesero'");
+        String digest = db.queryForObject("select pin_digest from usuario where id=?", String.class, employee);
+        assertThat(digest).matches("[0-9a-f]{64}").doesNotContain("135790");
+        assertThat(db.queryForObject("select count(*) from information_schema.columns " +
+                "where table_name='usuario' and column_name='pin'", Long.class)).isZero();
+        String usersHtml = mvc.perform(get("/usuarios").with(admin())).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(usersHtml).doesNotContain("135790", digest).contains("data-pin-configurado=\"true\"");
+
+        assertThat(clock("135790", "192.0.2.11").getFlashMap().get("mensajeExito").toString())
+                .contains("Entrada registrada");
+        assertThat(count("asistencia")).isEqualTo(1);
+        assertThat(clock("135790", "192.0.2.11").getFlashMap().get("mensajeExito").toString())
+                .contains("Salida registrada");
+        assertThat(db.queryForObject("select count(*) from asistencia where usuario_id=? and hora_salida is null",
+                Long.class, employee)).isZero();
+        assertThat(db.queryForObject("select horas_trabajadas from asistencia where usuario_id=?",
+                Double.class, employee)).isNotNull();
+        mvc.perform(get("/asistencia/reporte").with(admin())).andExpect(status().isOk());
+
+        // Un campo vacío conserva la asignación; revocación explícita la elimina.
+        Usuario edited = new Usuario(employee, "mesero", "", "Prueba MESERO", "ROLE_MESERO");
+        edited.setActivo(true);
+        usuarioService.actualizar(edited, "", "", false);
+        assertThat(db.queryForObject("select pin_digest from usuario where id=?", String.class, employee))
+                .isEqualTo(digest);
+        usuarioService.actualizar(edited, "", "", true);
+        assertThat(db.queryForObject("select pin_digest from usuario where id=?", String.class, employee)).isNull();
+    }
+
+    @Test
+    void asistenciaRechazaPinIncorrectoInactivoYDuplicado() throws Exception {
+        assignPin("mesero", "MESERO", "246802");
+        assertThat(clock("000000", "192.0.2.12").getFlashMap().get("mensajeError").toString())
+                .contains("PIN incorrecto");
+        assertThat(db.queryForObject("select attempt_count from attendance_pin_attempt", Integer.class)).isEqualTo(1);
+        assertThat(count("asistencia")).isZero();
+        assertThatThrownBy(() -> assignPin("cocinero", "COCINERO", "246802"))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("PIN ya está asignado");
+        assertThat(db.queryForObject("select pin_digest from usuario where username='cocinero'", String.class)).isNull();
+        String digest = db.queryForObject("select pin_digest from usuario where username='mesero'", String.class);
+        assertThatThrownBy(() -> db.update("update usuario set pin_digest=? where username='cocinero'", digest))
+                .hasMessageContaining("usuario_pin_digest_unique");
+        db.update("update usuario set activo=false where username='mesero'");
+        assertThat(clock("246802", "192.0.2.13").getFlashMap().get("mensajeError").toString())
+                .contains("usuario inactivo");
+        assertThat(db.queryForObject("select count(*) from attendance_pin_attempt " +
+                "where attempt_count=1", Long.class)).isEqualTo(2L);
+        assertThat(count("asistencia")).isZero();
+    }
+
+    @Test
+    void relojPublicoLimitaIntentosEnServidorYReabreVentana() throws Exception {
+        assignPin("mesero", "MESERO", "101010");
+        for (int attempt = 0; attempt < 8; attempt++) {
+            assertThat(clock("999999", "192.0.2.14").getFlashMap().get("mensajeError").toString())
+                    .contains("PIN incorrecto");
+        }
+        assertThat(clock("101010", "192.0.2.14").getFlashMap().get("mensajeExito").toString())
+                .contains("Entrada registrada");
+        assertThat(db.queryForObject("select attempt_count from attendance_pin_attempt", Integer.class)).isEqualTo(8);
+        assertThat(clock("999999", "192.0.2.14").getFlashMap().get("mensajeError").toString())
+                .contains("PIN incorrecto");
+        assertThat(clock("999999", "192.0.2.14").getFlashMap().get("mensajeError").toString())
+                .contains("PIN incorrecto");
+        assertThat(db.queryForObject("select attempt_count from attendance_pin_attempt", Integer.class)).isEqualTo(10);
+        assertThat(clock("101010", "192.0.2.14").getFlashMap().get("mensajeError").toString())
+                .contains("Demasiados intentos");
+        assertThat(count("asistencia")).isEqualTo(1);
+        db.update("update attendance_pin_attempt set window_started_at=now()-interval '11 minutes'");
+        assertThat(clock("101010", "192.0.2.14").getFlashMap().get("mensajeExito").toString())
+                .contains("Salida registrada");
+        assertThat(db.queryForObject("select attempt_count from attendance_pin_attempt", Integer.class)).isZero();
+    }
+
+    @Test
+    void fichajesValidosDeKioscoCompartidoNoConsumenPresupuesto() throws Exception {
+        assignPin("mesero", "MESERO", "101011");
+        for (int mark = 0; mark < 12; mark++) {
+            assertThat(clock("101011", "192.0.2.15").getFlashMap().get("mensajeExito")).isNotNull();
+        }
+        assertThat(count("asistencia")).isEqualTo(6);
+        assertThat(db.queryForObject("select attempt_count from attendance_pin_attempt", Integer.class)).isZero();
+    }
+
+    @Test
+    void asistenciaIdempotenteConcurrenteYRestriccionSqlImpidenDosEntradasAbiertas() throws Exception {
+        assignPin("mesero", "MESERO", "112233");
+        long employee = id("select id from usuario where username='mesero'");
+        String requestId = renderedClockRequestId();
+        var pool = Executors.newFixedThreadPool(2);
+        var start = new CountDownLatch(1);
+        try {
+            Future<MvcResult> first = pool.submit(() -> { start.await(); return clock("112233", "192.0.2.16", requestId); });
+            Future<MvcResult> second = pool.submit(() -> { start.await(); return clock("112233", "192.0.2.16", requestId); });
+            start.countDown();
+            String firstMessage = first.get(10, TimeUnit.SECONDS).getFlashMap().get("mensajeExito").toString();
+            String secondMessage = second.get(10, TimeUnit.SECONDS).getFlashMap().get("mensajeExito").toString();
+            assertThat(firstMessage).contains("Entrada registrada").isEqualTo(secondMessage);
+            assertThat(clock("112233", "192.0.2.16", requestId).getFlashMap().get("mensajeExito"))
+                    .isEqualTo(firstMessage);
+        } finally {
+            pool.shutdownNow();
+        }
+        assertThat(count("asistencia")).isEqualTo(1);
+        assertThat(db.queryForObject("select count(*) from asistencia where usuario_id=? and hora_salida is null",
+                Long.class, employee)).isEqualTo(1);
+        assertThat(count("attendance_mark_request")).isEqualTo(1);
+        assertThatThrownBy(() -> db.update("insert into asistencia(hora_entrada,usuario_id) values (now(),?)", employee))
+                .hasMessageContaining("asistencia_una_abierta_por_usuario");
+        String exitId = renderedClockRequestId();
+        assertThat(exitId).isNotEqualTo(requestId);
+        assertThat(clock("112233", "192.0.2.16", exitId).getFlashMap().get("mensajeExito").toString())
+                .contains("Salida registrada");
+        assertThat(count("asistencia")).isEqualTo(1);
+        assertThat(db.queryForObject("select count(*) from asistencia where usuario_id=? and hora_salida is null",
+                Long.class, employee)).isZero();
+    }
+
+    @Test
+    void migracionV4InvalidaPinHeredadoConservaHistorialYRechazaDuplicadosAbiertos() throws Exception {
+        String name = "ventro_attendance_" + UUID.randomUUID().toString().replace("-", "");
+        String url;
+        try (var connection = dataSource.getConnection()) {
+            url = connection.getMetaData().getURL().replaceFirst("/[^/]+$", "/" + name);
+        }
+        db.execute("create database " + name);
+        DriverManagerDataSource isolated = new DriverManagerDataSource(url,
+                environment.getRequiredProperty("spring.datasource.username"),
+                environment.getRequiredProperty("spring.datasource.password"));
+        JdbcTemplate local = new JdbcTemplate(isolated);
+        try {
+            Flyway toV3 = Flyway.configure().dataSource(isolated).locations("classpath:db/migration")
+                    .target(MigrationVersion.fromVersion("3")).load();
+            assertThat(toV3.migrate().migrationsExecuted).isEqualTo(3);
+            long employee = local.queryForObject("insert into usuario(username,password,nombre_completo,rol,activo,pin) " +
+                    "values ('empleado','synthetic','Empleado','ROLE_MESERO',true,'1234') returning id", Long.class);
+            local.update("insert into asistencia(usuario_id,hora_entrada,hora_salida,horas_trabajadas) " +
+                    "values (?,now()-interval '2 days',now()-interval '2 days'+interval '8 hours',8)", employee);
+            local.update("insert into asistencia(usuario_id,hora_entrada) values (?,now()-interval '1 hour')", employee);
+            local.update("insert into asistencia(usuario_id,hora_entrada) values (?,now()-interval '30 minutes')", employee);
+            Flyway all = Flyway.configure().dataSource(isolated).locations("classpath:db/migration").load();
+            assertThatThrownBy(all::migrate).isInstanceOf(FlywayException.class)
+                    .hasMessageContaining("asistencias abiertas duplicadas");
+            assertThat(local.queryForObject("select count(*) from asistencia", Long.class)).isEqualTo(3);
+            assertThat(local.queryForObject("select pin from usuario where id=?", String.class, employee))
+                    .isEqualTo("1234");
+            // Reconciliación explícita solo de este fixture, sin inventar una salida en la migración.
+            local.update("update asistencia set hora_salida=hora_entrada + interval '5 minutes', " +
+                    "horas_trabajadas=5.0/60 where usuario_id=? and hora_entrada < " +
+                    "(select max(hora_entrada) from asistencia where usuario_id=? and hora_salida is null) " +
+                    "and hora_salida is null", employee, employee);
+            assertThat(all.migrate().migrationsExecuted).isEqualTo(3);
+            assertThat(local.queryForObject("select count(*) from asistencia", Long.class)).isEqualTo(3);
+            assertThat(local.queryForObject("select horas_trabajadas from asistencia " +
+                    "where usuario_id=? order by hora_entrada limit 1", Double.class, employee)).isEqualTo(8.0);
+            assertThat(local.queryForObject("select count(*) from information_schema.columns " +
+                    "where table_name='usuario' and column_name='pin'", Long.class)).isZero();
+            assertThat(local.queryForObject("select pin_digest from usuario where id=?", String.class, employee)).isNull();
+            assertThat(all.migrate().migrationsExecuted).isZero();
+        } finally {
+            db.execute("drop database " + name + " with (force)");
+        }
+    }
+
     @Test
     void flywayCreoEsquemaYRepetirNoCambiaNada() {
         assertThat(db.queryForList("select version from flyway_schema_history where success=true order by installed_rank", String.class))
-                .containsExactly("1", "2", "3");
+                .containsExactly("1", "2", "3", "4", "5", "6");
         assertThat(flyway.migrate().migrationsExecuted).isZero();
-        assertThat(db.queryForObject("select count(*) from flyway_schema_history", Long.class)).isEqualTo(3);
+        assertThat(db.queryForObject("select count(*) from flyway_schema_history", Long.class)).isEqualTo(6);
+    }
+
+    @Test
+    void migracionV6ConservaVentaHistoricaSinAtribuirYRechazaNuevasHuerfanas() throws Exception {
+        String name = "ventro_cash_" + UUID.randomUUID().toString().replace("-", "");
+        String url;
+        try (var connection = dataSource.getConnection()) {
+            url = connection.getMetaData().getURL().replaceFirst("/[^/]+$", "/" + name);
+        }
+        db.execute("create database " + name);
+        DriverManagerDataSource isolated = new DriverManagerDataSource(url,
+                environment.getRequiredProperty("spring.datasource.username"),
+                environment.getRequiredProperty("spring.datasource.password"));
+        JdbcTemplate local = new JdbcTemplate(isolated);
+        try {
+            Flyway toV5 = Flyway.configure().dataSource(isolated).locations("classpath:db/migration")
+                    .target(MigrationVersion.fromVersion("5")).load();
+            assertThat(toV5.migrate().migrationsExecuted).isEqualTo(5);
+            long user = local.queryForObject("insert into usuario(username,password,nombre_completo,rol,activo) " +
+                    "values ('historico','synthetic','Histórico','ROLE_ADMIN',true) returning id", Long.class);
+            long legacy = local.queryForObject("insert into ventas(fecha,total,metodo_pago,monto_efectivo," +
+                    "monto_tarjeta,cambio,usuario_id) values (now()-interval '1 day',20,'EFECTIVO',20,0,0,?) " +
+                    "returning id", Long.class, user);
+            long oldShift = local.queryForObject("insert into corte_caja(fecha_apertura,monto_inicial," +
+                    "estado,total_efectivo,total_tarjeta,total_ventas,total_retiros,usuario_id) " +
+                    "values (now()-interval '1 day',0,'ABIERTO',0,0,0,0,?) returning id", Long.class, user);
+            Flyway latest = Flyway.configure().dataSource(isolated).locations("classpath:db/migration").load();
+            assertThatThrownBy(latest::migrate).isInstanceOf(FlywayException.class)
+                    .hasMessageContaining("Cierre los turnos de caja abiertos");
+            assertThat(local.queryForObject("select count(*) from information_schema.columns " +
+                    "where table_name='ventas' and column_name='corte_caja_id'", Long.class)).isZero();
+            // Cierre sintético con el esquema anterior; no se atribuye la venta por fecha.
+            local.update("update corte_caja set estado='CERRADO', fecha_cierre=now(), " +
+                    "total_efectivo=20,total_ventas=20 where id=?", oldShift);
+            assertThat(latest.migrate().migrationsExecuted).isEqualTo(1);
+            assertThat(local.queryForObject("select corte_caja_id from ventas where id=?", Long.class, legacy))
+                    .isNull();
+            assertThat(local.queryForObject("select legacy_sin_turno from ventas where id=?", Boolean.class, legacy))
+                    .isTrue();
+            assertThat(local.queryForObject("select sum(total) from ventas", BigDecimal.class))
+                    .isEqualByComparingTo("20");
+            assertThatThrownBy(() -> local.update("insert into ventas(fecha,total,metodo_pago,monto_efectivo," +
+                    "monto_tarjeta,cambio,usuario_id) values (now(),20,'EFECTIVO',20,0,0,?)", user))
+                    .hasMessageContaining("venta_monetaria_turno_check");
+            assertThat(latest.migrate().migrationsExecuted).isZero();
+        } finally {
+            db.execute("drop database " + name + " with (force)");
+        }
     }
 
     @Test
@@ -297,6 +556,99 @@ class Slice0IntegrationTest {
         assertThat(count("ventas")).isEqualTo(1);
         assertThat(count("movimiento_inventario")).isEqualTo(1);
         amount("6", money("select stock_actual from insumo where id=?", i));
+    }
+
+    @Test
+    void ventaConNotaVaciaPersisteYReintentoNoDuplicaEfectos() throws Exception {
+        long i = ingredient("Pan sin nota", "10");
+        long p = product("Pan", "25", 3, 0, i);
+        long c = id("insert into clientes(nombre,tipo,puntos,saldo_credito,limite_credito,total_gastado,fecha_registro,activo) " +
+                "values ('Cliente B01','VIP',0,0,100,0,now(),true) returning id");
+        String key = UUID.randomUUID().toString();
+        var request = post("/pos/venta-multiple").with(admin()).with(csrf())
+                .param("productoId", Long.toString(p)).param("cantidadVendida", "1")
+                .param("notas", "").param("metodoPago", "EFECTIVO")
+                .param("montoEfectivo", "30").param("montoTarjeta", "0")
+                .param("clienteId", Long.toString(c)).param("esCanjeado", "false")
+                .param("idempotencyKey", key);
+        MvcResult first = mvc.perform(request).andExpect(redirectedUrl("/pos")).andReturn();
+        assertThat(first.getFlashMap().get("mensajeExito")).isNotNull();
+        assertThat(first.getFlashMap().get("ventaAceptadaKey")).isEqualTo(key);
+        MvcResult retry = mvc.perform(post("/pos/venta-multiple").with(admin()).with(csrf())
+                .param("productoId", Long.toString(p)).param("cantidadVendida", "1")
+                .param("notas", "").param("metodoPago", "EFECTIVO")
+                .param("montoEfectivo", "30").param("montoTarjeta", "0")
+                .param("clienteId", Long.toString(c)).param("esCanjeado", "false")
+                .param("idempotencyKey", key))
+                .andExpect(redirectedUrl("/pos")).andReturn();
+        assertThat(retry.getFlashMap().get("ultimoTicketId")).isEqualTo(first.getFlashMap().get("ultimoTicketId"));
+        assertThat(db.queryForObject("select notas from venta_detalles", String.class)).isEmpty();
+        assertThat(count("ventas")).isEqualTo(1);
+        assertThat(count("movimiento_inventario")).isEqualTo(1);
+        assertThat(count("pos_sale_request")).isEqualTo(1);
+        amount("8", money("select stock_actual from insumo where id=?", i));
+        amount("30", money("select monto_efectivo from ventas"));
+        amount("5", money("select cambio from ventas"));
+        assertThat(db.queryForObject("select puntos from clientes where id=?", Integer.class, c)).isEqualTo(3);
+    }
+
+    @Test
+    void variasLineasConNotasVaciasCombinadasYCaracteresEspeciales() throws Exception {
+        long i = ingredient("Insumo notas", "20");
+        long p1 = product("Primero", "10", 0, 0, i);
+        long p2 = product("Segundo", "15", 0, 0, i);
+        String special = "Sin <picante> & \"extra\" 'limón'";
+        MvcResult sale = mvc.perform(post("/pos/venta-multiple").with(admin()).with(csrf())
+                .param("productoId", Long.toString(p1), Long.toString(p2), Long.toString(p1))
+                .param("cantidadVendida", "1", "1", "1")
+                .param("notas", "", special, "")
+                .param("metodoPago", "TARJETA").param("montoEfectivo", "0")
+                .param("montoTarjeta", "35")
+                .param("idempotencyKey", UUID.randomUUID().toString()))
+                .andExpect(redirectedUrl("/pos")).andReturn();
+        assertThat(sale.getFlashMap().get("mensajeExito")).isNotNull();
+        assertThat(db.queryForList("select notas from venta_detalles order by id", String.class))
+                .containsExactly("", special, "");
+        assertThat(count("venta_detalles")).isEqualTo(3);
+        assertThat(count("movimiento_inventario")).isEqualTo(3);
+        amount("14", money("select stock_actual from insumo where id=?", i));
+        amount("35", money("select total from ventas"));
+    }
+
+    @Test
+    void splitRechazadoNoAfectaPrimeraVentaYReintentoCorregidoCobraUnaVez() throws Exception {
+        long i = ingredient("Insumo split", "20");
+        long p = product("Split", "20", 0, 0, i);
+        String firstKey = UUID.randomUUID().toString();
+        String rejectedKey = UUID.randomUUID().toString();
+        MvcResult first = mvc.perform(post("/pos/venta-multiple").with(admin()).with(csrf())
+                .param("productoId", Long.toString(p)).param("cantidadVendida", "1")
+                .param("notas", "primera").param("metodoPago", "TARJETA")
+                .param("montoEfectivo", "0").param("montoTarjeta", "20")
+                .param("idempotencyKey", firstKey)).andExpect(redirectedUrl("/pos")).andReturn();
+        assertThat(first.getFlashMap().get("mensajeExito")).isNotNull();
+        MvcResult rejected = mvc.perform(post("/pos/venta-multiple").with(admin()).with(csrf())
+                .param("productoId", Long.toString(p)).param("cantidadVendida", "1")
+                .param("notas", "").param("metodoPago", "EFECTIVO")
+                .param("montoEfectivo", "10").param("montoTarjeta", "0")
+                .param("idempotencyKey", rejectedKey)).andExpect(redirectedUrl("/pos")).andReturn();
+        assertThat(rejected.getFlashMap().get("mensajeError").toString()).contains("insuficiente");
+        assertThat(rejected.getFlashMap().get("ventaRechazadaKey")).isEqualTo(rejectedKey);
+        assertThat(count("ventas")).isEqualTo(1);
+        assertThat(count("pos_sale_request")).isEqualTo(1);
+        assertThat(count("movimiento_inventario")).isEqualTo(1);
+        amount("18", money("select stock_actual from insumo where id=?", i));
+
+        String correctedKey = UUID.randomUUID().toString();
+        MvcResult second = mvc.perform(post("/pos/venta-multiple").with(admin()).with(csrf())
+                .param("productoId", Long.toString(p)).param("cantidadVendida", "1")
+                .param("notas", "").param("metodoPago", "EFECTIVO")
+                .param("montoEfectivo", "20").param("montoTarjeta", "0")
+                .param("idempotencyKey", correctedKey)).andExpect(redirectedUrl("/pos")).andReturn();
+        assertThat(second.getFlashMap().get("mensajeExito")).isNotNull();
+        assertThat(count("ventas")).isEqualTo(2);
+        assertThat(count("movimiento_inventario")).isEqualTo(2);
+        amount("16", money("select stock_actual from insumo where id=?", i));
     }
 
     @Test
@@ -565,6 +917,7 @@ class Slice0IntegrationTest {
 
     @Test
     void cajaAperturaCierreDescuentaCambio() throws Exception {
+        db.update("delete from corte_caja");
         mvc.perform(post("/caja/abrir").with(admin()).with(csrf()).param("montoInicial", "-1"))
                 .andExpect(redirectedUrl("/caja"));
         assertThat(count("corte_caja")).isZero();
@@ -588,6 +941,135 @@ class Slice0IntegrationTest {
         mvc.perform(post("/caja/cerrar/" + cashbox).with(admin()).with(csrf())
                 .param("montoContado", "999")).andExpect(redirectedUrl("/caja"));
         amount("120", money("select monto_contado from corte_caja"));
+    }
+
+    @Test
+    void cobrosEfectivoTarjetaMixtoQuedanEnTurnoYElCorteSoloSumaSusVentas() throws Exception {
+        long turno = id("select id from corte_caja where estado='ABIERTO'");
+        long i = ingredient("Caja", "30");
+        long p = product("Cobro", "20", 0, 0, i);
+        for (String[] payment : List.of(new String[]{"EFECTIVO", "25", "0"},
+                new String[]{"TARJETA", "0", "20"}, new String[]{"MIXTO", "8", "12"})) {
+            assertThat(sale(p, 1, payment[0], payment[1], payment[2], null, null, false)
+                    .getFlashMap().get("mensajeExito")).isNotNull();
+        }
+        assertThat(db.queryForList("select corte_caja_id from ventas order by id", Long.class))
+                .containsExactly(turno, turno, turno);
+        assertThat(db.queryForList("select legacy_sin_turno from ventas order by id", Boolean.class))
+                .containsExactly(false, false, false);
+        mvc.perform(get("/caja/cerrar/" + turno).with(admin())).andExpect(status().isOk())
+                .andExpect(model().attribute("totalVentas", new BigDecimal("60.00")));
+        mvc.perform(post("/caja/cerrar/" + turno).with(admin()).with(csrf())
+                .param("montoContado", "128")).andExpect(redirectedUrl("/caja"));
+        amount("28", money("select total_efectivo from corte_caja where id=?", turno));
+        amount("32", money("select total_tarjeta from corte_caja where id=?", turno));
+        amount("60", money("select total_ventas from corte_caja where id=?", turno));
+    }
+
+    @Test
+    void canjeSinCobroConservaContadorVisibleSinAtribucionMonetaria() throws Exception {
+        long turno = id("select id from corte_caja where estado='ABIERTO'");
+        long i = ingredient("Canje", "10");
+        long p = product("Canje", "20", 0, 5, i);
+        long c = id("insert into clientes(nombre,tipo,puntos,saldo_credito,limite_credito,total_gastado,fecha_registro,activo) " +
+                "values ('Canje','NORMAL',5,0,0,0,now(),true) returning id");
+        assertThat(sale(p, 1, "EFECTIVO", "0", "0", c, null, true)
+                .getFlashMap().get("mensajeExito")).isNotNull();
+        assertThat(db.queryForObject("select corte_caja_id from ventas", Long.class)).isNull();
+        assertThat(db.queryForObject("select count(*) from ventas where total=0 and corte_caja_id is null", Long.class))
+                .isEqualTo(1);
+        assertThat(db.queryForObject("select count(*) from ventas where total=0 and corte_caja_id is null " +
+                "and fecha between (select fecha_apertura from corte_caja where id=?) and now()", Long.class, turno))
+                .isEqualTo(1);
+        mvc.perform(get("/caja/cerrar/" + turno).with(admin())).andExpect(status().isOk())
+                .andExpect(model().attribute("totalVentas", BigDecimal.ZERO))
+                .andExpect(model().attribute("ticketsTurno", 1L));
+    }
+
+    @Test
+    void sinTurnoNoHayCobroNiEfectosYNoSeReasignaAlSiguiente() throws Exception {
+        db.update("delete from corte_caja");
+        long i = ingredient("Sin turno", "10");
+        long p = product("Cobro", "20", 3, 0, i);
+        long c = id("insert into clientes(nombre,tipo,puntos,saldo_credito,limite_credito,total_gastado,fecha_registro,activo) " +
+                "values ('Cliente caja','NORMAL',0,0,0,0,now(),true) returning id");
+        MvcResult rejected = sale(p, 1, "EFECTIVO", "20", "0", c, null, false);
+        assertThat(rejected.getFlashMap().get("mensajeError").toString()).contains("Abre un turno de caja");
+        assertThat(count("ventas")).isZero();
+        assertThat(count("movimiento_inventario")).isZero();
+        assertThat(count("pos_sale_request")).isZero();
+        assertThat(db.queryForObject("select puntos from clientes where id=?", Integer.class, c)).isZero();
+        amount("10", money("select stock_actual from insumo where id=?", i));
+        mvc.perform(post("/caja/abrir").with(admin()).with(csrf()).param("montoInicial", "0"))
+                .andExpect(redirectedUrl("/caja"));
+        assertThat(count("ventas")).isZero();
+        assertThat(sale(p, 1, "EFECTIVO", "20", "0", c, null, false)
+                .getFlashMap().get("mensajeExito")).isNotNull();
+        assertThat(db.queryForObject("select corte_caja_id from ventas", Long.class))
+                .isEqualTo(id("select id from corte_caja"));
+    }
+
+    @Test
+    void turnosConsecutivosEIdempotenciaNoMezclanVentas() throws Exception {
+        long a = id("select id from corte_caja where estado='ABIERTO'");
+        long i = ingredient("Turnos", "20");
+        long p = product("Cobro", "20", 0, 0, i);
+        String key = UUID.randomUUID().toString();
+        MvcResult first = saleWithKey(p, 1, "EFECTIVO", "25", "0", null, null, false, key);
+        assertThat(first.getFlashMap().get("mensajeExito")).isNotNull();
+        mvc.perform(post("/caja/cerrar/" + a).with(admin()).with(csrf())
+                .param("montoContado", "120")).andExpect(redirectedUrl("/caja"));
+        assertThat(saleWithKey(p, 1, "EFECTIVO", "25", "0", null, null, false, key)
+                .getFlashMap().get("ultimoTicketId")).isEqualTo(first.getFlashMap().get("ultimoTicketId"));
+        MvcResult between = sale(p, 1, "TARJETA", "0", "20", null, null, false);
+        assertThat(between.getFlashMap().get("mensajeError").toString()).contains("Abre un turno");
+        mvc.perform(post("/caja/abrir").with(admin()).with(csrf()).param("montoInicial", "0"))
+                .andExpect(redirectedUrl("/caja"));
+        long b = id("select id from corte_caja where estado='ABIERTO'");
+        assertThat(b).isNotEqualTo(a);
+        assertThat(sale(p, 1, "TARJETA", "0", "20", null, null, false)
+                .getFlashMap().get("mensajeExito")).isNotNull();
+        assertThat(db.queryForList("select corte_caja_id from ventas order by id", Long.class))
+                .containsExactly(a, b);
+        assertThat(count("pos_sale_request")).isEqualTo(2);
+        mvc.perform(post("/caja/cerrar/" + b).with(admin()).with(csrf())
+                .param("montoContado", "0")).andExpect(redirectedUrl("/caja"));
+        amount("20", money("select total_ventas from corte_caja where id=?", a));
+        amount("20", money("select total_ventas from corte_caja where id=?", b));
+    }
+
+    @Test
+    void cobroYcierreConcurrentesNuncaDejanVentaHuerfana() throws Exception {
+        long turno = id("select id from corte_caja where estado='ABIERTO'");
+        long i = ingredient("Carrera", "10");
+        long p = product("Cobro", "20", 0, 0, i);
+        var start = new CountDownLatch(1);
+        var pool = Executors.newFixedThreadPool(2);
+        try {
+            Future<MvcResult> charge = pool.submit(() -> {
+                start.await();
+                return sale(p, 1, "EFECTIVO", "20", "0", null, null, false);
+            });
+            Future<MvcResult> close = pool.submit(() -> {
+                start.await();
+                return mvc.perform(post("/caja/cerrar/" + turno).with(admin()).with(csrf())
+                        .param("montoContado", "100")).andExpect(redirectedUrl("/caja")).andReturn();
+            });
+            start.countDown();
+            MvcResult chargeResult = charge.get(15, TimeUnit.SECONDS);
+            assertThat(close.get(15, TimeUnit.SECONDS).getFlashMap().get("mensajeExito")).isNotNull();
+            boolean accepted = chargeResult.getFlashMap().get("mensajeExito") != null;
+            assertThat(count("ventas")).isEqualTo(accepted ? 1 : 0);
+            assertThat(db.queryForObject("select count(*) from ventas where corte_caja_id=?", Long.class, turno))
+                    .isEqualTo(accepted ? 1 : 0);
+            amount(accepted ? "20" : "0", money("select total_ventas from corte_caja where id=?", turno));
+            assertThat(db.queryForObject("select estado from corte_caja where id=?", String.class, turno))
+                    .isEqualTo("CERRADO");
+            if (!accepted) assertThat(chargeResult.getFlashMap().get("mensajeError").toString())
+                    .contains("Abre un turno de caja");
+        } finally {
+            pool.shutdownNow();
+        }
     }
 
     @Test

@@ -32,13 +32,14 @@ public class VentaService {
     private final AuditoriaService auditoria;
     private final MesaRepository mesas;
     private final ClienteRepository clientes;
+    private final CorteCajaRepository cortesCaja;
     private final JdbcTemplate db;
     private final ObjectMapper json;
 
     public VentaService(ProductoRepository productos, InsumoRepository insumos,
                         MovimientoInventarioRepository movimientos, VentaRepository ventas,
                         UsuarioRepository usuarios, AuditoriaService auditoria,
-                        MesaRepository mesas, ClienteRepository clientes,
+                        MesaRepository mesas, ClienteRepository clientes, CorteCajaRepository cortesCaja,
                         JdbcTemplate db, ObjectMapper json) {
         this.productos = productos;
         this.insumos = insumos;
@@ -48,6 +49,7 @@ public class VentaService {
         this.auditoria = auditoria;
         this.mesas = mesas;
         this.clientes = clientes;
+        this.cortesCaja = cortesCaja;
         this.db = db;
         this.json = json;
     }
@@ -171,6 +173,11 @@ public class VentaService {
             }
         }
         validatePayment(method, cash, card, total);
+        // La misma fila se bloquea al cerrar: o se confirma esta venta dentro del
+        // turno todavía abierto, o el cierre gana y el cobro se rechaza sin efectos.
+        CorteCaja turno = total.signum() > 0 ? cortesCaja.lockOpenShift()
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Abre un turno de caja antes de cobrar esta venta.")) : null;
         if (spent > 0 && cliente == null) throw new IllegalArgumentException("Debe seleccionar un cliente para realizar canjes.");
         if (cliente != null) {
             if (cliente.getPuntos() == null || cliente.getPuntos() < spent) {
@@ -197,6 +204,7 @@ public class VentaService {
         sale.setUsuario(user);
         sale.setMesa(mesa);
         sale.setCliente(cliente);
+        sale.setCorteCaja(turno);
         sale.setTotal(total);
         sale.setMetodoPago(method);
         sale.setMontoEfectivo(cash);

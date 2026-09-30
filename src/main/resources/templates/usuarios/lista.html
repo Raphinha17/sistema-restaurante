@@ -53,7 +53,7 @@
                                          th:data-username="${u.username}"
                                          th:data-nombre="${u.nombreCompleto}"
                                          th:data-rol="${u.rol}"
-                                         th:data-pin="${u.pin}"
+                                         th:data-pin-configurado="${u.pinDigest != null}"
                                          th:data-activo="${u.activo}"
                                          onclick="abrirModalEditar(this)">
                                      <i class="bi bi-pencil-fill"></i>
@@ -144,9 +144,13 @@
                         <input type="password" id="usuarioPassword" name="password" class="form-control" placeholder="••••••••">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label-custom">PIN de Asistencia</label>
-                        <input type="text" id="usuarioPin" name="pin" class="form-control" placeholder="Ej: 1234" maxlength="6" pattern="\d{4,6}" title="Debe contener entre 4 y 6 dígitos">
-                        <small style="color:rgba(255,255,255,0.5); font-size: 0.75rem;">Para el reloj de entrada/salida (4-6 dígitos).</small>
+                        <label class="form-label-custom">Nuevo PIN de Asistencia</label>
+                        <input type="password" id="usuarioPin" name="pinNuevo" class="form-control" placeholder="4 a 6 dígitos" maxlength="6" pattern="[0-9]{4,6}" inputmode="numeric" autocomplete="new-password" title="Debe contener entre 4 y 6 dígitos">
+                        <small id="pinAyuda" style="color:rgba(255,255,255,0.5); font-size: 0.75rem;">Para el reloj de entrada/salida (4-6 dígitos).</small>
+                        <div id="revocarPinControl" class="form-check mt-2 d-none">
+                            <input type="checkbox" id="revocarPin" name="revocarPin" value="true" class="form-check-input">
+                            <label for="revocarPin" class="form-check-label">Revocar PIN actual</label>
+                        </div>
                     </div>
                     <div class="mb-3">
                         <div class="form-check form-switch d-flex align-items-center gap-2">
@@ -205,6 +209,9 @@
         document.getElementById('usuarioPassword').value = '';
         document.getElementById('usuarioPassword').required = true;
         document.getElementById('usuarioPin').value = '';
+        document.getElementById('pinAyuda').textContent = 'Para el reloj de entrada/salida (4-6 dígitos).';
+        document.getElementById('revocarPin').checked = false;
+        document.getElementById('revocarPinControl').classList.add('d-none');
         document.getElementById('usuarioActivo').checked = true;
         document.getElementById('pwRequired').classList.remove('d-none');
         document.getElementById('pwOptional').classList.add('d-none');
@@ -220,7 +227,12 @@
         document.getElementById('usuarioPassword').value = '';
         document.getElementById('usuarioPassword').name = 'nuevaPassword';
         document.getElementById('usuarioPassword').required = false;
-        document.getElementById('usuarioPin').value = btn.dataset.pin || '';
+        document.getElementById('usuarioPin').value = '';
+        document.getElementById('pinAyuda').textContent = btn.dataset.pinConfigurado === 'true'
+            ? 'PIN configurado. Deja el campo vacío para conservarlo o escribe uno nuevo.'
+            : 'Sin PIN configurado. Escribe uno nuevo para habilitar el reloj.';
+        document.getElementById('revocarPin').checked = false;
+        document.getElementById('revocarPinControl').classList.toggle('d-none', btn.dataset.pinConfigurado !== 'true');
         document.getElementById('usuarioActivo').checked = btn.dataset.activo === 'true';
         document.getElementById('pwRequired').classList.add('d-none');
         document.getElementById('pwOptional').classList.remove('d-none');
