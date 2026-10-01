@@ -8,12 +8,15 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Optional;
 import java.util.List;
 import java.util.UUID;
 
 @Service
 public class AsistenciaService {
+
+    private static final DateTimeFormatter MESSAGE_TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm:ss");
 
     private final AsistenciaRepository asistenciaRepository;
     private final UsuarioRepository usuarioRepository;
@@ -97,12 +100,14 @@ public class AsistenciaService {
             Asistencia a = asistenciaAbierta.get();
             a.marcarSalida(LocalDateTime.now());
             asistenciaRepository.saveAndFlush(a);
-            message = "¡Adiós " + usuario.getNombreCompleto() + "! Salida registrada a las " + a.getHoraSalida().toLocalTime();
+            message = "¡Adiós " + usuario.getNombreCompleto() + "! Salida registrada a las " +
+                    a.getHoraSalida().toLocalTime().format(MESSAGE_TIME_FORMAT);
         } else {
             // Marcar entrada
             Asistencia nueva = new Asistencia(usuario, LocalDateTime.now());
             asistenciaRepository.saveAndFlush(nueva);
-            message = "¡Hola " + usuario.getNombreCompleto() + "! Entrada registrada a las " + nueva.getHoraEntrada().toLocalTime();
+            message = "¡Hola " + usuario.getNombreCompleto() + "! Entrada registrada a las " +
+                    nueva.getHoraEntrada().toLocalTime().format(MESSAGE_TIME_FORMAT);
         }
         db.update("update attendance_mark_request set result_message=? where request_id=?", message, key);
         return new MarkResult(true, message);

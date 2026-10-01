@@ -6,6 +6,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Controller
@@ -43,6 +44,7 @@ public class AsistenciaController {
     @GetMapping("/reporte")
     public String reporteAsistencias(Model model) {
         model.addAttribute("asistencias", asistenciaService.listarTodas());
+        model.addAttribute("reporteActualizadoEn", LocalDateTime.now());
         model.addAttribute("titulo", "Reporte de Asistencia");
         return "asistencia/reporte";
     }

@@ -12,6 +12,10 @@
                 <i class="bi bi-box-arrow-up-right me-1"></i> Abrir Reloj Público
             </a>
         </div>
+        <div class="small text-muted mt-2" role="status" aria-live="polite">
+            Actualización automática cada 30 segundos · Consultado a las
+            <span th:text="${#temporals.format(reporteActualizadoEn, 'HH:mm:ss')}">00:00:00</span>
+        </div>
 
         <div class="card-custom p-0" style="overflow:hidden">
             <div class="table-responsive">
@@ -70,5 +74,8 @@
                 </div>
             </div>
     </main>
+    <script>
+        window.setTimeout(() => window.location.reload(), 30000);
+    </script>
 </body>
 </html>
