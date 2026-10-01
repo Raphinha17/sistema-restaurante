@@ -8,6 +8,9 @@ import org.springframework.stereotype.Repository;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.data.repository.query.Param;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
+import java.util.Optional;
 
 @Repository
 public interface ReservaRepository extends JpaRepository<Reserva, Long> {
@@ -37,6 +40,10 @@ public interface ReservaRepository extends JpaRepository<Reserva, Long> {
            "AND r.estado IN ('CONFIRMADA', 'EN_CURSO') " +
            "AND r.fechaHora >= :desde AND r.fechaHora <= :hasta")
     List<Reserva> findConflictosMesa(Long mesaId, LocalDateTime desde, LocalDateTime hasta);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select r from Reserva r where r.id = :id")
+    Optional<Reserva> findByIdForUpdate(@Param("id") Long id);
 
     @org.springframework.data.jpa.repository.Modifying
     @org.springframework.transaction.annotation.Transactional

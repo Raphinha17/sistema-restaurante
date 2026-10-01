@@ -215,13 +215,13 @@
     <div class="row g-3" th:unless="${mesas.isEmpty()}">
         <div class="col-6 col-sm-4 col-md-3 col-xl-2" th:each="m : ${mesas}">
             <div class="mesa-card"
-                 th:classappend="${m.estado == 'OCUPADA' ? 'mesa-ocupada' : (proximasReservas != null and proximasReservas.containsKey(m.id) ? 'mesa-reservada' : 'mesa-' + m.estado.toLowerCase())}"
+                 th:classappend="${'mesa-' + estadosMesa.get(m.id).toLowerCase()}"
                  th:id="'mesa-' + ${m.id}">
 
                 <!-- Estado badge -->
                 <div class="mesa-estado-badge"
-                     th:classappend="${m.estado == 'OCUPADA' ? 'badge-ocupada' : (proximasReservas != null and proximasReservas.containsKey(m.id) ? 'badge-reservada' : 'badge-' + m.estado.toLowerCase())}"
-                     th:text="${m.estado == 'OCUPADA' ? 'OCUPADA' : (proximasReservas != null and proximasReservas.containsKey(m.id) ? 'RESERVADA' : m.estado)}">LIBRE</div>
+                     th:classappend="${'badge-' + estadosMesa.get(m.id).toLowerCase()}"
+                     th:text="${estadosMesa.get(m.id)}">LIBRE</div>
 
                 <!-- Número grande -->
                 <div class="mesa-numero" th:text="${m.numero}">1</div>
@@ -235,7 +235,7 @@
 
                 <!-- Alerta de próxima reserva -->
                 <div th:if="${proximasReservas != null and proximasReservas.containsKey(m.id)}" class="reserva-alert">
-                    <i class="bi bi-calendar-event"></i> Reservada a las <span th:text="${#temporals.format(proximasReservas.get(m.id).fechaHora, 'HH:mm')}">00:00</span>
+                    <i class="bi bi-calendar-event"></i> Reserva <span th:text="${proximasReservas.get(m.id).estado.toLowerCase()}">pendiente</span> a las <span th:text="${#temporals.format(proximasReservas.get(m.id).fechaHora, 'HH:mm')}">00:00</span>
                 </div>
 
                 <!-- Info si está ocupada -->
@@ -254,7 +254,7 @@
                 <!-- Botones de acción -->
                 <div class="mesa-actions">
                     <!-- LIBRE: abrir o reservar -->
-                    <th:block th:if="${m.estado == 'LIBRE'}">
+                    <th:block th:if="${estadosMesa.get(m.id) == 'LIBRE'}">
                         <form th:action="@{/mesas/{id}/estado(id=${m.id})}" method="post" class="d-inline">
                             <input type="hidden" name="estado" value="OCUPADA">
                             <button type="submit" class="mesa-btn btn-abrir" title="Abrir cuenta">
@@ -267,7 +267,7 @@
                     </th:block>
 
                     <!-- OCUPADA: ir al POS o marcar sucia -->
-                    <th:block th:if="${m.estado == 'OCUPADA'}">
+                    <th:block th:if="${estadosMesa.get(m.id) == 'OCUPADA'}">
                         <a th:href="@{/pos(mesaId=${m.id})}" class="mesa-btn btn-pos" title="Ir al POS">
                             <i class="bi bi-receipt"></i> POS
                         </a>
@@ -281,7 +281,7 @@
                     </th:block>
 
                     <!-- SUCIA: marcar como limpia -->
-                    <th:block th:if="${m.estado == 'SUCIA'}">
+                    <th:block th:if="${estadosMesa.get(m.id) == 'SUCIA'}">
                         <a th:href="@{/pos(mesaId=${m.id})}" class="mesa-btn btn-pos mesa-resume-pos d-none" th:data-mesa-id="${m.id}">Retomar POS</a>
                         <form th:action="@{/mesas/{id}/estado(id=${m.id})}" method="post" class="d-inline mesa-release-form" th:data-mesa-id="${m.id}">
                             <input type="hidden" name="estado" value="LIBRE">
@@ -293,19 +293,17 @@
                     </th:block>
 
                     <!-- RESERVADA: abrir o cancelar -->
-                    <th:block th:if="${m.estado == 'RESERVADA'}">
+                    <th:block th:if="${estadosMesa.get(m.id) == 'RESERVADA'}">
                         <form th:action="@{/mesas/{id}/estado(id=${m.id})}" method="post" class="d-inline">
                             <input type="hidden" name="estado" value="OCUPADA">
+                            <input type="hidden" name="reservaId" th:value="${reservasBloqueantes.get(m.id)}">
                             <button type="submit" class="mesa-btn btn-abrir" title="Sentar clientes">
                                 <i class="bi bi-door-open-fill"></i> Sentar
                             </button>
                         </form>
-                        <form th:action="@{/mesas/{id}/estado(id=${m.id})}" method="post" class="d-inline">
-                            <input type="hidden" name="estado" value="LIBRE">
-                            <button type="submit" class="mesa-btn btn-libre" title="Cancelar reservación">
-                                <i class="bi bi-x-circle-fill"></i> Cancelar
-                            </button>
-                        </form>
+                        <a th:href="@{/reservas(mesaId=${m.id})}" class="mesa-btn btn-libre" title="Gestionar reservación">
+                            <i class="bi bi-calendar-event"></i> Reservas
+                        </a>
                     </th:block>
 
                     <!-- Editar (solo admin/gerente) -->
@@ -315,7 +313,7 @@
                             th:data-numero="${m.numero}"
                             th:data-capacidad="${m.capacidad}"
                             th:data-zona="${m.zona}"
-                            th:data-estado="${m.estado}"
+                            th:data-estado="${estadosMesa.get(m.id)}"
                             onclick="abrirModalEditar(this)">
                         <i class="bi bi-pencil-fill"></i>
                     </button>
@@ -507,8 +505,8 @@
                             <input type="text" id="mesaZona" name="zona" class="form-control" placeholder="Ej. Terraza, Interior">
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label-custom">Estado Inicial <span style="color:var(--primary)">*</span></label>
-                            <select id="mesaEstado" name="estado" class="form-select">
+                            <label class="form-label-custom">Estado (cambiar desde el mapa)</label>
+                            <select id="mesaEstado" class="form-select" disabled>
                                 <option value="LIBRE">Libre</option>
                                 <option value="OCUPADA">Ocupada</option>
                                 <option value="SUCIA">Sucia / Limpieza</option>

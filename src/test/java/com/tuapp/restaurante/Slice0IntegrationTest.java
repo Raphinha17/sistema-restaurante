@@ -54,6 +54,7 @@ class Slice0IntegrationTest {
     @Autowired PasswordEncoder encoder;
     @Autowired Flyway flyway;
     @Autowired VentaService ventaService;
+    @Autowired com.tuapp.restaurante.services.ReservaService reservaService;
     @Autowired UsuarioService usuarioService;
     @Autowired Environment environment;
     @Autowired DataSource dataSource;
@@ -885,8 +886,10 @@ class Slice0IntegrationTest {
         db.update("update mesas set estado='RESERVADA' where id=?", reservada);
         mvc.perform(post("/mesas/" + reservada + "/estado").with(admin()).with(csrf())
                 .param("estado", "LIBRE"))
-                .andExpect(redirectedUrl("/mesas"));
-        assertThat(db.queryForObject("select estado from mesas where id=?", String.class, reservada)).isEqualTo("LIBRE");
+                .andExpect(flash().attributeExists("mensajeError"));
+        // Un estado RESERVADA heredado sin reserva confirmada activa se muestra libre;
+        // el formulario de estado no debe cancelar una reserva inexistente.
+        assertMesaMapa(reservada, "LIBRE", 1L, 0L);
     }
 
     @Test
@@ -954,7 +957,7 @@ class Slice0IntegrationTest {
                 .param("nombreCliente", "Otro invitado").param("fechaHora", at)
                 .param("numeroPersonas", "2").param("mesa.id", Long.toString(table)))
                 .andExpect(redirectedUrl("/reservas"));
-        // Bug heredado: la búsqueda de conflictos ignora reservas PENDIENTE.
+        // Las pendientes no bloquean la disponibilidad ni entre sí.
         assertThat(count("reservas")).isEqualTo(2);
         mvc.perform(post("/reservas/" + booking + "/estado").with(admin()).with(csrf())
                 .param("estado", "CONFIRMADA")).andExpect(redirectedUrl("/reservas"));
@@ -962,7 +965,7 @@ class Slice0IntegrationTest {
                 .param("nombreCliente", "Tercer invitado").param("fechaHora", at)
                 .param("numeroPersonas", "2").param("mesa.id", Long.toString(table)))
                 .andExpect(redirectedUrl("/reservas"));
-        assertThat(count("reservas")).isEqualTo(2);
+        assertThat(count("reservas")).isEqualTo(3);
         mvc.perform(post("/reservas/" + booking + "/estado").with(admin()).with(csrf())
                 .param("estado", "EN_CURSO")).andExpect(redirectedUrl("/reservas"));
         assertThat(db.queryForObject("select estado from mesas where id=?", String.class, table))
@@ -970,6 +973,161 @@ class Slice0IntegrationTest {
         mvc.perform(get("/reservas/eventos").with(admin()))
                 .andExpect(jsonPath("$[?(@.id == " + booking + ")].extendedProps.estado")
                         .value(org.hamcrest.Matchers.hasItem("EN_CURSO")));
+    }
+
+    @Test
+    void disponibilidadMesaUsaMismaReglaEnResumenYTarjeta() throws Exception {
+        long mesa = id("insert into mesas(numero,capacidad,estado,activo) values (21,4,'LIBRE',true) returning id");
+        LocalDateTime ahora = LocalDateTime.now();
+        long pendiente = id("insert into reservas(nombre_cliente,fecha_hora,numero_personas,estado,origen,fecha_creacion,mesa_id) " +
+                "values ('Pendiente',?,2,'PENDIENTE','TELEFONO',?,?) returning id",
+                ahora.plusMinutes(10), ahora, mesa);
+        assertMesaMapa(mesa, "LIBRE", 1L, 0L);
+        long confirmada = id("insert into reservas(nombre_cliente,fecha_hora,numero_personas,estado,origen,fecha_creacion,mesa_id) " +
+                "values ('Futura',?,2,'CONFIRMADA','TELEFONO',?,?) returning id",
+                ahora.plusMinutes(90), ahora, mesa);
+        assertMesaMapa(mesa, "LIBRE", 1L, 0L);
+        mvc.perform(post("/mesas/" + mesa + "/estado").with(admin()).with(csrf())
+                .param("estado", "OCUPADA")).andExpect(flash().attributeExists("mensajeExito"));
+        assertMesaMapa(mesa, "OCUPADA", 0L, 0L);
+        assertThat(db.queryForObject("select estado from reservas where id=?", String.class, confirmada))
+                .isEqualTo("CONFIRMADA");
+        mvc.perform(post("/mesas/" + mesa + "/estado").with(admin()).with(csrf())
+                .param("estado", "SUCIA").param("decisionLiberacion", "SIN_CARRITO"));
+        mvc.perform(post("/mesas/" + mesa + "/estado").with(admin()).with(csrf())
+                .param("estado", "LIBRE").param("decisionLiberacion", "SIN_CARRITO"));
+        mvc.perform(post("/reservas/actualizar-horario").with(admin()).with(csrf())
+                .param("id", Long.toString(confirmada)).param("nuevaFecha", ahora.plusMinutes(20).toString()))
+                .andExpect(jsonPath("$.status").value("success"));
+        assertMesaMapa(mesa, "RESERVADA", 0L, 1L);
+        mvc.perform(post("/reservas/actualizar-horario").with(admin()).with(csrf())
+                .param("id", Long.toString(confirmada)).param("nuevaFecha", ahora.plusMinutes(90).toString()))
+                .andExpect(jsonPath("$.status").value("success"));
+        assertMesaMapa(mesa, "LIBRE", 1L, 0L);
+        mvc.perform(post("/reservas/actualizar-horario").with(admin()).with(csrf())
+                .param("id", Long.toString(confirmada)).param("nuevaFecha", ahora.plusMinutes(20).toString()))
+                .andExpect(jsonPath("$.status").value("success"));
+        assertMesaMapa(mesa, "RESERVADA", 0L, 1L);
+        db.update("update mesas set estado='OCUPADA' where id=?", mesa);
+        assertMesaMapa(mesa, "OCUPADA", 0L, 0L);
+        db.update("update mesas set estado='LIBRE' where id=?", mesa);
+        mvc.perform(post("/reservas/" + confirmada + "/estado").with(admin()).with(csrf())
+                .param("estado", "CANCELADA")).andExpect(redirectedUrl("/reservas"));
+        assertMesaMapa(mesa, "LIBRE", 1L, 0L);
+        assertThat(db.queryForObject("select estado from reservas where id=?", String.class, pendiente)).isEqualTo("PENDIENTE");
+    }
+
+    private void assertMesaMapa(long mesa, String estado, long libres, long reservadas) throws Exception {
+        String html = mvc.perform(get("/mesas").with(admin()))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("libres", libres))
+                .andExpect(model().attribute("reservadas", reservadas))
+                .andReturn().getResponse().getContentAsString();
+        int inicio = html.indexOf("id=\"mesa-" + mesa + "\"");
+        assertThat(inicio).isGreaterThanOrEqualTo(0);
+        String tarjeta = html.substring(inicio, html.indexOf("<!-- Número grande -->", inicio));
+        assertThat(tarjeta).contains("badge-" + estado.toLowerCase(), ">" + estado + "</div>");
+    }
+
+    @Test
+    void editarReservaValidaConflictosYRecalculaDisponibilidad() throws Exception {
+        long mesa = id("insert into mesas(numero,capacidad,estado,activo) values (22,4,'LIBRE',true) returning id");
+        long otra = id("insert into mesas(numero,capacidad,estado,activo) values (23,4,'LIBRE',true) returning id");
+        LocalDateTime fecha = LocalDateTime.now().plusDays(2).withSecond(0).withNano(0);
+        long fija = id("insert into reservas(nombre_cliente,fecha_hora,numero_personas,estado,origen,fecha_creacion,mesa_id) " +
+                "values ('Fija',?,2,'CONFIRMADA','TELEFONO',?,?) returning id", fecha, LocalDateTime.now(), mesa);
+        long editable = id("insert into reservas(nombre_cliente,fecha_hora,numero_personas,estado,origen,fecha_creacion,mesa_id) " +
+                "values ('Editable',?,2,'CONFIRMADA','TELEFONO',?,?) returning id", fecha.plusHours(3), LocalDateTime.now(), otra);
+        mvc.perform(post("/reservas/guardar").with(admin()).with(csrf())
+                .param("id", Long.toString(editable)).param("nombreCliente", "Editable")
+                .param("fechaHora", fecha.toString()).param("numeroPersonas", "2")
+                .param("estado", "CONFIRMADA").param("mesa.id", Long.toString(mesa)))
+                .andExpect(redirectedUrl("/reservas"))
+                .andExpect(flash().attributeExists("error"));
+        assertThat(id("select mesa_id from reservas where id=?", editable)).isEqualTo(otra);
+        mvc.perform(post("/reservas/actualizar-horario").with(admin()).with(csrf())
+                .param("id", Long.toString(editable)).param("nuevaFecha", fecha.toString()))
+                .andExpect(jsonPath("$.status").value("success"));
+        mvc.perform(post("/reservas/" + fija + "/estado").with(admin()).with(csrf())
+                .param("estado", "CANCELADA")).andExpect(redirectedUrl("/reservas"));
+        mvc.perform(post("/reservas/guardar").with(admin()).with(csrf())
+                .param("id", Long.toString(editable)).param("nombreCliente", "Editable")
+                .param("fechaHora", fecha.toString()).param("numeroPersonas", "2")
+                .param("estado", "CONFIRMADA").param("mesa.id", Long.toString(mesa)))
+                .andExpect(redirectedUrl("/reservas"))
+                .andExpect(flash().attributeExists("success"));
+        assertThat(id("select mesa_id from reservas where id=?", editable)).isEqualTo(mesa);
+    }
+
+    @Test
+    void transicionesMesaYReservaRechazanEstadosInvalidos() throws Exception {
+        long mesa = id("insert into mesas(numero,capacidad,estado,activo) values (24,4,'LIBRE',true) returning id");
+        long reserva = id("insert into reservas(nombre_cliente,fecha_hora,numero_personas,estado,origen,fecha_creacion,mesa_id) " +
+                "values ('Invitado',?,2,'PENDIENTE','TELEFONO',?,?) returning id",
+                LocalDateTime.now().plusMinutes(15), LocalDateTime.now(), mesa);
+        mvc.perform(post("/reservas/" + reserva + "/estado").with(admin()).with(csrf())
+                .param("estado", "EN_CURSO")).andExpect(flash().attributeExists("error"));
+        mvc.perform(post("/reservas/" + reserva + "/estado").with(admin()).with(csrf())
+                .param("estado", "ARBITRARIO")).andExpect(flash().attributeExists("error"));
+        mvc.perform(post("/reservas/" + reserva + "/estado").with(admin()).with(csrf())
+                .param("estado", "CONFIRMADA")).andExpect(flash().attributeExists("success"));
+        assertMesaMapa(mesa, "RESERVADA", 0L, 1L);
+        assertThat(mvc.perform(get("/mesas").with(admin())).andReturn().getResponse().getContentAsString())
+                .contains("name=\"reservaId\" value=\"" + reserva + "\"");
+        mvc.perform(post("/mesas/" + mesa + "/estado").with(admin()).with(csrf())
+                .param("estado", "LIBRE")).andExpect(flash().attributeExists("mensajeError"));
+        mvc.perform(post("/mesas/" + mesa + "/estado").with(admin()).with(csrf())
+                .param("estado", "OCUPADA")).andExpect(flash().attributeExists("mensajeError"));
+        mvc.perform(post("/mesas/" + mesa + "/estado").with(admin()).with(csrf())
+                .param("estado", "OCUPADA").param("reservaId", Long.toString(reserva)))
+                .andExpect(flash().attributeExists("mensajeExito"));
+        assertThat(db.queryForObject("select estado from reservas where id=?", String.class, reserva)).isEqualTo("EN_CURSO");
+        mvc.perform(post("/reservas/" + reserva + "/estado").with(admin()).with(csrf())
+                .param("estado", "CONFIRMADA")).andExpect(flash().attributeExists("error"));
+        long otra = id("insert into mesas(numero,capacidad,estado,activo) values (25,4,'LIBRE',true) returning id");
+        mvc.perform(post("/reservas/guardar").with(admin()).with(csrf())
+                .param("id", Long.toString(reserva)).param("nombreCliente", "Invitado")
+                .param("fechaHora", LocalDateTime.now().plusMinutes(15).toString())
+                .param("numeroPersonas", "2").param("estado", "EN_CURSO")
+                .param("mesa.id", Long.toString(otra)))
+                .andExpect(flash().attributeExists("error"));
+        assertThat(id("select mesa_id from reservas where id=?", reserva)).isEqualTo(mesa);
+        mvc.perform(post("/mesas/guardar").with(admin()).with(csrf())
+                .param("id", Long.toString(mesa)).param("numero", "24")
+                .param("capacidad", "4").param("estado", "LIBRE"))
+                .andExpect(flash().attributeExists("mensajeError"));
+        assertThat(db.queryForObject("select estado from mesas where id=?", String.class, mesa)).isEqualTo("OCUPADA");
+    }
+
+    @Test
+    void confirmacionesConcurrentesDeLaMismaMesaNoCreanConflicto() throws Exception {
+        long mesa = id("insert into mesas(numero,capacidad,estado,activo) values (26,4,'LIBRE',true) returning id");
+        LocalDateTime fecha = LocalDateTime.now().plusDays(1);
+        long a = id("insert into reservas(nombre_cliente,fecha_hora,numero_personas,estado,origen,fecha_creacion,mesa_id) " +
+                "values ('A',?,2,'PENDIENTE','TELEFONO',?,?) returning id", fecha, LocalDateTime.now(), mesa);
+        long b = id("insert into reservas(nombre_cliente,fecha_hora,numero_personas,estado,origen,fecha_creacion,mesa_id) " +
+                "values ('B',?,2,'PENDIENTE','TELEFONO',?,?) returning id", fecha, LocalDateTime.now(), mesa);
+        var pool = Executors.newFixedThreadPool(2);
+        var inicio = new CountDownLatch(1);
+        try {
+            var primera = pool.submit(() -> {
+                inicio.await();
+                try { reservaService.cambiarEstado(a, "CONFIRMADA"); return true; }
+                catch (IllegalArgumentException e) { return false; }
+            });
+            var segunda = pool.submit(() -> {
+                inicio.await();
+                try { reservaService.cambiarEstado(b, "CONFIRMADA"); return true; }
+                catch (IllegalArgumentException e) { return false; }
+            });
+            inicio.countDown();
+            assertThat(List.of(primera.get(10, TimeUnit.SECONDS), segunda.get(10, TimeUnit.SECONDS)))
+                    .containsExactlyInAnyOrder(true, false);
+            assertThat(db.queryForObject("select count(*) from reservas where mesa_id=? and estado='CONFIRMADA'",
+                    Long.class, mesa)).isEqualTo(1);
+        } finally {
+            pool.shutdownNow();
+        }
     }
 
     @Test

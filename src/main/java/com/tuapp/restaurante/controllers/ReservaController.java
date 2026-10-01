@@ -32,7 +32,7 @@ public class ReservaController {
         model.addAttribute("mesaIdPreselected", mesaId);
         model.addAttribute("titulo", "Gestión de Reservas");
         model.addAttribute("reservas", reservaService.getAllReservas());
-        List<Mesa> mesasLibres = mesaRepository.findAll();
+        List<Mesa> mesasLibres = mesaRepository.findByActivoTrueOrderByNumeroAsc();
         model.addAttribute("mesas", mesasLibres);
         model.addAttribute("clientes", clienteRepository.findByActivoTrue());
         Reserva r = new Reserva();
@@ -84,9 +84,7 @@ public class ReservaController {
                                                  @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime nuevaFecha) {
         Map<String, Object> response = new HashMap<>();
         try {
-            Reserva r = reservaService.getReservaById(id).orElseThrow();
-            r.setFechaHora(nuevaFecha);
-            reservaService.saveReserva(r);
+            reservaService.actualizarHorario(id, nuevaFecha);
             response.put("status", "success");
         } catch (Exception e) {
             response.put("status", "error");

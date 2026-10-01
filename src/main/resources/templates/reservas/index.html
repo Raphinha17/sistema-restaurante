@@ -199,21 +199,25 @@
                                 <i class="bi bi-check2-circle"></i>
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end shadow-lg" style="background: #1a1d2e; border: 1px solid var(--border); border-radius: 12px; min-width: 140px; padding: 0.5rem;">
-                                <li><form th:action="@{/reservas/{id}/estado(id=${r.id})}" method="post">
+                                <li th:if="${r.estado == 'PENDIENTE'}"><form th:action="@{/reservas/{id}/estado(id=${r.id})}" method="post">
                                     <input type="hidden" name="estado" value="CONFIRMADA">
                                     <button type="submit" class="dropdown-item py-2" style="color:#10b981; font-size: 0.8rem; border-radius: 8px;"><i class="bi bi-check-circle-fill me-2"></i>Confirmar</button>
                                 </form></li>
-                                <li><form th:action="@{/reservas/{id}/estado(id=${r.id})}" method="post">
+                                <li th:if="${r.estado == 'CONFIRMADA'}"><form th:action="@{/reservas/{id}/estado(id=${r.id})}" method="post">
                                     <input type="hidden" name="estado" value="EN_CURSO">
                                     <button type="submit" class="dropdown-item py-2" style="color:#60a5fa; font-size: 0.8rem; border-radius: 8px;"><i class="bi bi-play-circle-fill me-2"></i>En Curso</button>
                                 </form></li>
-                                <li><form th:action="@{/reservas/{id}/estado(id=${r.id})}" method="post">
+                                <li th:if="${r.estado == 'CONFIRMADA'}"><form th:action="@{/reservas/{id}/estado(id=${r.id})}" method="post">
                                     <input type="hidden" name="estado" value="NO_SHOW">
                                     <button type="submit" class="dropdown-item py-2" style="color:#f59e0b; font-size: 0.8rem; border-radius: 8px;"><i class="bi bi-person-x-fill me-2"></i>No Show</button>
                                 </form></li>
-                                <li><form th:action="@{/reservas/{id}/estado(id=${r.id})}" method="post">
+                                <li th:if="${r.estado == 'PENDIENTE' or r.estado == 'CONFIRMADA' or r.estado == 'EN_CURSO'}"><form th:action="@{/reservas/{id}/estado(id=${r.id})}" method="post">
                                     <input type="hidden" name="estado" value="CANCELADA">
                                     <button type="submit" class="dropdown-item py-2" style="color:#f87171; font-size: 0.8rem; border-radius: 8px;"><i class="bi bi-x-circle-fill me-2"></i>Cancelar</button>
+                                </form></li>
+                                <li th:if="${r.estado == 'EN_CURSO'}"><form th:action="@{/reservas/{id}/estado(id=${r.id})}" method="post">
+                                    <input type="hidden" name="estado" value="COMPLETADA">
+                                    <button type="submit" class="dropdown-item py-2" style="color:#10b981; font-size: 0.8rem; border-radius: 8px;"><i class="bi bi-check-circle-fill me-2"></i>Finalizar</button>
                                 </form></li>
                             </ul>
                         </div>
@@ -425,7 +429,7 @@
                     </div>
                     <div class="modal-footer border-top-0 px-4 pb-4 pt-0">
                         <button type="button" class="btn btn-outline-secondary rounded-pill px-4 ms-auto border-0" style="color:var(--text-muted);" data-bs-dismiss="modal">Cancelar</button>
-                        <button type="submit" class="btn btn-primary-custom rounded-pill px-4"><i class="bi bi-check-lg me-1"></i> Confirmar Reserva</button>
+                        <button type="submit" class="btn btn-primary-custom rounded-pill px-4"><i class="bi bi-check-lg me-1"></i> Crear Reserva</button>
                     </div>
                 </form>
             </div>
@@ -555,6 +559,7 @@
                     document.getElementById('editNombre').value        = d.nombreCliente  || '';
                     document.getElementById('editTelefono').value      = d.telefonoCliente || '';
                     document.getElementById('editPersonas').value      = d.numeroPersonas  || 1;
+                    document.getElementById('editMesa').value          = d.mesaId != null ? d.mesaId : '';
                     document.getElementById('editNotas').value         = d.notas          || '';
                     // fechaHora: "2025-05-10T14:30" format for datetime-local
                     document.getElementById('editFechaHora').value     = d.fechaHora ? d.fechaHora.substring(0, 16) : '';

@@ -3,6 +3,9 @@ package com.tuapp.restaurante.controllers;
 import com.tuapp.restaurante.models.Mesa;
 import com.tuapp.restaurante.repositories.MesaRepository;
 import com.tuapp.restaurante.services.AuditoriaService;
+import com.tuapp.restaurante.services.MesaDisponibilidadService;
+import com.tuapp.restaurante.models.Reserva;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -12,6 +15,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
+import java.util.Map;
+import java.util.HashMap;
 
 @Controller
 @RequestMapping("/mesas")
@@ -21,32 +26,43 @@ public class MesaController {
     private final MesaRepository mesaRepository;
     private final AuditoriaService auditoriaService;
     private final com.tuapp.restaurante.repositories.ReservaRepository reservaRepository;
+    private final MesaDisponibilidadService disponibilidadService;
 
-    public MesaController(MesaRepository mesaRepository, AuditoriaService auditoriaService, com.tuapp.restaurante.repositories.ReservaRepository reservaRepository) {
+    public MesaController(MesaRepository mesaRepository, AuditoriaService auditoriaService,
+            com.tuapp.restaurante.repositories.ReservaRepository reservaRepository,
+            MesaDisponibilidadService disponibilidadService) {
         this.mesaRepository = mesaRepository;
         this.auditoriaService = auditoriaService;
         this.reservaRepository = reservaRepository;
+        this.disponibilidadService = disponibilidadService;
     }
 
     // ─── MAPA VISUAL ─────────────────────────────────────────────────────────────
     @GetMapping
     public String mapa(Model model) {
         List<Mesa> todas = mesaRepository.findByActivoTrueOrderByNumeroAsc();
-        long libres   = todas.stream().filter(m -> "LIBRE".equals(m.getEstado())).count();
-        long ocupadas = todas.stream().filter(m -> "OCUPADA".equals(m.getEstado())).count();
-        long sucias   = todas.stream().filter(m -> "SUCIA".equals(m.getEstado())).count();
-        long reservadas = todas.stream().filter(m -> "RESERVADA".equals(m.getEstado())).count();
-
-        // Buscar próximas reservas en las siguientes 3 horas
         LocalDateTime ahora = LocalDateTime.now();
         LocalDateTime enDosHoras = ahora.plusHours(2);
-        List<com.tuapp.restaurante.models.Reserva> proximas = reservaRepository.findProximasActivas(ahora);
-        
-        java.util.Map<Long, com.tuapp.restaurante.models.Reserva> proximasReservas = new java.util.HashMap<>();
-        for (com.tuapp.restaurante.models.Reserva r : proximas) {
+        List<Reserva> proximas = disponibilidadService.proximas(ahora);
+        Map<Long, String> estadosMesa = new HashMap<>();
+        Map<Long, Long> reservasBloqueantes = new HashMap<>();
+        for (Mesa mesa : todas) {
+            estadosMesa.put(mesa.getId(), disponibilidadService.estadoEfectivo(mesa, proximas, ahora));
+            disponibilidadService.reservaBloqueante(mesa, proximas, ahora)
+                    .ifPresent(r -> reservasBloqueantes.put(mesa.getId(), r.getId()));
+        }
+        long libres = estadosMesa.values().stream().filter("LIBRE"::equals).count();
+        long ocupadas = estadosMesa.values().stream().filter("OCUPADA"::equals).count();
+        long sucias = estadosMesa.values().stream().filter("SUCIA"::equals).count();
+        long reservadas = estadosMesa.values().stream().filter("RESERVADA"::equals).count();
+
+        Map<Long, Reserva> proximasReservas = new HashMap<>();
+        for (Reserva r : proximas) {
             if (r.getMesa() != null && r.getFechaHora().isBefore(enDosHoras)) {
-                // Como están ordenadas por fecha, la primera que encontremos es la más próxima
-                if (!proximasReservas.containsKey(r.getMesa().getId())) {
+                // Conservar la confirmada como aviso prioritario; si no, mostrar la más próxima.
+                Reserva actual = proximasReservas.get(r.getMesa().getId());
+                if (actual == null || ("PENDIENTE".equals(actual.getEstado())
+                        && "CONFIRMADA".equals(r.getEstado()))) {
                     proximasReservas.put(r.getMesa().getId(), r);
                 }
             }
@@ -58,6 +74,8 @@ public class MesaController {
         model.addAttribute("ocupadas", ocupadas);
         model.addAttribute("sucias", sucias);
         model.addAttribute("reservadas", reservadas);
+        model.addAttribute("estadosMesa", estadosMesa);
+        model.addAttribute("reservasBloqueantes", reservasBloqueantes);
         model.addAttribute("proximasReservas", proximasReservas);
         return "mesas/mapa";
     }
@@ -82,16 +100,19 @@ public class MesaController {
 
     // ─── GUARDAR ────────────────────────────────────────────────────────────────
     @PostMapping("/guardar")
-    public String guardar(@ModelAttribute Mesa mesa, RedirectAttributes flash) {
+    @Transactional
+    public String guardar(@ModelAttribute Mesa mesa,
+                          @RequestParam(value = "estado", required = false) String estadoSolicitado,
+                          RedirectAttributes flash) {
         try {
-            if (mesa.getEstado() == null || mesa.getEstado().isBlank()) {
-                mesa.setEstado("LIBRE");
-            }
-            
             // Verificar si ya existe una mesa con ese número
             Mesa existente = mesaRepository.findByNumero(mesa.getNumero()).orElse(null);
             
             if (mesa.getId() == null) {
+                if (estadoSolicitado != null && !"LIBRE".equals(estadoSolicitado)) {
+                    throw new IllegalArgumentException("Una mesa nueva debe comenzar LIBRE; cambia su estado desde el mapa.");
+                }
+                mesa.setEstado("LIBRE");
                 // CASO NUEVA MESA
                 if (existente != null) {
                     if (!existente.isActivo()) {
@@ -99,7 +120,7 @@ public class MesaController {
                         existente.setActivo(true);
                         existente.setCapacidad(mesa.getCapacidad());
                         existente.setZona(mesa.getZona());
-                        existente.setEstado(mesa.getEstado());
+                        existente.setEstado("LIBRE");
                         mesaRepository.save(existente);
                         flash.addFlashAttribute("mensajeExito", "Mesa #" + mesa.getNumero() + " reactivada correctamente.");
                         return "redirect:/mesas";
@@ -110,10 +131,21 @@ public class MesaController {
                 }
             } else {
                 // CASO EDICIÓN
+                Mesa actual = mesaRepository.findByIdForUpdate(mesa.getId())
+                        .orElseThrow(() -> new IllegalArgumentException("Mesa no encontrada"));
+                if (estadoSolicitado != null && !estadoSolicitado.equals(actual.getEstado())) {
+                    throw new IllegalArgumentException("Cambia el estado de la mesa desde las acciones del mapa.");
+                }
                 if (existente != null && !existente.getId().equals(mesa.getId())) {
                     flash.addFlashAttribute("mensajeError", "No puedes usar el número " + mesa.getNumero() + " porque ya pertenece a otra mesa.");
                     return "redirect:/mesas";
                 }
+                actual.setNumero(mesa.getNumero());
+                actual.setCapacidad(mesa.getCapacidad());
+                actual.setZona(mesa.getZona());
+                mesaRepository.save(actual);
+                flash.addFlashAttribute("mensajeExito", "Mesa #" + mesa.getNumero() + " guardada correctamente.");
+                return "redirect:/mesas";
             }
             
             mesaRepository.save(mesa);
@@ -126,17 +158,21 @@ public class MesaController {
 
     // ─── CAMBIAR ESTADO ──────────────────────────────────────────────────────────
     @PostMapping("/{id}/estado")
+    @Transactional
     public String cambiarEstado(@PathVariable Long id,
                                 @RequestParam("estado") String estado,
                                 @RequestParam(value = "decisionLiberacion", required = false) String decisionLiberacion,
+                                @RequestParam(value = "reservaId", required = false) Long reservaId,
                                 Authentication auth,
                                 RedirectAttributes flash) {
-        Mesa actual = mesaRepository.findById(id).orElse(null);
+        Mesa actual = mesaRepository.findByIdForUpdate(id).orElse(null);
         if (actual == null) {
             flash.addFlashAttribute("mensajeError", "No se encontró la mesa solicitada.");
             return "redirect:/mesas";
         }
-        String estadoActual = actual.getEstado();
+        LocalDateTime ahora = LocalDateTime.now();
+        List<Reserva> proximas = disponibilidadService.proximas(ahora);
+        String estadoActual = disponibilidadService.estadoEfectivo(actual, proximas, ahora);
         if (!estadosConocidos().contains(estado) || !transicionPermitida(estadoActual, estado)) {
             flash.addFlashAttribute("mensajeError", "Transición de mesa no permitida: " + estadoActual + " → " + estado + ".");
             return "redirect:/mesas";
@@ -150,10 +186,19 @@ public class MesaController {
             return "redirect:/mesas";
         }
         String estadoAnterior = actual.getEstado();
+        if ("RESERVADA".equals(estadoActual) && "OCUPADA".equals(estado)) {
+            Reserva reserva = disponibilidadService.reservaBloqueante(actual, proximas, ahora).orElseThrow();
+            if (!reserva.getId().equals(reservaId)) {
+                flash.addFlashAttribute("mensajeError", "Selecciona la reserva confirmada para sentar a sus clientes.");
+                return "redirect:/mesas";
+            }
+            reserva.setEstado("EN_CURSO");
+            reservaRepository.save(reserva);
+        }
         actual.setEstado(estado);
 
         if ("OCUPADA".equals(estado)) {
-            actual.setHoraApertura(LocalDateTime.now());
+            actual.setHoraApertura(ahora);
             actual.setMozo(auth != null ? auth.getName() : "Sistema");
         } else if ("LIBRE".equals(estado)) {
             actual.setHoraApertura(null);
@@ -182,13 +227,14 @@ public class MesaController {
             case "LIBRE" -> "OCUPADA".equals(destino);
             case "OCUPADA" -> "SUCIA".equals(destino);
             case "SUCIA" -> "LIBRE".equals(destino);
-            case "RESERVADA" -> Set.of("OCUPADA", "LIBRE").contains(destino);
+            case "RESERVADA" -> "OCUPADA".equals(destino);
             default -> false;
         };
     }
 
     // ─── ELIMINAR ────────────────────────────────────────────────────────────────
     @PostMapping("/eliminar/{id}")
+    @Transactional
     public String eliminar(@PathVariable Long id, RedirectAttributes flash) {
         mesaRepository.findById(id).ifPresent(mesa -> {
             if ("OCUPADA".equals(mesa.getEstado())) {
