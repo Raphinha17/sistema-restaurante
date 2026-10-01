@@ -71,3 +71,15 @@ Thumbs.db
 .docker/
 docker-compose.override.yml
 .env
+
+# Local audit and verification tools
+.audit_old_secrets.py
+.rotate_db_password_once.py
+.start_verify_spring.py
+.verify_db_rotation.py
+
+# Python
+__pycache__/
+
+# Local logs
+log/
