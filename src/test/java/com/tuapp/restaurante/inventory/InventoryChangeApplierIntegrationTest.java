@@ -55,6 +55,16 @@ class InventoryChangeApplierIntegrationTest {
         return id;
     }
 
+    private long activeIngredient(String stock, BaseUnit unit) {
+        long id = ingredient(stock, null);
+        reconciliation.approve(new InventoryReconciliationService.Command(UUID.randomUUID(),
+                id, unit, new LegacyInventoryClassifier.Evidence(unit, null),
+                actor, "revisión sintética", "conteo sintético"));
+        // Fixture descartable: la activación funcional pertenece a 5A.5f.
+        db.update("update insumo set estado_inventario_5a='ACTIVO_5A' where id=?", id);
+        return id;
+    }
+
     private Command command(UUID operationId, long insumoId, Type type, String quantity, BaseUnit unit) {
         return new Command(operationId, insumoId, type, new BigDecimal(quantity), unit,
                 actor, "PRUEBA_5A", "fixture-" + insumoId, "causa sintética");
@@ -74,7 +84,7 @@ class InventoryChangeApplierIntegrationTest {
 
     @Test
     void entryExitAndExactZeroAreCausalAndAtomic() {
-        long id = ingredient("1.000000", BaseUnit.GRAM);
+        long id = activeIngredient("1.000000", BaseUnit.GRAM);
         Result entry = applier.apply(command(id, Type.ENTRADA, "0.123456", BaseUnit.GRAM));
         assertThat(entry.resultingStock()).isEqualByComparingTo("1.123456");
         assertThat(stock(id)).isEqualByComparingTo("1.123456");
@@ -87,14 +97,14 @@ class InventoryChangeApplierIntegrationTest {
         assertThat(db.queryForList("select tipo_movimiento from movimiento_inventario " +
                 "where insumo_id=? order by id", String.class, id)).containsExactly("ENTRADA", "SALIDA");
         assertThat(db.queryForObject("select estado_inventario_5a from insumo where id=?",
-                String.class, id)).isEqualTo("PENDIENTE");
+                String.class, id)).isEqualTo("ACTIVO_5A");
         assertThat(db.queryForObject("select reconciliacion_actual_id from insumo where id=?",
-                Long.class, id)).isNull();
+                Long.class, id)).isNotNull();
     }
 
     @Test
     void rejectsInsufficientStockInvalidAmountsAndRoundingWithoutWriting() {
-        long id = ingredient("1.000000", BaseUnit.MILLILITER);
+        long id = activeIngredient("1.000000", BaseUnit.MILLILITER);
         assertThatThrownBy(() -> applier.apply(command(id, Type.SALIDA, "1.000001", BaseUnit.MILLILITER)))
                 .hasMessageContaining("Stock insuficiente");
         assertThatThrownBy(() -> applier.apply(command(id, Type.ENTRADA, "0", BaseUnit.MILLILITER)))
@@ -105,7 +115,7 @@ class InventoryChangeApplierIntegrationTest {
                 .hasMessageContaining("no se representa exactamente");
         assertThatThrownBy(() -> applier.apply(command(id, Type.ENTRADA, "1", BaseUnit.GRAM)))
                 .hasMessageContaining("unidad");
-        long full = ingredient("9999999999999.999999", BaseUnit.MILLILITER);
+        long full = activeIngredient("9999999999999.999999", BaseUnit.MILLILITER);
         assertThatThrownBy(() -> applier.apply(command(full, Type.ENTRADA, "0.000001", BaseUnit.MILLILITER)))
                 .hasMessageContaining("NUMERIC(19,6)");
         assertThat(stock(id)).isEqualByComparingTo("1");
@@ -115,23 +125,47 @@ class InventoryChangeApplierIntegrationTest {
     }
 
     @Test
-    void legacyWithoutProvenUnitKeepsItsTwoDecimalLimitAndStatus() {
+    void pendingIngredientCannotUseOperationalApplier() {
         long id = ingredient("10.00", null);
-        assertThatThrownBy(() -> applier.apply(command(id, Type.ENTRADA, "0.000001", null)))
-                .hasMessageContaining("dos decimales");
-        assertThatThrownBy(() -> applier.apply(command(id, Type.ENTRADA, "1", BaseUnit.UNIT)))
-                .hasMessageContaining("unidad");
-        Result accepted = applier.apply(command(id, Type.SALIDA, "0.25", null));
-        assertThat(accepted.resultingStock()).isEqualByComparingTo("9.75");
+        Command command = command(id, Type.SALIDA, "0.25", null);
+        assertThatThrownBy(() -> applier.apply(command)).hasMessageContaining("LEGACY");
+        assertThatThrownBy(() -> applier.applyAll(List.of(command))).hasMessageContaining("LEGACY");
+        assertThat(stock(id)).isEqualByComparingTo("10.00");
         assertThat(db.queryForMap("select estado_inventario_5a,unidad_base_codigo,reconciliacion_actual_id " +
                 "from insumo where id=?", id)).containsEntry("estado_inventario_5a", "PENDIENTE")
                 .containsEntry("unidad_base_codigo", null).containsEntry("reconciliacion_actual_id", null);
-        assertThat(movementCount(id)).isEqualTo(1);
+        assertThat(movementCount(id)).isZero();
+    }
+
+    @Test
+    void mixedBatchCannotPartiallyApplyToLegacyIngredient() {
+        long active = activeIngredient("3", BaseUnit.UNIT);
+        long pending = ingredient("2", null);
+        assertThat(active).isLessThan(pending);
+        assertThatThrownBy(() -> applier.applyAll(List.of(
+                command(active, Type.SALIDA, "1", BaseUnit.UNIT),
+                command(pending, Type.ENTRADA, "1", null))))
+                .hasMessageContaining("LEGACY");
+        assertThat(stock(active)).isEqualByComparingTo("3");
+        assertThat(stock(pending)).isEqualByComparingTo("2");
+        assertThat(movementCount(active)).isZero();
+        assertThat(movementCount(pending)).isZero();
+    }
+
+    @Test
+    void databaseRejectsNullAndUnknownInventoryStates() {
+        long id = ingredient("2", null);
+        assertThatThrownBy(() -> db.update("update insumo set estado_inventario_5a=null where id=?", id))
+                .hasMessageContaining("estado_inventario_5a");
+        assertThatThrownBy(() -> db.update("update insumo set estado_inventario_5a='DESCONOCIDO' where id=?", id))
+                .hasMessageContaining("estado_inventario_5a");
+        assertThat(stock(id)).isEqualByComparingTo("2");
+        assertThat(movementCount(id)).isZero();
     }
 
     @Test
     void retryReturnsOriginalResultAndDifferentPayloadIsRejected() {
-        long id = ingredient("10", BaseUnit.UNIT);
+        long id = activeIngredient("10", BaseUnit.UNIT);
         UUID operationId = UUID.randomUUID();
         Command first = command(operationId, id, Type.SALIDA_VENTA, "2", BaseUnit.UNIT);
         Result initial = applier.apply(first);
@@ -139,7 +173,7 @@ class InventoryChangeApplierIntegrationTest {
         assertThat(applier.apply(first)).isEqualTo(initial);
         assertThatThrownBy(() -> applier.apply(command(operationId, id, Type.SALIDA_VENTA,
                 "3", BaseUnit.UNIT))).hasMessageContaining("operationId reutilizado");
-        long other = ingredient("5", BaseUnit.UNIT);
+        long other = activeIngredient("5", BaseUnit.UNIT);
         assertThatThrownBy(() -> applier.apply(command(operationId, other, Type.SALIDA_VENTA,
                 "2", BaseUnit.UNIT))).hasMessageContaining("operationId reutilizado");
         assertThat(stock(id)).isEqualByComparingTo("9");
@@ -152,7 +186,7 @@ class InventoryChangeApplierIntegrationTest {
 
     @Test
     void concurrentRetryAppliesOnce() throws Exception {
-        long id = ingredient("10", BaseUnit.UNIT);
+        long id = activeIngredient("10", BaseUnit.UNIT);
         Command same = command(id, Type.SALIDA, "3", BaseUnit.UNIT);
         try (var pool = Executors.newFixedThreadPool(2)) {
             CountDownLatch start = new CountDownLatch(1);
@@ -167,7 +201,7 @@ class InventoryChangeApplierIntegrationTest {
 
     @Test
     void concurrentDistinctConsumptionsNeverOverdraw() throws Exception {
-        long id = ingredient("5", BaseUnit.GRAM);
+        long id = activeIngredient("5", BaseUnit.GRAM);
         Command first = command(id, Type.SALIDA, "4", BaseUnit.GRAM);
         Command second = command(id, Type.SALIDA, "4", BaseUnit.GRAM);
         int successes = concurrentSuccesses(first, second);
@@ -178,7 +212,7 @@ class InventoryChangeApplierIntegrationTest {
 
     @Test
     void concurrentDistinctConsumptionsWithEnoughStockBothCommit() throws Exception {
-        long id = ingredient("8", BaseUnit.GRAM);
+        long id = activeIngredient("8", BaseUnit.GRAM);
         assertThat(concurrentSuccesses(command(id, Type.SALIDA, "4", BaseUnit.GRAM),
                 command(id, Type.SALIDA, "4", BaseUnit.GRAM))).isEqualTo(2);
         assertThat(stock(id)).isZero();
@@ -206,7 +240,7 @@ class InventoryChangeApplierIntegrationTest {
 
     @Test
     void outerRollbackRevertsMovementAndBalanceAndAllowsRetry() {
-        long id = ingredient("4", BaseUnit.UNIT);
+        long id = activeIngredient("4", BaseUnit.UNIT);
         Command command = command(id, Type.SALIDA, "2", BaseUnit.UNIT);
         TransactionTemplate tx = new TransactionTemplate(transactionManager);
         assertThatThrownBy(() -> tx.execute(status -> {
@@ -221,8 +255,8 @@ class InventoryChangeApplierIntegrationTest {
 
     @Test
     void batchSortsLocksAndFailureRollsBackAllEffects() {
-        long a = ingredient("3", BaseUnit.UNIT);
-        long b = ingredient("1", BaseUnit.UNIT);
+        long a = activeIngredient("3", BaseUnit.UNIT);
+        long b = activeIngredient("1", BaseUnit.UNIT);
         List<Result> results = applier.applyAll(List.of(command(b, Type.ENTRADA, "2", BaseUnit.UNIT),
                 command(a, Type.SALIDA, "1", BaseUnit.UNIT)));
         assertThat(results).extracting(Result::insumoId).containsExactly(b, a);
@@ -240,7 +274,7 @@ class InventoryChangeApplierIntegrationTest {
 
     @Test
     void reversedConcurrentBatchesForSameInsumoDoNotDeadlockOrDuplicate() throws Exception {
-        long id = ingredient("10", BaseUnit.UNIT);
+        long id = activeIngredient("10", BaseUnit.UNIT);
         Command a = command(id, Type.SALIDA, "2", BaseUnit.UNIT);
         Command b = command(id, Type.SALIDA, "3", BaseUnit.UNIT);
         try (var pool = Executors.newFixedThreadPool(2)) {
@@ -269,8 +303,10 @@ class InventoryChangeApplierIntegrationTest {
         var anchor = reconciliation.approve(new InventoryReconciliationService.Command(UUID.randomUUID(),
                 id, BaseUnit.UNIT, new LegacyInventoryClassifier.Evidence(BaseUnit.UNIT, null),
                 actor, "revisión sintética", "conteo sintético"));
-        Result result = applier.apply(command(id, Type.ENTRADA_PRODUCCION, "0.000001", BaseUnit.UNIT));
-        assertThat(result.resultingStock()).isEqualByComparingTo("4.000001");
+        assertThatThrownBy(() -> applier.apply(command(id, Type.ENTRADA_PRODUCCION,
+                "0.000001", BaseUnit.UNIT))).hasMessageContaining("LEGACY");
+        assertThat(stock(id)).isEqualByComparingTo("4");
+        assertThat(movementCount(id)).isZero();
         assertThat(db.queryForMap("select estado_inventario_5a,reconciliacion_actual_id from insumo where id=?",
                 id)).containsEntry("estado_inventario_5a", "RECONCILIADO")
                 .containsEntry("reconciliacion_actual_id", anchor.id());
@@ -295,7 +331,7 @@ class InventoryChangeApplierIntegrationTest {
 
     @Test
     void databaseEnforcesCompleteCausalIdentityAndUniqueOperation() {
-        long id = ingredient("2", BaseUnit.UNIT);
+        long id = activeIngredient("2", BaseUnit.UNIT);
         UUID operationId = UUID.randomUUID();
         long movement = applier.apply(command(operationId, id, Type.ENTRADA, "1", BaseUnit.UNIT))
                 .movementId();
@@ -316,8 +352,8 @@ class InventoryChangeApplierIntegrationTest {
 
     @Test
     void causalMovementRejectsMutationAndDeletionButRetryStillReturnsOriginalResult() {
-        long id = ingredient("2", BaseUnit.UNIT);
-        long otherIngredient = ingredient("1", BaseUnit.UNIT);
+        long id = activeIngredient("2", BaseUnit.UNIT);
+        long otherIngredient = activeIngredient("1", BaseUnit.UNIT);
         long otherActor = db.queryForObject("insert into usuario(username,password,nombre_completo,rol,activo) " +
                 "values ('other_inventory_test','synthetic','Otro usuario sintético','ROLE_ADMIN',true) returning id",
                 Long.class);

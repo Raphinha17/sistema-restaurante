@@ -11,7 +11,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -23,7 +22,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
-/** Primitiva interna 5A.5a; ningún flujo operativo la invoca todavía. */
+/** Primitiva interna 5A.5; ningún flujo operativo la invoca todavía. */
 @Service
 public class InventoryChangeApplier {
     private final JdbcTemplate db;
@@ -105,6 +104,11 @@ public class InventoryChangeApplier {
 
         // Serializa reintentos incluso si el mismo UUID apunta a otro insumo.
         if (acquireOperationLock) lockOperation(command.operationId());
+        // PESSIMISTIC_WRITE bloquea solo este insumo antes de leer stock; al usar
+        // la entidad administrada no dejamos desincronizado el contexto JPA del caller.
+        Insumo insumo = insumos.lockById(command.insumoId())
+                .orElseThrow(() -> new IllegalArgumentException("Insumo no encontrado"));
+        InventoryWritePolicy.requireApplier(insumo.getEstadoInventario5a());
         var existing = movimientos.findByOperationId(command.operationId());
         if (existing.isPresent()) {
             MovimientoInventario movement = existing.get();
@@ -114,29 +118,15 @@ public class InventoryChangeApplier {
             return new Result(movement.getId(), command.insumoId(), movement.getResultingStock());
         }
 
-        // PESSIMISTIC_WRITE bloquea solo este insumo antes de leer stock; al usar
-        // la entidad administrada no dejamos desincronizado el contexto JPA del caller.
-        Insumo insumo = insumos.lockById(command.insumoId())
-                .orElseThrow(() -> new IllegalArgumentException("Insumo no encontrado"));
         BaseUnit storedUnit = baseUnitOf(insumo);
+        if (storedUnit == null) throw new IllegalStateException("El insumo activo requiere unidad base");
         if (storedUnit != command.unit()) {
             throw new IllegalArgumentException("La unidad del comando difiere de la unidad base del insumo");
         }
-        BigDecimal current;
-        if (storedUnit == null) {
-            if (insumo.getEstadoInventario5a() != Inventory5AStatus.PENDIENTE) {
-                throw new IllegalStateException("Solo PENDIENTE puede carecer de unidad base");
-            }
-            // Compatibilidad aislada: el legado sin unidad continúa en escala 2.
-            legacy(quantity);
-            current = legacy(insumo.getStockActual());
-        } else {
-            current = InventoryNumbers.base(insumo.getStockActual());
-        }
+        BigDecimal current = InventoryNumbers.base(insumo.getStockActual());
 
         BigDecimal next = command.type().incoming ? current.add(quantity) : current.subtract(quantity);
         if (next.signum() < 0) throw new IllegalArgumentException("Stock insuficiente");
-        next = storedUnit == null ? legacy(next) : InventoryNumbers.base(next);
         next = InventoryNumbers.base(next);
         Usuario actor = usuarios.findById(command.actorId())
                 .orElseThrow(() -> new IllegalArgumentException("Actor no encontrado"));
@@ -176,17 +166,6 @@ public class InventoryChangeApplier {
 
     private void lockOperationKey(long key) {
         db.queryForObject("select pg_advisory_xact_lock(?) is null", Boolean.class, key);
-    }
-
-    private static BigDecimal legacy(BigDecimal value) {
-        if (value == null) throw new IllegalArgumentException("Saldo heredado inexistente");
-        try {
-            BigDecimal scaled = value.setScale(2, RoundingMode.UNNECESSARY);
-            if (scaled.precision() > 10) throw new IllegalArgumentException("Cantidad heredada fuera de rango");
-            return scaled;
-        } catch (ArithmeticException ex) {
-            throw new IllegalArgumentException("El insumo sin unidad base admite dos decimales", ex);
-        }
     }
 
     private static String fingerprint(Command command, BigDecimal quantity) {
