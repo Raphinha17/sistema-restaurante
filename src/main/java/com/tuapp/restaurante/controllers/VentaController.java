@@ -145,6 +145,6 @@ public class VentaController {
             flash.addFlashAttribute("mensajeError", "Error crítico: " + e.getMessage());
             flash.addFlashAttribute("ventaRechazadaKey", idempotencyKey);
         }
-        return "redirect:/pos";
+        return mesaId == null ? "redirect:/pos" : "redirect:/pos?mesaId=" + mesaId;
     }
 }

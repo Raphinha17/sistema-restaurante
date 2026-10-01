@@ -150,6 +150,8 @@
     </div>
     <div th:if="${mensajeError}" class="alert border-0 mb-4"
          style="background:rgba(239,68,68,0.15); color:#f87171; border-radius:12px;" th:text="${mensajeError}"></div>
+    <span id="mesa-release-confirmed" hidden th:if="${carritoDescartadoMesaId != null}"
+          th:data-mesa-id="${carritoDescartadoMesaId}"></span>
 
     <!-- Summary Row -->
     <div class="row g-3 mb-4">
@@ -269,8 +271,9 @@
                         <a th:href="@{/pos(mesaId=${m.id})}" class="mesa-btn btn-pos" title="Ir al POS">
                             <i class="bi bi-receipt"></i> POS
                         </a>
-                        <form th:action="@{/mesas/{id}/estado(id=${m.id})}" method="post" class="d-inline">
+                        <form th:action="@{/mesas/{id}/estado(id=${m.id})}" method="post" class="d-inline mesa-release-form" th:data-mesa-id="${m.id}">
                             <input type="hidden" name="estado" value="SUCIA">
+                            <input type="hidden" name="decisionLiberacion" value="">
                             <button type="submit" class="mesa-btn btn-sucia" title="Marcar como sucia">
                                 <i class="bi bi-trash3-fill"></i> Liberar
                             </button>
@@ -279,8 +282,10 @@
 
                     <!-- SUCIA: marcar como limpia -->
                     <th:block th:if="${m.estado == 'SUCIA'}">
-                        <form th:action="@{/mesas/{id}/estado(id=${m.id})}" method="post" class="d-inline">
+                        <a th:href="@{/pos(mesaId=${m.id})}" class="mesa-btn btn-pos mesa-resume-pos d-none" th:data-mesa-id="${m.id}">Retomar POS</a>
+                        <form th:action="@{/mesas/{id}/estado(id=${m.id})}" method="post" class="d-inline mesa-release-form" th:data-mesa-id="${m.id}">
                             <input type="hidden" name="estado" value="LIBRE">
+                            <input type="hidden" name="decisionLiberacion" value="">
                             <button type="submit" class="mesa-btn btn-libre" title="Marcar como limpia">
                                 <i class="bi bi-check2-circle"></i> Lista
                             </button>
@@ -330,7 +335,39 @@
     </div>
 </main>
 
+<script th:src="@{/js/pos-cart-context.js}"></script>
 <script>
+    let pendingReleaseForm = null;
+    document.addEventListener('DOMContentLoaded', () => {
+        const confirmed = document.getElementById('mesa-release-confirmed');
+        if (confirmed) PosCartContexts.clear(PosCartContexts.forMesa(confirmed.dataset.mesaId));
+        document.querySelectorAll('.mesa-release-form').forEach(form => {
+            form.addEventListener('submit', event => {
+                const context = PosCartContexts.forMesa(form.dataset.mesaId);
+                const legacy = PosCartContexts.legacyStatus(context);
+                if (legacy || PosCartContexts.hasPending(context)) {
+                    event.preventDefault();
+                    pendingReleaseForm = form;
+                    document.getElementById('mesa-release-message').textContent = legacy
+                        ? 'Hay un carrito anterior sin contexto resuelto. Abre el POS para asignarlo o descartarlo antes de liberar la mesa.'
+                        : 'Esta mesa tiene un carrito pendiente. Puedes volver al POS o descartarlo expresamente para liberar la mesa.';
+                    document.getElementById('mesa-release-discard').disabled = Boolean(legacy);
+                    document.getElementById('mesa-release-pos').href = '/pos?mesaId=' + encodeURIComponent(form.dataset.mesaId);
+                    new bootstrap.Modal(document.getElementById('modalLiberarMesa')).show();
+                } else {
+                    form.elements['decisionLiberacion'].value = 'SIN_CARRITO';
+                }
+            });
+        });
+        document.querySelectorAll('.mesa-resume-pos').forEach(link => {
+            link.classList.toggle('d-none', !PosCartContexts.hasPending(PosCartContexts.forMesa(link.dataset.mesaId)));
+        });
+        document.getElementById('mesa-release-discard').addEventListener('click', () => {
+            if (!pendingReleaseForm) return;
+            pendingReleaseForm.elements['decisionLiberacion'].value = 'DESCARTAR';
+            pendingReleaseForm.submit();
+        });
+    });
     // Auto-refresh del mapa cada 60 segundos
     setTimeout(() => location.reload(), 60000);
 
@@ -416,6 +453,23 @@
         new bootstrap.Modal(document.getElementById('modalMesa')).show();
     }
 </script>
+
+<div class="modal fade" id="modalLiberarMesa" tabindex="-1" aria-labelledby="modalLiberarMesaTitulo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="background:#1a1d2e;color:#fff;">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalLiberarMesaTitulo">Carrito pendiente en esta mesa</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body" id="mesa-release-message"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <a id="mesa-release-pos" class="btn btn-primary" href="/pos">Volver al POS</a>
+                <button type="button" id="mesa-release-discard" class="btn btn-danger">Descartar carrito y liberar</button>
+            </div>
+        </div>
+    </div>
+</div>
 
 <!-- Modal: Crear / Editar Mesa -->
 <div class="modal fade" id="modalMesa" tabindex="-1" style="backdrop-filter: blur(5px);">

@@ -3,7 +3,7 @@
 ## Estado actual
 
 - Slices 0–4 completados; el núcleo sigue en Spring Boot 3.2.4 / Java 21, PostgreSQL 15 y despliegues aislados por restaurante.
-- Checkpoint actual: commit `d016430f7ee55721f39fa416da8cdcbac2156a01` (`feat: harden restaurant core through slices 0-4`).
+- Baseline de Slices 0–4: commit `d016430f7ee55721f39fa416da8cdcbac2156a01` (`feat: harden restaurant core through slices 0-4`).
 - La arquitectura objetivo está definida en [`docs/target-architecture.md`](docs/target-architecture.md); no se ha elegido una arquitectura futura distinta.
 - Las decisiones de producto de Slice 5 están aceptadas y registradas en [`docs/slice5-product-decisions.md`](docs/slice5-product-decisions.md); Slice 5 aún no inicia.
 
@@ -21,12 +21,13 @@
 - Slice 4 reduce consultas críticas sin cambiar contratos funcionales ni añadir índices. El mapa de slices y sus dependencias sigue en [`docs/target-architecture.md`](docs/target-architecture.md).
 - P0-A POS cerró B01 y B02: las notas vacías conservan una entrada por línea; carrito y subcuenta permanecen hasta confirmar la venta; los reintentos del mismo payload conservan idempotencia. Las notas se persisten al editar y se renderizan sin interpolarlas con `innerHTML`. `./scripts/slice0-test.sh` pasó con 23 pruebas y 23 en repetición; `scripts/pos-client-smoke.py` valida notas, fallo/reintento, split e idempotencia.
 - P0-B Asistencia cerró T07 y sus dos correcciones: V4 invalida PIN heredados en claro, exige restablecimiento con clave del despliegue, impone unicidad de PIN y una sola asistencia abierta mediante transacción e índice único; V5 guarda cada marca aceptada por `requestId` para que dos POST del mismo intento devuelvan el mismo resultado. El límite persistido cuenta solo PIN inválidos/inactivos. Historiales conservados; operación en [`docs/p0-b-attendance.md`](docs/p0-b-attendance.md). `./scripts/slice0-test.sh` pasó con 29 pruebas y 29 en repetición, arranque y `/login` HTTP 200; `scripts/slice1-test.sh` y `scripts/slice2-test.sh` también pasaron.
+- P1-A cerró B03: el POS guarda en `sessionStorage` un contexto por mesa y otro sin mesa; conserva notas, cliente, split e idempotencia al navegar o recargar. Una venta aceptada limpia solo su contexto. Liberar o limpiar una mesa con carrito pendiente exige volver al POS o descartarlo explícitamente; el estado antiguo `pos_cart` requiere adopción o descarte consciente. `scripts/pos-client-smoke.py` pasó los flujos de cambio, recarga y liberación; `./scripts/slice0-test.sh` pasó 36 pruebas + 36 en repetición, arranque y `/login` HTTP 200.
 
 ## Comportamiento conocido y trabajo abierto
 
 - Las decisiones de producto aún no asentadas no deben convertirse en invariantes por suposición. Slice 3 conserva split como ventas separadas; su descripción de caja por intervalo corresponde al comportamiento anterior a P0-C. Ver [`docs/slice3-invariants.md`](docs/slice3-invariants.md) y [`docs/p0-c-cash-shift.md`](docs/p0-c-cash-shift.md).
 - El QA manual y la auditoría técnica describen hallazgos; las decisiones abiertas de producto no deben convertirse en invariantes por suposición. Consultar el informe técnico para causas, cobertura y riesgos; Slice 5 sigue sin iniciar.
-- El carrito global por pestaña/mesa sigue pendiente para P1; no se ha definido todavía un contexto de carrito por mesa.
+- Los carritos siguen siendo locales a cada pestaña: no hay persistencia en servidor ni sincronización entre dispositivos o pestañas.
 
 ## Siguiente paso y posteriores
 

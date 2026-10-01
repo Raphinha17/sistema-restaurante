@@ -11,6 +11,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 
 @Controller
 @RequestMapping("/mesas")
@@ -127,28 +128,63 @@ public class MesaController {
     @PostMapping("/{id}/estado")
     public String cambiarEstado(@PathVariable Long id,
                                 @RequestParam("estado") String estado,
+                                @RequestParam(value = "decisionLiberacion", required = false) String decisionLiberacion,
                                 Authentication auth,
                                 RedirectAttributes flash) {
-        mesaRepository.findById(id).ifPresent(mesa -> {
-            String estadoAnterior = mesa.getEstado();
-            mesa.setEstado(estado);
+        Mesa actual = mesaRepository.findById(id).orElse(null);
+        if (actual == null) {
+            flash.addFlashAttribute("mensajeError", "No se encontró la mesa solicitada.");
+            return "redirect:/mesas";
+        }
+        String estadoActual = actual.getEstado();
+        if (!estadosConocidos().contains(estado) || !transicionPermitida(estadoActual, estado)) {
+            flash.addFlashAttribute("mensajeError", "Transición de mesa no permitida: " + estadoActual + " → " + estado + ".");
+            return "redirect:/mesas";
+        }
+        boolean seLibera = ("OCUPADA".equals(estadoActual) && "SUCIA".equals(estado))
+                || ("SUCIA".equals(estadoActual) && "LIBRE".equals(estado));
+        if (seLibera && (decisionLiberacion == null
+                || !Set.of("SIN_CARRITO", "DESCARTAR").contains(decisionLiberacion))) {
+            // Es una declaración del cliente: el servidor no puede inspeccionar sessionStorage.
+            flash.addFlashAttribute("mensajeError", "Confirma qué hacer con el carrito antes de liberar la mesa.");
+            return "redirect:/mesas";
+        }
+        String estadoAnterior = actual.getEstado();
+        actual.setEstado(estado);
 
-            if ("OCUPADA".equals(estado)) {
-                mesa.setHoraApertura(LocalDateTime.now());
-                mesa.setMozo(auth != null ? auth.getName() : "Sistema");
-            } else if ("LIBRE".equals(estado)) {
-                mesa.setHoraApertura(null);
-                mesa.setMozo(null);
-                mesa.setVentaActual(null);
-            }
+        if ("OCUPADA".equals(estado)) {
+            actual.setHoraApertura(LocalDateTime.now());
+            actual.setMozo(auth != null ? auth.getName() : "Sistema");
+        } else if ("LIBRE".equals(estado)) {
+            actual.setHoraApertura(null);
+            actual.setMozo(null);
+            actual.setVentaActual(null);
+        }
 
-            mesaRepository.save(mesa);
-            auditoriaService.registrarLog("MESAS", "CAMBIO_ESTADO_MESA",
-                    "Mesa #" + mesa.getNumero() + " cambió de " + estadoAnterior + " a " + estado +
-                    (auth != null ? ". Usuario: " + auth.getName() : ""));
-        });
+        mesaRepository.save(actual);
+        auditoriaService.registrarLog("MESAS", "CAMBIO_ESTADO_MESA",
+                "Mesa #" + actual.getNumero() + " cambió de " + estadoAnterior + " a " + estado +
+                (auth != null ? ". Usuario: " + auth.getName() : ""));
+        if (seLibera && "DESCARTAR".equals(decisionLiberacion)) {
+            flash.addFlashAttribute("carritoDescartadoMesaId", id);
+        }
         flash.addFlashAttribute("mensajeExito", "Estado de mesa actualizado.");
         return "redirect:/mesas";
+    }
+
+    private Set<String> estadosConocidos() {
+        return Set.of("LIBRE", "OCUPADA", "SUCIA", "RESERVADA");
+    }
+
+    private boolean transicionPermitida(String origen, String destino) {
+        if (origen == null) return false;
+        return switch (origen) {
+            case "LIBRE" -> "OCUPADA".equals(destino);
+            case "OCUPADA" -> "SUCIA".equals(destino);
+            case "SUCIA" -> "LIBRE".equals(destino);
+            case "RESERVADA" -> Set.of("OCUPADA", "LIBRE").contains(destino);
+            default -> false;
+        };
     }
 
     // ─── ELIMINAR ────────────────────────────────────────────────────────────────

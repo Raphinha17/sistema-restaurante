@@ -93,6 +93,11 @@
     <div th:if="${mensajeError}" id="pos-sale-error" th:data-sale-key="${ventaRechazadaKey}" class="alert alert-danger border-0 mb-4" style="background: rgba(239,68,68,0.2); color: #f87171;">
         <span th:text="${mensajeError}"></span>
     </div>
+    <div id="pos-legacy-warning" class="alert alert-warning d-none" role="alert">
+        <span id="pos-legacy-message">Hay un carrito anterior sin contexto confirmado.</span>
+        <button type="button" id="pos-legacy-adopt" class="btn btn-sm btn-outline-dark ms-2">Usar en este contexto</button>
+        <button type="button" id="pos-legacy-discard" class="btn btn-sm btn-outline-dark ms-2">Descartar carrito anterior</button>
+    </div>
 
     <!-- Filtros y Búsqueda -->
     <div class="row g-3 mb-4">
@@ -350,6 +355,7 @@
     </div>
 </div>
 
+<script th:src="@{/js/pos-cart-context.js}"></script>
 <script>
     let cart = [];
     let currentCategoryId = null;
@@ -357,9 +363,24 @@
     let splitCartToPay = [];
     let pendingSale = null;
     let splitSelection = [];
+    let skipPagehideSave = false;
+    const posContext = PosCartContexts.forMesa(
+        document.querySelector('#checkout-form [name="mesaId"]')?.value);
 
-    function saveCart() {
-        sessionStorage.setItem('pos_cart', JSON.stringify(cart));
+    function saveContext() {
+        const state = {
+            cart: copyItems(cart), pendingSale, isSplitActive,
+            splitCartToPay: copyItems(splitCartToPay), splitSelection: copyItems(splitSelection),
+            clienteId: document.getElementById('select-cliente').value,
+            paymentTab: currentPaymentTab,
+            cashInput: document.getElementById('inp-efectivo-total').value,
+            cardInput: document.getElementById('inp-mixto-tarjeta').value
+        };
+        if (!state.cart.length && !state.pendingSale && !state.splitCartToPay.length && !state.clienteId) {
+            PosCartContexts.clear(posContext);
+        } else {
+            PosCartContexts.write(posContext, state);
+        }
     }
 
     function copyItems(items) {
@@ -367,25 +388,38 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-        try {
-            const saved = sessionStorage.getItem('pos_cart');
-            if (saved) cart = JSON.parse(saved);
-            const pending = sessionStorage.getItem('pos_pending_sale');
-            if (pending) pendingSale = JSON.parse(pending);
-        } catch (e) {
-            pendingSale = null;
+        const saved = PosCartContexts.read(posContext);
+        cart = saved ? copyItems(saved.cart) : [];
+        pendingSale = saved?.pendingSale || null;
+        isSplitActive = Boolean(saved?.isSplitActive);
+        splitCartToPay = copyItems(saved?.splitCartToPay || []);
+        splitSelection = copyItems(saved?.splitSelection || []);
+        currentPaymentTab = saved?.paymentTab || 'efectivo';
+        document.getElementById('select-cliente').value = saved?.clienteId || '';
+        document.getElementById('inp-efectivo-total').value = saved?.cashInput || '';
+        document.getElementById('inp-mixto-tarjeta').value = saved?.cardInput || '';
+
+        const legacy = PosCartContexts.legacyStatus(posContext);
+        const warning = document.getElementById('pos-legacy-warning');
+        warning.classList.toggle('d-none', !legacy);
+        if (legacy) {
+            document.getElementById('pos-legacy-message').textContent = legacy.reason ||
+                'Hay un carrito anterior sin mesa confirmada. Elige dónde usarlo o descártalo.';
+            document.getElementById('pos-legacy-adopt').disabled = !legacy.canAdopt;
         }
 
         const success = document.getElementById('pos-sale-success');
         const error = document.getElementById('pos-sale-error');
         if (pendingSale && success && success.dataset.saleKey === pendingSale.key) {
             cart = pendingSale.remainingCart;
-            sessionStorage.removeItem('pos_pending_sale');
             pendingSale = null;
+            isSplitActive = false;
+            splitCartToPay = [];
+            splitSelection = [];
+            if (cart.length === 0) document.getElementById('select-cliente').value = '';
         } else if (pendingSale && error && error.dataset.saleKey === pendingSale.key) {
             // El servidor rechazó este intento. El carrito sigue intacto y el mismo payload conserva su clave.
             pendingSale.failed = true;
-            sessionStorage.setItem('pos_pending_sale', JSON.stringify(pendingSale));
         }
         if (pendingSale && pendingSale.split) {
             isSplitActive = true;
@@ -398,7 +432,24 @@
         }
         if (pendingSale) document.getElementById('select-cliente').value = pendingSale.clienteId || '';
         renderCart();
+        if (isSplitActive) renderSplitItems();
+        document.getElementById('pos-legacy-adopt').onclick = () => {
+            if (PosCartContexts.resolveLegacy(posContext, true)) {
+                skipPagehideSave = true;
+                location.reload();
+            }
+        };
+        document.getElementById('pos-legacy-discard').onclick = () => {
+            if (confirm('¿Descartar el carrito anterior sin contexto confirmado?')) {
+                PosCartContexts.resolveLegacy(posContext, false);
+                warning.classList.add('d-none');
+            }
+        };
+        document.getElementById('select-cliente').addEventListener('change', saveContext);
+        document.getElementById('inp-efectivo-total').addEventListener('input', saveContext);
+        document.getElementById('inp-mixto-tarjeta').addEventListener('input', saveContext);
     });
+    window.addEventListener('pagehide', () => { if (!skipPagehideSave) saveContext(); });
 
     function setCategory(catId, btn) {
         currentCategoryId = catId;
@@ -491,7 +542,7 @@
                 splitCartToPay.filter(item => item.cartIndex === index).forEach(item => item.nota = text);
                 if (splitSelection[index]) splitSelection[index].nota = text;
             }
-            saveCart();
+            saveContext();
             renderHiddenInputs();
         }
     }
@@ -641,6 +692,7 @@
             metodo, efectivo: efectivo.toFixed(2), tarjeta: tarjeta.toFixed(2), clienteId,
             mesaId: form.querySelector('[name="mesaId"]')?.value || ''
         });
+        saveContext();
         if (pendingSale && !pendingSale.failed && pendingSale.signature !== payload) {
             alert('El cobro anterior no tiene un resultado confirmado. Reintenta el mismo cobro o verifica el ticket antes de cambiarlo.');
             return;
@@ -662,7 +714,7 @@
             remainingCart: isSplitActive ? remainingCart.filter(item => item.cantidad > 0) : [],
             failed: false
         };
-        sessionStorage.setItem('pos_pending_sale', JSON.stringify(pendingSale));
+        saveContext();
         form.elements['idempotencyKey'].value = key;
         renderHiddenInputs();
         document.getElementById('btn-confirmar-pago').disabled = true;
@@ -709,7 +761,7 @@
         const container = document.getElementById('cart-items');
         const btnVender = document.getElementById('btn-vender-final');
         const btnDividir = document.getElementById('btn-dividir');
-        saveCart();
+        saveContext();
         container.replaceChildren();
         btnVender.disabled = cart.length === 0;
         if (btnDividir) btnDividir.disabled = cart.length === 0;
@@ -779,6 +831,7 @@
             splitSelection = cart.map(item => ({ ...item, qtySelected: 0 }));
         }
         renderSplitItems();
+        saveContext();
         new bootstrap.Modal(document.getElementById('modalDividir')).show();
     }
 
@@ -816,6 +869,7 @@
             appendText(amountBox, 'div', 'fw-bold text-success', '$' + sub.toFixed(2));
         });
         document.getElementById('split-total-display').textContent = '$' + total.toFixed(2);
+        saveContext();
     }
 
     function procesarSubcuenta() {
@@ -827,6 +881,7 @@
             return;
         }
         isSplitActive = true;
+        saveContext();
         bootstrap.Modal.getInstance(document.getElementById('modalDividir')).hide();
         abrirModalPago(true);
     }

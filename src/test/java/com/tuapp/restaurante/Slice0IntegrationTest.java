@@ -123,7 +123,7 @@ class Slice0IntegrationTest {
         if (client != null) request.param("clienteId", client.toString());
         if (table != null) request.param("mesaId", table.toString());
         return mvc.perform(request).andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/pos")).andReturn();
+                .andExpect(redirectedUrl(table == null ? "/pos" : "/pos?mesaId=" + table)).andReturn();
     }
 
     private void assignPin(String username, String role, String pin) {
@@ -830,6 +830,63 @@ class Slice0IntegrationTest {
         assertThat(count("venta_detalles")).isEqualTo(2);
         assertThat(db.queryForObject("select count(*) from ventas where mesa_id=?", Long.class, mesa)).isEqualTo(2);
         amount("16", money("select stock_actual from insumo where id=?", i));
+    }
+
+    @Test
+    void liberarMesaRequiereDecisionYDescartarConfirmaContexto() throws Exception {
+        long mesa = id("insert into mesas(numero,capacidad,estado,activo) values (1,4,'OCUPADA',true) returning id");
+        String mapa = mvc.perform(get("/mesas").with(admin())).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(mapa).contains("/js/pos-cart-context.js", "data-mesa-id=\"" + mesa + "\"",
+                "name=\"decisionLiberacion\"");
+        String pos = mvc.perform(get("/pos").with(admin()).param("mesaId", Long.toString(mesa)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(pos).contains("/js/pos-cart-context.js", "name=\"mesaId\"");
+        mvc.perform(post("/mesas/" + mesa + "/estado").with(admin()).with(csrf())
+                .param("estado", "LIBRE").param("decisionLiberacion", "SIN_CARRITO"))
+                .andExpect(redirectedUrl("/mesas"))
+                .andExpect(flash().attribute("mensajeError",
+                        "Transición de mesa no permitida: OCUPADA → LIBRE."));
+        mvc.perform(post("/mesas/" + mesa + "/estado").with(admin()).with(csrf())
+                .param("estado", "NO_EXISTE"))
+                .andExpect(redirectedUrl("/mesas"))
+                .andExpect(flash().attribute("mensajeError",
+                        "Transición de mesa no permitida: OCUPADA → NO_EXISTE."));
+        assertThat(db.queryForObject("select estado from mesas where id=?", String.class, mesa)).isEqualTo("OCUPADA");
+        mvc.perform(post("/mesas/" + mesa + "/estado").with(admin()).with(csrf())
+                .param("estado", "SUCIA"))
+                .andExpect(redirectedUrl("/mesas"))
+                .andExpect(flash().attributeExists("mensajeError"));
+        assertThat(db.queryForObject("select estado from mesas where id=?", String.class, mesa)).isEqualTo("OCUPADA");
+        mvc.perform(post("/mesas/" + mesa + "/estado").with(admin()).with(csrf())
+                .param("estado", "SUCIA").param("decisionLiberacion", "DESCARTAR"))
+                .andExpect(redirectedUrl("/mesas"))
+                .andExpect(flash().attribute("carritoDescartadoMesaId", mesa));
+        assertThat(db.queryForObject("select estado from mesas where id=?", String.class, mesa)).isEqualTo("SUCIA");
+        mvc.perform(post("/mesas/" + mesa + "/estado").with(admin()).with(csrf())
+                .param("estado", "LIBRE"))
+                .andExpect(flash().attributeExists("mensajeError"));
+        assertThat(db.queryForObject("select estado from mesas where id=?", String.class, mesa)).isEqualTo("SUCIA");
+        mvc.perform(post("/mesas/" + mesa + "/estado").with(admin()).with(csrf())
+                .param("estado", "LIBRE").param("decisionLiberacion", "SIN_CARRITO"))
+                .andExpect(redirectedUrl("/mesas"));
+        assertThat(db.queryForObject("select estado from mesas where id=?", String.class, mesa)).isEqualTo("LIBRE");
+        db.update("update mesas set estado='OCUPADA' where id=?", mesa);
+        mvc.perform(post("/mesas/" + mesa + "/estado").with(admin()).with(csrf())
+                .param("estado", "SUCIA").param("decisionLiberacion", "SIN_CARRITO"))
+                .andExpect(redirectedUrl("/mesas"));
+        assertThat(db.queryForObject("select estado from mesas where id=?", String.class, mesa)).isEqualTo("SUCIA");
+
+        long reservada = id("insert into mesas(numero,capacidad,estado,activo) values (2,4,'RESERVADA',true) returning id");
+        mvc.perform(post("/mesas/" + reservada + "/estado").with(admin()).with(csrf())
+                .param("estado", "OCUPADA"))
+                .andExpect(redirectedUrl("/mesas"));
+        assertThat(db.queryForObject("select estado from mesas where id=?", String.class, reservada)).isEqualTo("OCUPADA");
+        db.update("update mesas set estado='RESERVADA' where id=?", reservada);
+        mvc.perform(post("/mesas/" + reservada + "/estado").with(admin()).with(csrf())
+                .param("estado", "LIBRE"))
+                .andExpect(redirectedUrl("/mesas"));
+        assertThat(db.queryForObject("select estado from mesas where id=?", String.class, reservada)).isEqualTo("LIBRE");
     }
 
     @Test
