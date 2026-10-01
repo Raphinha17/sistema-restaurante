@@ -42,7 +42,11 @@ public class CorteCajaController {
     public String panel(Model model) {
         Optional<CorteCaja> cajaActiva = corteCajaRepository.findFirstByEstadoOrderByFechaAperturaDesc("ABIERTO");
         List<CorteCaja> historial = corteCajaRepository.findAllByOrderByFechaAperturaDesc();
+        BigDecimal totalVentasActivo = cajaActiva
+                .map(caja -> calcularTotalesVenta(ventaRepository.findByCorteCajaIdOrderByFechaDesc(caja.getId())).totalVentas())
+                .orElse(BigDecimal.ZERO);
         model.addAttribute("cajaActiva", cajaActiva.orElse(null));
+        model.addAttribute("totalVentasActivo", totalVentasActivo);
         model.addAttribute("historial", historial);
         return "caja/panel";
     }
@@ -97,16 +101,10 @@ public class CorteCajaController {
 
         List<Venta> ventasTurno = ventaRepository.findByCorteCajaIdOrderByFechaDesc(caja.getId());
 
-        BigDecimal totalEfectivo = ventasTurno.stream()
-                .map(v -> (v.getMontoEfectivo() != null ? v.getMontoEfectivo() : BigDecimal.ZERO)
-                        .subtract(v.getCambio() != null ? v.getCambio() : BigDecimal.ZERO))
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        BigDecimal totalTarjeta = ventasTurno.stream()
-                .map(v -> v.getMontoTarjeta() != null ? v.getMontoTarjeta() : BigDecimal.ZERO)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        BigDecimal totalVentas = totalEfectivo.add(totalTarjeta);
+        TotalesVenta totales = calcularTotalesVenta(ventasTurno);
+        BigDecimal totalEfectivo = totales.efectivo();
+        BigDecimal totalTarjeta = totales.tarjeta();
+        BigDecimal totalVentas = totales.totalVentas();
 
         // Monto esperado en caja = fondo inicial + ventas en efectivo - retiros
         BigDecimal esperadoEnCaja = caja.getMontoInicial()
@@ -144,16 +142,10 @@ public class CorteCajaController {
 
         List<Venta> ventasTurno = ventaRepository.findByCorteCajaIdOrderByFechaDesc(caja.getId());
 
-        BigDecimal totalEfectivo = ventasTurno.stream()
-                .map(v -> (v.getMontoEfectivo() != null ? v.getMontoEfectivo() : BigDecimal.ZERO)
-                        .subtract(v.getCambio() != null ? v.getCambio() : BigDecimal.ZERO))
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        BigDecimal totalTarjeta = ventasTurno.stream()
-                .map(v -> v.getMontoTarjeta() != null ? v.getMontoTarjeta() : BigDecimal.ZERO)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-        BigDecimal totalVentas = totalEfectivo.add(totalTarjeta);
+        TotalesVenta totales = calcularTotalesVenta(ventasTurno);
+        BigDecimal totalEfectivo = totales.efectivo();
+        BigDecimal totalTarjeta = totales.tarjeta();
+        BigDecimal totalVentas = totales.totalVentas();
         BigDecimal esperado = caja.getMontoInicial().add(totalEfectivo).subtract(caja.getTotalRetiros());
         BigDecimal diferencia = montoContado.subtract(esperado);
 
@@ -182,4 +174,17 @@ public class CorteCajaController {
         try { value.setScale(2, RoundingMode.UNNECESSARY); return true; }
         catch (ArithmeticException ex) { return false; }
     }
+
+    private TotalesVenta calcularTotalesVenta(List<Venta> ventas) {
+        BigDecimal efectivo = ventas.stream()
+                .map(v -> (v.getMontoEfectivo() != null ? v.getMontoEfectivo() : BigDecimal.ZERO)
+                        .subtract(v.getCambio() != null ? v.getCambio() : BigDecimal.ZERO))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal tarjeta = ventas.stream()
+                .map(v -> v.getMontoTarjeta() != null ? v.getMontoTarjeta() : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return new TotalesVenta(efectivo, tarjeta, efectivo.add(tarjeta));
+    }
+
+    private record TotalesVenta(BigDecimal efectivo, BigDecimal tarjeta, BigDecimal totalVentas) { }
 }

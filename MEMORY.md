@@ -24,6 +24,7 @@
 - P1-A cerró B03: el POS guarda en `sessionStorage` un contexto por mesa y otro sin mesa; conserva notas, cliente, split e idempotencia al navegar o recargar. Una venta aceptada limpia solo su contexto. Liberar o limpiar una mesa con carrito pendiente exige volver al POS o descartarlo explícitamente; el estado antiguo `pos_cart` requiere adopción o descarte consciente. `scripts/pos-client-smoke.py` pasó los flujos de cambio, recarga y liberación; `./scripts/slice0-test.sh` pasó 36 pruebas + 36 en repetición, arranque y `/login` HTTP 200.
 - P1-B cerró B04/T03 según el [contrato de mesas y reservas](docs/table-reservation-contract.md): resumen y tarjetas calculan la misma disponibilidad; solo una reserva confirmada en ventana bloquea una mesa libre, y el consumo actual tiene prioridad. La ventana se configura por despliegue/restaurante con `VENTRO_RESERVAS_VENTANA_BLOQUEO_MINUTOS` (30 por defecto). Alta, edición, horario y transiciones de reservas validan conflictos en transacción; `./scripts/slice0-test.sh` pasó 40 pruebas + 40 en repetición, arranque y `/login` HTTP 200. Se conserva el margen heredado de ±2 horas para conflictos entre reservas confirmadas; tolerancia de llegada y expiración siguen decisiones abiertas.
 - B10 quedó corregido: errores de binding en `/usuarios/guardar` redirigen a la lista con un mensaje de validación, y el modal restablece `name=password` al volver de edición a creación. Alta y edición con `nuevaPassword` tienen regresión PostgreSQL; `./scripts/slice0-test.sh` pasó 42 pruebas + 42 en repetición, build, arranque y `/login` HTTP 200.
+- B05 y B07–B09 están implementados y verificados **sin commit** en el árbol de trabajo: caja abierta muestra ventas provisionales con la fórmula del cierre; historial POS enlaza tickets; mensajes de asistencia muestran `HH:mm:ss` y el reporte se recarga cada 30 segundos. `./scripts/slice0-test.sh` pasó 44 pruebas + 44 en repetición, build, arranque y `/login` HTTP 200. El checkpoint y sus límites están en [`docs/pre-slice5-readiness.md`](docs/pre-slice5-readiness.md).
 
 ## Comportamiento conocido y trabajo abierto
 
@@ -33,8 +34,8 @@
 
 ## Siguiente paso y posteriores
 
-1. Abordar P1/P2 en tareas separadas según [`docs/technical-audit-2026-09-29.md`](docs/technical-audit-2026-09-29.md), manteniendo la regresión con PostgreSQL descartable.
-2. Decidir por separado la política de canjes 100 % por puntos y, después, si se cumplen las condiciones para iniciar Slice 5.
+1. Revisar y fijar un punto de partida inequívoco para los cambios B05/B07/B08/B09 pendientes; consultar las condiciones de [`docs/pre-slice5-readiness.md`](docs/pre-slice5-readiness.md).
+2. Resolver las decisiones de inventario que bloquean el primer cambio de Slice 5 y definir reconciliación y pruebas de paridad antes de implementarlo. Slice 5 sigue sin iniciar; canjes 100 % por puntos, T06 y T09 continúan como decisiones separadas.
 
 ## Fuentes de verdad
 
@@ -48,3 +49,4 @@
 - Contratos y verificación por slice: [`docs/slice0-safety-net.md`](docs/slice0-safety-net.md), [`docs/slice1-migrations.md`](docs/slice1-migrations.md), [`docs/slice2-identity.md`](docs/slice2-identity.md), [`docs/slice3-invariants.md`](docs/slice3-invariants.md) y [`docs/slice4-critical-queries.md`](docs/slice4-critical-queries.md).
 - Procedimiento para agentes: [`AGENTS.md`](AGENTS.md). Ante discrepancias, contrastar documentación con código y migraciones actuales antes de cambiar comportamiento
 - Contrato de mesas y reservas: [`docs/table-reservation-contract.md`](docs/table-reservation-contract.md).
+- Checkpoint previo a Slice 5: [`docs/pre-slice5-readiness.md`](docs/pre-slice5-readiness.md).

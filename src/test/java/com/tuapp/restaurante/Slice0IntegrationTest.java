@@ -166,16 +166,35 @@ class Slice0IntegrationTest {
                 .andReturn().getResponse().getContentAsString();
         assertThat(usersHtml).doesNotContain("135790", digest).contains("data-pin-configurado=\"true\"");
 
-        assertThat(clock("135790", "192.0.2.11").getFlashMap().get("mensajeExito").toString())
-                .contains("Entrada registrada");
+        String entryMessage = clock("135790", "192.0.2.11").getFlashMap().get("mensajeExito").toString();
+        assertThat(entryMessage).matches(".*Entrada registrada a las \\d{2}:\\d{2}:\\d{2}")
+                .doesNotContain(".");
+        LocalDateTime storedEntry = db.queryForObject("select hora_entrada from asistencia where usuario_id=?",
+                LocalDateTime.class, employee);
+        assertThat(storedEntry.getNano()).isPositive();
         assertThat(count("asistencia")).isEqualTo(1);
-        assertThat(clock("135790", "192.0.2.11").getFlashMap().get("mensajeExito").toString())
-                .contains("Salida registrada");
+        MvcResult openReport = mvc.perform(get("/asistencia/reporte").with(admin()))
+                .andExpect(status().isOk())
+                .andExpect(model().attributeExists("reporteActualizadoEn"))
+                .andExpect(model().attribute("asistencias", org.hamcrest.Matchers.hasSize(1)))
+                .andReturn();
+        assertThat(openReport.getResponse().getContentAsString())
+                .contains("En turno", "Trabajando", "Actualización automática cada 30 segundos",
+                        "window.location.reload(), 30000");
+        String exitMessage = clock("135790", "192.0.2.11").getFlashMap().get("mensajeExito").toString();
+        assertThat(exitMessage).matches(".*Salida registrada a las \\d{2}:\\d{2}:\\d{2}")
+                .doesNotContain(".");
         assertThat(db.queryForObject("select count(*) from asistencia where usuario_id=? and hora_salida is null",
                 Long.class, employee)).isZero();
         assertThat(db.queryForObject("select horas_trabajadas from asistencia where usuario_id=?",
                 Double.class, employee)).isNotNull();
-        mvc.perform(get("/asistencia/reporte").with(admin())).andExpect(status().isOk());
+        MvcResult closedReport = mvc.perform(get("/asistencia/reporte").with(admin()))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("asistencias", org.hamcrest.Matchers.hasSize(1)))
+                .andReturn();
+        String storedExitTime = db.queryForObject("select to_char(hora_salida, 'HH24:MI:SS') from asistencia " +
+                "where usuario_id=?", String.class, employee);
+        assertThat(closedReport.getResponse().getContentAsString()).contains("Completado", storedExitTime);
 
         // Un campo vacío conserva la asignación; revocación explícita la elimina.
         Usuario edited = new Usuario(employee, "mesero", "", "Prueba MESERO", "ROLE_MESERO");
@@ -1214,6 +1233,41 @@ class Slice0IntegrationTest {
         amount("28", money("select total_efectivo from corte_caja where id=?", turno));
         amount("32", money("select total_tarjeta from corte_caja where id=?", turno));
         amount("60", money("select total_ventas from corte_caja where id=?", turno));
+    }
+
+    @Test
+    void historialPosEnlazaAlTicketDeLaVenta() throws Exception {
+        long i = ingredient("Ticket historial", "10");
+        long p = product("Ticket historial", "20", 0, 0, i);
+        sale(p, 1, "EFECTIVO", "20", "0", null, null, false);
+        long saleId = id("select id from ventas");
+
+        mvc.perform(get("/pos/historial").with(admin()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(
+                        "href=\"/pos/ticket/" + saleId + "\"")));
+        mvc.perform(get("/pos/ticket/" + saleId).with(admin()))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("venta", org.hamcrest.Matchers.hasProperty("id", org.hamcrest.Matchers.is(saleId))));
+    }
+
+    @Test
+    void panelMuestraTotalProvisionalAutorizadoDelTurnoAbierto() throws Exception {
+        long turno = id("select id from corte_caja where estado='ABIERTO'");
+        long i = ingredient("Panel caja", "30");
+        long p = product("Venta panel", "20", 0, 0, i);
+        sale(p, 1, "EFECTIVO", "25", "0", null, null, false);
+        sale(p, 1, "MIXTO", "8", "12", null, null, false);
+
+        mvc.perform(get("/caja").with(admin()))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("totalVentasActivo", new BigDecimal("40.00")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("$40.00")));
+        assertThat(db.queryForObject("select total_ventas from corte_caja where id=?", BigDecimal.class, turno))
+                .isEqualByComparingTo("0.00");
+        mvc.perform(get("/caja/cerrar/" + turno).with(admin()))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("totalVentas", new BigDecimal("40.00")));
     }
 
     @Test

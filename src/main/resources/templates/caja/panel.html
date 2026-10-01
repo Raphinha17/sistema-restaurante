@@ -58,6 +58,7 @@
                         <div style="color:var(--text-muted); font-size:.85rem;">
                             Apertura: <span th:text="${#temporals.format(cajaActiva.fechaApertura, 'dd/MM/yyyy HH:mm')}">00:00</span>
                             &nbsp;|&nbsp; Fondo inicial: <strong style="color:#fff;" th:text="'$' + ${cajaActiva.montoInicial}">$0</strong>
+                            &nbsp;|&nbsp; Ventas provisionales: <strong style="color:#fff;" th:text="'$' + ${totalVentasActivo}">$0</strong>
                         </div>
                     </div>
                     <button type="button" th:onclick="|abrirModalCierre('/caja/cerrar/${cajaActiva.id}')|" class="btn"
@@ -107,7 +108,7 @@
                             th:text="${c.fechaCierre != null ? #temporals.format(c.fechaCierre, 'dd/MM HH:mm') : '—'}">—</td>
                         <td th:text="'$' + ${c.montoInicial}">$0</td>
                         <td style="color:#34d399; font-weight:700;"
-                            th:text="${c.totalVentas != null ? '$' + c.totalVentas : '—'}">—</td>
+                            th:text="${c.estado == 'ABIERTO' ? '$' + totalVentasActivo : (c.totalVentas != null ? '$' + c.totalVentas : '—')}">—</td>
                         <td>
                             <span th:if="${c.diferencia != null}"
                                   th:classappend="${c.diferencia >= 0 ? 'diff-positivo' : 'diff-negativo'}"
