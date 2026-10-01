@@ -1,6 +1,6 @@
 # Slice 5 · Decisiones de producto
 
-Este documento registra decisiones aceptadas y preguntas todavía abiertas para Slice 5, incluidos los contratos numéricos y de autoridad del saldo aprobados para 5A. No prescribe endpoints ni una secuencia de implementación.
+Este documento registra decisiones aceptadas y preguntas todavía abiertas para Slice 5, incluidos los contratos numéricos y de autoridad del saldo aprobados para 5A. Fija el orden obligatorio de 5A.5 sin prescribir endpoints ni diseño interno.
 
 ## Decisiones aceptadas
 
@@ -26,11 +26,15 @@ Este documento registra decisiones aceptadas y preguntas todavía abiertas para 
 - Una clasificación **RECONCILIABLE** puede aprobarla un usuario activo con `INVENTARIO_RECONCILIAR`. Se registran revisor y procedencia; la evidencia adicional puede ser opcional.
 - Una clasificación **ORIGEN_NO_VERIFICADO** requiere un usuario activo con `INVENTARIO_RECONCILIAR`, procedencia obligatoria y evidencia obligatoria no vacía. Son ejemplos válidos un conteo físico validado, un inventario inicial documentado, una factura o recepción histórica y un registro de migración. El sistema registra esa evidencia, sin certificar automáticamente su autenticidad.
 - **DISCREPANCIA** y **REQUIERE_INTERVENCION** no se aprueban directamente. No hay doble aprobación en la primera versión. Aprobar una reconciliación solo permite `PENDIENTE` → `RECONCILIADO`; la activación `ACTIVO_5A` es un caso de uso independiente de 5A.5.
+- Existe el permiso conceptual `INVENTARIO_ACTIVAR_5A`, distinto de `INVENTARIO_RECONCILIAR`. Inicialmente ambos se asignan solo a los administradores existentes; los casos de uso comprueban permisos sin dispersar comprobaciones directas de `ROLE_ADMIN`. Activar es una operación explícita, individual por insumo e idempotente; la única transición permitida es `RECONCILIADO` → `ACTIVO_5A`. No hay activación masiva automática ni doble aprobación.
+- La aprobación de una reconciliación no garantiza su validez indefinida. Para activar se bloquea el insumo, se estabilizan y revalidan sus movimientos, se reconstruye la evidencia desde `reconciliacionActual` persistida y se vuelve a clasificar el estado actual; no se aceptan `S`, `M` o `D` enviados por el cliente. El ancla debe pertenecer al insumo, estar revisada, conservar evidencia V8 completa, unidad histórica igual a su unidad base y huella válida. Las anclas históricas V7 permanecen legibles, pero no habilitan activación hasta revisión mediante el mecanismo nuevo.
+- Si el ancla aprobada era **RECONCILIABLE**, el recálculo debe seguir siendo **RECONCILIABLE**. Si era **ORIGEN_NO_VERIFICADO**, todos los movimientos actuales deben ser interpretables, ninguno puede quedar excluido o desconocido, la unidad debe seguir coincidiendo y el `delta_no_explicado` recalculado debe igualar exactamente el aprobado; si cambia, se requiere otra reconciliación y revisión. Cualquier efecto desconocido, discrepancia o incompatibilidad bloquea la activación.
+- Activar no modifica `stockActual`, no crea `MovimientoInventario` y no cambia `unidadMedida` ni `costoUnitario`. En `ACTIVO_5A`, el servicio de inventario es el único dueño de los cambios futuros de saldo y movimiento. Antes de permitir esa transición se implementará el aplicador único, se hará compatible con `PENDIENTE`/`RECONCILIADO` sin alterar el comportamiento, se adaptarán Venta y Producción sin doble descuento y se demostrará paridad, bloqueos e idempotencia. Nunca podrá activarse un insumo mientras una ruta heredada pueda modificarlo fuera del aplicador.
+- 5A.5 se desarrolla y verifica con datos sintéticos. Ningún insumo real se activa hasta revisar su unidad, movimientos y reconciliación en una copia o entorno expresamente aprobado; no se inventan unidades ni evidencia histórica.
 - FEFO ordena la salida física cuando hay lotes; no establece la valoración contable. Cada recepción conserva su costo real y, cuando se conoce el lote causante, su costo se mantiene como dato operativo. Los costos históricos desconocidos permanecen desconocidos. Por ahora no se adopta promedio ponderado, FIFO contable ni una valoración fiscal autoritativa. `Insumo.costoUnitario` permanece temporalmente por compatibilidad y no representa el costo histórico de cada recepción.
 
 ## Decisiones abiertas
 
-- Autorización y momento operativo para activar `ACTIVO_5A`; `INVENTARIO_RECONCILIAR` solo autoriza la aprobación que lleva a `RECONCILIADO`.
 - Política contable/fiscal de valoración, redondeo monetario y reportes de costo; FEFO físico y conservación del costo real no la resuelven.
 - Referencia mínima de proveedor.
 - Taxonomía fija o configurable de motivos.
