@@ -21,6 +21,11 @@ import org.springframework.mock.web.MockMultipartFile;
 import com.tuapp.restaurante.services.VentaService;
 import com.tuapp.restaurante.services.UsuarioService;
 import com.tuapp.restaurante.models.Usuario;
+import com.tuapp.restaurante.inventory.LegacyInventoryClassifier;
+import com.tuapp.restaurante.inventory.BaseUnit;
+import com.tuapp.restaurante.inventory.LegacyInventoryClassifier.Classification;
+import com.tuapp.restaurante.inventory.LegacyInventoryClassifier.Evidence;
+import com.tuapp.restaurante.inventory.LegacyInventoryClassifier.StartingPoint;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -34,6 +39,9 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.Future;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 import javax.sql.DataSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -59,6 +67,8 @@ class Slice0IntegrationTest {
     @Autowired UsuarioService usuarioService;
     @Autowired Environment environment;
     @Autowired DataSource dataSource;
+    @Autowired LegacyInventoryClassifier legacyInventoryClassifier;
+    @Autowired PlatformTransactionManager transactionManager;
 
     @BeforeEach
     void datosSinteticosNuevos() {
@@ -98,6 +108,15 @@ class Slice0IntegrationTest {
         return id("insert into insumo(nombre,unidad_medida,costo_unitario,stock_actual,stock_minimo,activo) " +
                 "values (?,'unidad',5,?::numeric,0,true) returning id", name, stock);
     }
+
+    private long historicalMovement(long insumoId, String type, String quantity, LocalDateTime at) {
+        return id("insert into movimiento_inventario(insumo_id,usuario_id,tipo_movimiento,cantidad,fecha) " +
+                "values (?,(select id from usuario where username='admin'),?,?::numeric,?) returning id",
+                insumoId, type, quantity, at);
+    }
+
+    private static final LocalDateTime HISTORICAL_AT = LocalDateTime.of(2025, 1, 2, 12, 0);
+    private static final Evidence PROVEN_UNIT = new Evidence(BaseUnit.UNIT, null);
 
     private long product(String name, String price, int points, int cost, long ingredient) {
         long p = id("insert into producto(nombre,precio_venta,puntos_otorgados,puntos_precio,activo,es_reventa) " +
@@ -498,6 +517,170 @@ class Slice0IntegrationTest {
                 .isEqualTo("PENDIENTE");
         assertThat(db.queryForObject("select unidad_base_familia from insumo where id=?", String.class, attempted))
                 .isNull();
+    }
+
+    @Test
+    void clasificadorHeredadoNoInfiereOrigenNiUnidad() {
+        long empty = ingredient("Sin historia y sin stock", "0");
+        long observed = ingredient("Saldo observado sin historia", "5");
+        long withEntry = ingredient("Entrada de unidad no comprobada", "7");
+        long entryId = historicalMovement(withEntry, "ENTRADA", "5", HISTORICAL_AT);
+
+        var zero = legacyInventoryClassifier.classify(empty, Evidence.none());
+        assertThat(zero.classification()).isEqualTo(Classification.ORIGEN_NO_VERIFICADO);
+        assertThat(zero.knownMovementSum()).isEqualByComparingTo("0");
+        assertThat(zero.unexplainedDelta()).isEqualByComparingTo("0");
+        assertThat(zero.includedMovementIds()).isEmpty();
+        assertThat(zero.excludedMovementIds()).isEmpty();
+
+        var positive = legacyInventoryClassifier.classify(observed, Evidence.none());
+        assertThat(positive.classification()).isEqualTo(Classification.ORIGEN_NO_VERIFICADO);
+        assertThat(positive.unexplainedDelta()).isEqualByComparingTo("5");
+
+        var unknownUnit = legacyInventoryClassifier.classify(withEntry, Evidence.none());
+        assertThat(unknownUnit.classification()).isEqualTo(Classification.REQUIERE_INTERVENCION);
+        assertThat(unknownUnit.includedMovementIds()).isEmpty();
+        assertThat(unknownUnit.excludedMovementIds()).containsExactly(entryId);
+        assertThat(unknownUnit.knownMovementSum()).isEqualByComparingTo("0");
+
+        var proven = legacyInventoryClassifier.classify(withEntry, PROVEN_UNIT);
+        assertThat(proven.classification()).isEqualTo(Classification.ORIGEN_NO_VERIFICADO);
+        assertThat(proven.includedMovementIds()).containsExactly(entryId);
+        assertThat(proven.excludedMovementIds()).isEmpty();
+        assertThat(proven.knownMovementSum()).isEqualByComparingTo("5");
+        assertThat(proven.unexplainedDelta()).isEqualByComparingTo("2");
+        assertThat(proven.historicalUnit()).isEqualTo(BaseUnit.UNIT);
+        assertThat(proven.cutoff()).isNotNull();
+        assertThat(legacyInventoryClassifier.classify(withEntry, PROVEN_UNIT))
+                .usingRecursiveComparison().ignoringFields("cutoff").isEqualTo(proven);
+    }
+
+    @Test
+    void clasificadorHeredadoSumaTiposFirmadosYDetectaEfectosDesconocidos() {
+        long manual = ingredient("Entrada y salida", "10");
+        long entry = historicalMovement(manual, "ENTRADA", "15", HISTORICAL_AT);
+        long exit = historicalMovement(manual, "SALIDA", "5", HISTORICAL_AT.plusMinutes(1));
+        long sale = ingredient("Salida por venta", "1");
+        long saleExit = historicalMovement(sale, "SALIDA_VENTA", "3", HISTORICAL_AT);
+        long production = ingredient("Producción", "6");
+        long productionEntry = historicalMovement(production, "ENTRADA_PRODUCCION", "8", HISTORICAL_AT);
+        long productionExit = historicalMovement(production, "SALIDA_PRODUCCION", "2", HISTORICAL_AT.plusMinutes(1));
+        long adjustments = ingredient("Ajustes firmados", "1");
+        long plus = historicalMovement(adjustments, "AJUSTE", "3", HISTORICAL_AT);
+        long minus = historicalMovement(adjustments, "AJUSTE", "-2", HISTORICAL_AT.plusMinutes(1));
+        long waste = ingredient("Merma", "1");
+        long wasteExit = historicalMovement(waste, "MERMA", "2", HISTORICAL_AT);
+        long negativeDelta = ingredient("Delta matemático negativo", "1");
+        historicalMovement(negativeDelta, "ENTRADA", "5", HISTORICAL_AT);
+
+        var results = legacyInventoryClassifier.classifyBatch(
+                List.of(manual, sale, production, adjustments, waste, negativeDelta),
+                java.util.Map.of(manual, PROVEN_UNIT, sale, PROVEN_UNIT, production, PROVEN_UNIT,
+                        adjustments, PROVEN_UNIT, waste, PROVEN_UNIT, negativeDelta, PROVEN_UNIT));
+        assertThat(results).hasSize(6);
+        assertThat(results.stream().map(result -> result.cutoff()).distinct()).hasSize(1);
+        assertThat(results.get(0).includedMovementIds()).containsExactly(entry, exit);
+        assertThat(results.get(0).knownMovementSum()).isEqualByComparingTo("10");
+        assertThat(results.get(1).includedMovementIds()).containsExactly(saleExit);
+        assertThat(results.get(1).knownMovementSum()).isEqualByComparingTo("-3");
+        assertThat(results.get(2).includedMovementIds()).containsExactly(productionEntry, productionExit);
+        assertThat(results.get(2).knownMovementSum()).isEqualByComparingTo("6");
+        assertThat(results.get(3).includedMovementIds()).containsExactly(plus, minus);
+        assertThat(results.get(3).knownMovementSum()).isEqualByComparingTo("1");
+        assertThat(results.get(4).includedMovementIds()).containsExactly(wasteExit);
+        assertThat(results.get(4).knownMovementSum()).isEqualByComparingTo("-2");
+        assertThat(results.get(5).unexplainedDelta()).isEqualByComparingTo("-4");
+        assertThat(results).allSatisfy(result ->
+                assertThat(result.classification()).isEqualTo(Classification.ORIGEN_NO_VERIFICADO));
+
+        long bad = ingredient("Efectos ilegibles", "7");
+        long known = historicalMovement(bad, "ENTRADA", "2", HISTORICAL_AT);
+        long unknown = historicalMovement(bad, "TIPO_DESCONOCIDO", "1", HISTORICAL_AT.plusMinutes(1));
+        long zero = historicalMovement(bad, "SALIDA", "0", HISTORICAL_AT.plusMinutes(2));
+        long wrongSign = historicalMovement(bad, "ENTRADA", "-1", HISTORICAL_AT.plusMinutes(3));
+        var intervention = legacyInventoryClassifier.classify(bad, PROVEN_UNIT);
+        assertThat(intervention.classification()).isEqualTo(Classification.REQUIERE_INTERVENCION);
+        assertThat(intervention.includedMovementIds()).containsExactly(known);
+        assertThat(intervention.excludedMovementIds()).containsExactly(unknown, zero, wrongSign);
+        assertThat(intervention.knownMovementSum()).isEqualByComparingTo("2");
+        assertThat(intervention.unexplainedDelta()).isEqualByComparingTo("5");
+    }
+
+    @Test
+    void clasificadorHeredadoComparaPuntoFiableSinPersistirNiModificarHistoria() {
+        long insumoId = ingredient("Con punto fiable", "7");
+        long before = historicalMovement(insumoId, "ENTRADA", "100", HISTORICAL_AT.minusDays(2));
+        long after = historicalMovement(insumoId, "ENTRADA", "4", HISTORICAL_AT);
+        var start = new StartingPoint(HISTORICAL_AT.minusDays(1), new BigDecimal("3"));
+        var reliable = new Evidence(BaseUnit.UNIT, start);
+        var reconciled = legacyInventoryClassifier.classify(insumoId, reliable);
+        assertThat(reconciled.classification()).isEqualTo(Classification.RECONCILIABLE);
+        assertThat(reconciled.includedMovementIds()).containsExactly(after);
+        assertThat(reconciled.includedMovementIds()).doesNotContain(before);
+        assertThat(reconciled.knownMovementSum()).isEqualByComparingTo("4");
+        assertThat(reconciled.unexplainedDelta()).isEqualByComparingTo("3");
+        assertThat(legacyInventoryClassifier.classify(insumoId, reliable))
+                .usingRecursiveComparison().ignoringFields("cutoff").isEqualTo(reconciled);
+
+        var discrepancy = legacyInventoryClassifier.classify(insumoId,
+                new Evidence(BaseUnit.UNIT,
+                        new StartingPoint(HISTORICAL_AT.minusDays(1), new BigDecimal("2"))));
+        assertThat(discrepancy.classification()).isEqualTo(Classification.DISCREPANCIA);
+        assertThat(discrepancy.unexplainedDelta()).isEqualByComparingTo("3");
+        assertThat(db.queryForObject("select stock_actual from insumo where id=?", BigDecimal.class, insumoId))
+                .isEqualByComparingTo("7");
+        assertThat(db.queryForObject("select count(*) from movimiento_inventario where insumo_id=?", Long.class,
+                insumoId)).isEqualTo(2);
+        assertThat(db.queryForObject("select estado_inventario_5a from insumo where id=?", String.class,
+                insumoId)).isEqualTo("PENDIENTE");
+        assertThat(db.queryForObject("select reconciliacion_actual_id from insumo where id=?", Long.class,
+                insumoId)).isNull();
+        assertThat(count("inventario_reconciliacion")).isZero();
+
+        assertThatThrownBy(() -> db.update("update insumo set stock_actual=-1 where id=?", insumoId))
+                .hasMessageContaining("insumo_stock_actual_check");
+        assertThat(legacyInventoryClassifier.classify(insumoId, reliable))
+                .usingRecursiveComparison().ignoringFields("cutoff").isEqualTo(reconciled);
+    }
+
+    @Test
+    void clasificadorHeredadoPaginaMasDeQuinientosMovimientosEnUnSoloSnapshot() {
+        long insumoId = ingredient("Movimientos paginados", "501");
+        List<Long> movementIds = db.queryForList("insert into movimiento_inventario(" +
+                "insumo_id,usuario_id,tipo_movimiento,cantidad,fecha) " +
+                "select ?, (select id from usuario where username='admin'), 'ENTRADA', 1, " +
+                "timestamp '2025-01-02 12:00:00' from generate_series(1,501) returning id",
+                Long.class, insumoId);
+        assertThat(movementIds).hasSize(501);
+        var evidence = new Evidence(BaseUnit.UNIT,
+                new StartingPoint(HISTORICAL_AT.minusDays(1), BigDecimal.ZERO));
+        TransactionTemplate sameSnapshot = new TransactionTemplate(transactionManager);
+        sameSnapshot.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
+        sameSnapshot.setReadOnly(true);
+        var result = sameSnapshot.execute(status -> {
+            var first = legacyInventoryClassifier.classify(insumoId, evidence);
+            assertThat(legacyInventoryClassifier.classify(insumoId, evidence)).isEqualTo(first);
+            return first;
+        });
+        assertThat(result).isNotNull();
+        assertThat(result.classification()).isEqualTo(Classification.RECONCILIABLE);
+        assertThat(result.historicalUnit()).isEqualTo(BaseUnit.UNIT);
+        assertThat(result.includedMovementCount()).isEqualTo(501);
+        assertThat(result.includedMovementIds()).containsExactlyElementsOf(movementIds);
+        assertThat(result.excludedMovementCount()).isZero();
+        assertThat(result.knownMovementSum()).isEqualByComparingTo("501");
+        assertThat(result.unexplainedDelta()).isEqualByComparingTo("0");
+        assertThat(db.queryForObject("select ?::timestamptz", java.time.OffsetDateTime.class,
+                result.cutoff()).toInstant()).isEqualTo(result.cutoff().toInstant());
+        assertThat(db.queryForObject("select stock_actual from insumo where id=?", BigDecimal.class, insumoId))
+                .isEqualByComparingTo("501");
+        assertThat(db.queryForObject("select count(*) from movimiento_inventario where insumo_id=?", Long.class,
+                insumoId)).isEqualTo(501);
+        assertThat(db.queryForObject("select estado_inventario_5a from insumo where id=?", String.class,
+                insumoId)).isEqualTo("PENDIENTE");
+        assertThat(db.queryForObject("select reconciliacion_actual_id from insumo where id=?", Long.class,
+                insumoId)).isNull();
+        assertThat(count("inventario_reconciliacion")).isZero();
     }
 
     @Test
