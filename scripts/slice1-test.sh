@@ -105,11 +105,11 @@ done
   || fail 'Se migró sin la clave de asistencia'
 stop_app "$no_pin_secret"
 
-echo '== BD vacía: Flyway V1–V8 + Hibernate validate =='
+echo '== BD vacía: Flyway V1–V9 + Hibernate validate =='
 fresh="ventro-slice1-fresh-${run_id}"
 start_app "$fresh" ventro_fresh
 wait_login "$fresh" >/dev/null
-[ "$(sql ventro_fresh "select string_agg(version || ':' || type, ',' order by installed_rank) from flyway_schema_history where success")" = '1:SQL,2:SQL,3:SQL,4:SQL,5:SQL,6:SQL,7:SQL,8:SQL' ] || fail 'V1–V8 no aplicadas'
+[ "$(sql ventro_fresh "select string_agg(version || ':' || type, ',' order by installed_rank) from flyway_schema_history where success")" = '1:SQL,2:SQL,3:SQL,4:SQL,5:SQL,6:SQL,7:SQL,8:SQL,9:SQL' ] || fail 'V1–V9 no aplicadas'
 stop_app "$fresh"
 
 echo '== Clave de PIN incorrecta: rechazo de BD existente =='
@@ -123,7 +123,7 @@ for _ in $(seq 1 60); do
 done
 [ "$exited" = true ] || fail 'La app con clave incorrecta no fue detenida'
 [ "$(docker inspect -f '{{.State.ExitCode}}' "$wrong_secret")" != 0 ] || fail 'La app con clave incorrecta arranco'
-[ "$(sql ventro_fresh 'select count(*) from flyway_schema_history')" = 8 ] || fail 'La clave incorrecta alteró las migraciones'
+[ "$(sql ventro_fresh 'select count(*) from flyway_schema_history')" = 9 ] || fail 'La clave incorrecta alteró las migraciones'
 stop_app "$wrong_secret"
 
 echo '== Fixture heredado independiente y caso incompatible =='
@@ -186,17 +186,17 @@ start_app "$legacy" ventro_legacy \
   -e VENTRO_LEGACY_BASELINE_REQUESTED=true \
   -e VENTRO_LEGACY_BASELINE_DATABASE=ventro_legacy
 wait_login "$legacy" >/dev/null
-[ "$(sql ventro_legacy "select string_agg(version || ':' || type, ',' order by installed_rank) from flyway_schema_history where success")" = '1:BASELINE,2:SQL,3:SQL,4:SQL,5:SQL,6:SQL,7:SQL,8:SQL' ] \
-  || fail 'No se establecio baseline V1 ni se aplicaron V2–V8'
+[ "$(sql ventro_legacy "select string_agg(version || ':' || type, ',' order by installed_rank) from flyway_schema_history where success")" = '1:BASELINE,2:SQL,3:SQL,4:SQL,5:SQL,6:SQL,7:SQL,8:SQL,9:SQL' ] \
+  || fail 'No se establecio baseline V1 ni se aplicaron V2–V9'
 [ "$(sql ventro_legacy "select count(*) from categoria where nombre='Menu sintetico'")" = 1 ] \
   || fail 'El baseline altero datos'
-[ "$(sql ventro_legacy "select estado_inventario_5a || ':' || (unidad_base_familia is null) || ':' || (unidad_base_codigo is null) || ':' || stock_actual from insumo where id=$legacy_insumo_id")" = 'PENDIENTE:true:true:12.25' ] \
+[ "$(sql ventro_legacy "select estado_inventario_5a || ':' || (unidad_base_familia is null) || ':' || (unidad_base_codigo is null) || ':' || stock_actual::numeric(10,2) from insumo where id=$legacy_insumo_id")" = 'PENDIENTE:true:true:12.25' ] \
   || fail 'V7 infirio unidad o altero el stock heredado'
 stop_app "$legacy"
 repeat="ventro-slice1-repeat-${run_id}"
 start_app "$repeat" ventro_legacy
 wait_login "$repeat" >/dev/null
-[ "$(sql ventro_legacy 'select count(*) from flyway_schema_history')" = 8 ] || fail 'La repeticion cambio el historial'
+[ "$(sql ventro_legacy 'select count(*) from flyway_schema_history')" = 9 ] || fail 'La repeticion cambio el historial'
 stop_app "$repeat"
 
 echo '== Backup validado, destrucción y restore de BD + archivos =='
@@ -227,9 +227,9 @@ tar -xf "$stage_dir/uploads.tar" -C "$stage_dir/uploads"
 [ "$(sql ventro_legacy 'select sum(total) from ventas')" = 49.00 ] || fail 'Difiere el total de ventas'
 [ "$(sql ventro_legacy 'select count(*) from ventas where corte_caja_id is null and legacy_sin_turno')" = 1 ] \
   || fail 'La venta histórica perdió su estado después del restore'
-[ "$(sql ventro_legacy "select estado_inventario_5a || ':' || unidad_medida || ':' || stock_actual from insumo where id=$legacy_insumo_id")" = 'PENDIENTE:caja ambigua:12.25' ] \
+[ "$(sql ventro_legacy "select estado_inventario_5a || ':' || unidad_medida || ':' || stock_actual::numeric(10,2) from insumo where id=$legacy_insumo_id")" = 'PENDIENTE:caja ambigua:12.25' ] \
   || fail 'El insumo heredado perdio estado, unidad textual o stock'
-[ "$(sql ventro_legacy 'select count(*) from flyway_schema_history')" = 8 ] || fail 'Falta historial restaurado'
+[ "$(sql ventro_legacy 'select count(*) from flyway_schema_history')" = 9 ] || fail 'Falta historial restaurado'
 restored="ventro-slice1-restored-${run_id}"
 start_app "$restored" ventro_legacy
 restored_port="$(wait_login "$restored")"
@@ -249,4 +249,4 @@ curl --silent --fail "http://127.0.0.1:${restored_port}/uploads/comprobante.txt"
   -o "$stage_dir/http-file.txt" || fail 'Archivo restaurado no disponible por HTTP'
 [ "$(sha256sum "$stage_dir/http-file.txt" | cut -d ' ' -f 1)" = "$file_hash" ] \
   || fail 'El archivo HTTP difiere del respaldo'
-echo 'OK: V1–V8 desde vacío, baseline compatible, rechazo incompatible, repetición y restore verificables.'
+echo 'OK: V1–V9 desde vacío, baseline compatible, rechazo incompatible, repetición y restore verificables.'

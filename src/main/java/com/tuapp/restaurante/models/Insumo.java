@@ -22,7 +22,7 @@ public class Insumo {
 
     @NotNull(message = "El stock actual es obligatorio")
     @Min(value = 0, message = "El stock no puede ser negativo")
-    @Column(name = "stock_actual", nullable = false, precision = 10, scale = 2)
+    @Column(name = "stock_actual", nullable = false, precision = 19, scale = 6)
     private BigDecimal stockActual = BigDecimal.ZERO;
 
     @NotNull(message = "El stock mínimo es obligatorio")

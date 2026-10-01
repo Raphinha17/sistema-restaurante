@@ -29,7 +29,10 @@ public class InsumoService {
 
     @Transactional
     public Insumo guardar(Insumo insumo) {
-        if (insumo.getId() == null) return insumoRepository.save(insumo);
+        if (insumo.getId() == null) {
+            insumo.setStockActual(LegacyInventoryPrecision.forStorage(insumo.getStockActual()));
+            return insumoRepository.save(insumo);
+        }
         // El formulario de edición envía el stock mostrado como campo oculto.
         // Nunca usar ese saldo, pues puede haber una venta posterior a la carga del formulario.
         Insumo current = insumoRepository.lockById(insumo.getId())

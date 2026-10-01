@@ -12,6 +12,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.Map;
 
 @Service
 public class ProduccionService {
@@ -60,6 +62,9 @@ public class ProduccionService {
         }
 
         BigDecimal costoTotalProduccion = BigDecimal.ZERO;
+        // Mantener el cálculo original sin redondear entre renglones; solo los
+        // valores escritos imitan la coerción NUMERIC(10,2) de V8.
+        Map<Long, BigDecimal> saldosCalculados = new HashMap<>();
 
         // 2. Descontar ingredientes y registrar movimientos
         for (SubReceta sub : destino.getIngredientesPreparacion()) {
@@ -67,7 +72,10 @@ public class ProduccionService {
             Insumo ingrediente = sub.getIngrediente();
 
             // Descontar
-            ingrediente.setStockActual(ingrediente.getStockActual().subtract(cantidadRequerida));
+            BigDecimal siguiente = saldosCalculados.getOrDefault(ingrediente.getId(),
+                    ingrediente.getStockActual()).subtract(cantidadRequerida);
+            saldosCalculados.put(ingrediente.getId(), siguiente);
+            ingrediente.setStockActual(LegacyInventoryPrecision.forStorage(siguiente));
             insumoRepository.save(ingrediente);
 
             // Costo parcial
@@ -78,14 +86,16 @@ public class ProduccionService {
             movSalida.setInsumo(ingrediente);
             movSalida.setUsuario(usuario);
             movSalida.setTipoMovimiento("SALIDA_PRODUCCION");
-            movSalida.setCantidad(cantidadRequerida);
+            movSalida.setCantidad(LegacyInventoryPrecision.forStorage(cantidadRequerida));
             movSalida.setFecha(LocalDateTime.now());
             movSalida.setComentario("Transformación para producir " + cantidadAProducir + " " + destino.getUnidadMedida() + " de " + destino.getNombre());
             movimientoInventarioRepository.save(movSalida);
         }
 
         // 3. Aumentar stock del insumo producido
-        destino.setStockActual(destino.getStockActual().add(cantidadAProducir));
+        BigDecimal saldoDestino = saldosCalculados.getOrDefault(destino.getId(),
+                destino.getStockActual()).add(cantidadAProducir);
+        destino.setStockActual(LegacyInventoryPrecision.forStorage(saldoDestino));
         
         // Calcular el nuevo costo unitario del insumo producido
         // Se puede hacer un promedio ponderado o simplemente reemplazar por el costo del lote
@@ -99,7 +109,7 @@ public class ProduccionService {
         movEntrada.setInsumo(destino);
         movEntrada.setUsuario(usuario);
         movEntrada.setTipoMovimiento("ENTRADA_PRODUCCION");
-        movEntrada.setCantidad(cantidadAProducir);
+        movEntrada.setCantidad(LegacyInventoryPrecision.forStorage(cantidadAProducir));
         movEntrada.setFecha(LocalDateTime.now());
         movEntrada.setComentario("Producción interna finalizada.");
         movimientoInventarioRepository.save(movEntrada);
