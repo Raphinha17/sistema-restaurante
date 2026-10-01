@@ -432,6 +432,41 @@ class Slice0IntegrationTest {
     }
 
     @Test
+    void altaUsuarioConErroresDeBindingNoDevuelve500NiPersiste() throws Exception {
+        mvc.perform(post("/usuarios/guardar").with(admin()).with(csrf())
+                        .param("username", "x").param("password", "")
+                        .param("nombreCompleto", "").param("rol", ""))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios"))
+                .andExpect(flash().attributeExists("mensajeError"));
+        assertThat(count("usuario")).isEqualTo(4);
+        assertThat(db.queryForObject("select count(*) from usuario where username='x'", Long.class)).isZero();
+    }
+
+    @Test
+    void altaValidaYEdicionConNuevaPasswordConservanSuFlujo() throws Exception {
+        mvc.perform(post("/usuarios/guardar").with(admin()).with(csrf())
+                        .param("username", "usuario-regresion").param("password", "initial-pass")
+                        .param("nombreCompleto", "Usuario Regresión").param("rol", "ROLE_EMPLEADO"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios"))
+                .andExpect(flash().attributeExists("mensajeExito"));
+        long userId = id("select id from usuario where username='usuario-regresion'");
+        assertThat(encoder.matches("initial-pass", db.queryForObject(
+                "select password from usuario where id=?", String.class, userId))).isTrue();
+
+        mvc.perform(post("/usuarios/actualizar").with(admin()).with(csrf())
+                        .param("id", Long.toString(userId)).param("username", "usuario-regresion")
+                        .param("nombreCompleto", "Usuario Regresión").param("rol", "ROLE_EMPLEADO")
+                        .param("activo", "true").param("nuevaPassword", "updated-pass"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios"))
+                .andExpect(flash().attributeExists("mensajeExito"));
+        assertThat(encoder.matches("updated-pass", db.queryForObject(
+                "select password from usuario where id=?", String.class, userId))).isTrue();
+    }
+
+    @Test
     void desactivacionRevocaSesionYRememberMeNoEmiteCookie() throws Exception {
         MvcResult login = mvc.perform(post("/login").with(csrf())
                         .param("username", "admin").param("password", "synthetic-pass")

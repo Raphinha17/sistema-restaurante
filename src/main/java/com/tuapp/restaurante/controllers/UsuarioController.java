@@ -51,9 +51,15 @@ public class UsuarioController {
             jakarta.servlet.http.HttpServletRequest request) {
 
         if (resultado.hasErrors()) {
-            model.addAttribute("titulo", "Nuevo Usuario");
-            model.addAttribute("esNuevo", true);
-            return "usuarios/formulario";
+            String errores = resultado.getAllErrors().stream()
+                    .map(org.springframework.validation.ObjectError::getDefaultMessage)
+                    .filter(java.util.Objects::nonNull)
+                    .distinct()
+                    .collect(java.util.stream.Collectors.joining(" "));
+            flash.addFlashAttribute("mensajeError", errores.isBlank()
+                    ? "Revisa los datos del usuario e inténtalo de nuevo."
+                    : "No se pudo crear el usuario: " + errores);
+            return "redirect:/usuarios";
         }
 
         // Prevención: Solo un SUPER_ADMIN puede crear otro SUPER_ADMIN
