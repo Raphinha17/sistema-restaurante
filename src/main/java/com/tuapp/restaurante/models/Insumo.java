@@ -1,5 +1,7 @@
 package com.tuapp.restaurante.models;
 
+import com.tuapp.restaurante.inventory.Inventory5AStatus;
+import com.tuapp.restaurante.inventory.UnitFamily;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -32,6 +34,22 @@ public class Insumo {
     @Column(name = "unidad_medida", nullable = false, length = 50)
     private String unidadMedida; // Ej: Kg, Litros, Piezas
 
+    // Campos de expansión 5A: no interpretan ni reemplazan unidadMedida/stockActual.
+    @Enumerated(EnumType.STRING)
+    @Column(name = "unidad_base_familia", length = 8)
+    private UnitFamily unidadBaseFamilia;
+
+    @Column(name = "unidad_base_codigo", length = 8)
+    private String unidadBaseCodigo;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "estado_inventario_5a", nullable = false, length = 16)
+    private Inventory5AStatus estadoInventario5a = Inventory5AStatus.PENDIENTE;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "reconciliacion_actual_id")
+    private InventarioReconciliacion reconciliacionActual;
+
     @NotNull(message = "El costo unitario es obligatorio")
     @Min(value = 0, message = "El costo no puede ser negativo")
     @Column(name = "costo_unitario", nullable = false, precision = 10, scale = 2)
@@ -63,6 +81,10 @@ public class Insumo {
     public void setStockMinimo(BigDecimal stockMinimo) { this.stockMinimo = stockMinimo; }
     public String getUnidadMedida() { return unidadMedida; }
     public void setUnidadMedida(String unidadMedida) { this.unidadMedida = unidadMedida; }
+    public UnitFamily getUnidadBaseFamilia() { return unidadBaseFamilia; }
+    public String getUnidadBaseCodigo() { return unidadBaseCodigo; }
+    public Inventory5AStatus getEstadoInventario5a() { return estadoInventario5a; }
+    public InventarioReconciliacion getReconciliacionActual() { return reconciliacionActual; }
     public BigDecimal getCostoUnitario() { return costoUnitario; }
     public void setCostoUnitario(BigDecimal costoUnitario) { this.costoUnitario = costoUnitario; }
     public Categoria getCategoria() { return categoria; }

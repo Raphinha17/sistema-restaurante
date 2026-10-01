@@ -27,6 +27,7 @@ import java.nio.file.Path;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
@@ -67,7 +68,7 @@ class Slice0IntegrationTest {
                 "select tablename from pg_tables where schemaname='public' " +
                 "and tablename not in ('flyway_schema_history','deployment_identity','pos_sale_request'," +
                 "'attendance_pin_config') order by tablename", String.class);
-        assertThat(tables).hasSize(20);
+        assertThat(tables).hasSize(21);
         db.execute("TRUNCATE TABLE pos_sale_request");
         db.execute("TRUNCATE TABLE " + tables.stream().map(t -> "public.\"" + t + "\"")
                 .reduce((a, b) -> a + ", " + b).orElseThrow() + " RESTART IDENTITY CASCADE");
@@ -328,7 +329,7 @@ class Slice0IntegrationTest {
                     "horas_trabajadas=5.0/60 where usuario_id=? and hora_entrada < " +
                     "(select max(hora_entrada) from asistencia where usuario_id=? and hora_salida is null) " +
                     "and hora_salida is null", employee, employee);
-            assertThat(all.migrate().migrationsExecuted).isEqualTo(3);
+            assertThat(all.migrate().migrationsExecuted).isEqualTo(4);
             assertThat(local.queryForObject("select count(*) from asistencia", Long.class)).isEqualTo(3);
             assertThat(local.queryForObject("select horas_trabajadas from asistencia " +
                     "where usuario_id=? order by hora_entrada limit 1", Double.class, employee)).isEqualTo(8.0);
@@ -344,9 +345,159 @@ class Slice0IntegrationTest {
     @Test
     void flywayCreoEsquemaYRepetirNoCambiaNada() {
         assertThat(db.queryForList("select version from flyway_schema_history where success=true order by installed_rank", String.class))
-                .containsExactly("1", "2", "3", "4", "5", "6");
+                .containsExactly("1", "2", "3", "4", "5", "6", "7");
         assertThat(flyway.migrate().migrationsExecuted).isZero();
-        assertThat(db.queryForObject("select count(*) from flyway_schema_history", Long.class)).isEqualTo(6);
+        assertThat(db.queryForObject("select count(*) from flyway_schema_history", Long.class)).isEqualTo(7);
+    }
+
+    @Test
+    void migracionV7ExpandeFixtureV6SinInferirNiAlterarHistoria() throws Exception {
+        String name = "ventro_inventory_" + UUID.randomUUID().toString().replace("-", "");
+        String url;
+        try (var connection = dataSource.getConnection()) {
+            url = connection.getMetaData().getURL().replaceFirst("/[^/]+$", "/" + name);
+        }
+        db.execute("create database " + name);
+        DriverManagerDataSource isolated = new DriverManagerDataSource(url,
+                environment.getRequiredProperty("spring.datasource.username"),
+                environment.getRequiredProperty("spring.datasource.password"));
+        JdbcTemplate local = new JdbcTemplate(isolated);
+        try {
+            Flyway toV6 = Flyway.configure().dataSource(isolated).locations("classpath:db/migration")
+                    .target(MigrationVersion.fromVersion("6")).load();
+            assertThat(toV6.migrate().migrationsExecuted).isEqualTo(6);
+            long userId = local.queryForObject("insert into usuario(username,password,nombre_completo,rol,activo) " +
+                    "values ('synthetic','synthetic','Fixture','ROLE_ADMIN',true) returning id", Long.class);
+            long insumoId = local.queryForObject("insert into insumo(nombre,unidad_medida,costo_unitario," +
+                    "stock_actual,stock_minimo,activo) values ('Caja heredada','caja',9.75,11.25,0,true) returning id",
+                    Long.class);
+            long productoId = local.queryForObject("insert into producto(nombre,precio_venta,puntos_otorgados," +
+                    "puntos_precio,activo,es_reventa) values ('Platillo heredado',20,0,0,true,false) returning id",
+                    Long.class);
+            long recetaId = local.queryForObject("insert into receta(producto_id,insumo_id,cantidad) " +
+                    "values (?,?,0.1250) returning id", Long.class, productoId, insumoId);
+            long movimientoId = local.queryForObject("insert into movimiento_inventario(insumo_id,usuario_id," +
+                    "tipo_movimiento,cantidad,fecha) values (?,?,'ENTRADA',2.50,now()) returning id",
+                    Long.class, insumoId, userId);
+            long turnoId = local.queryForObject("insert into corte_caja(fecha_apertura,monto_inicial,estado," +
+                    "total_efectivo,total_tarjeta,total_ventas,total_retiros,usuario_id) " +
+                    "values (now(),0,'ABIERTO',0,0,0,0,?) returning id", Long.class, userId);
+            long ventaId = local.queryForObject("insert into ventas(fecha,total,metodo_pago,monto_efectivo," +
+                    "monto_tarjeta,cambio,usuario_id,corte_caja_id) values (now(),20,'EFECTIVO',20,0,0,?,?) " +
+                    "returning id", Long.class, userId, turnoId);
+
+            Flyway latest = Flyway.configure().dataSource(isolated).locations("classpath:db/migration").load();
+            assertThat(latest.migrate().migrationsExecuted).isEqualTo(1);
+            assertThat(local.queryForObject("select estado_inventario_5a from insumo where id=?", String.class, insumoId))
+                    .isEqualTo("PENDIENTE");
+            assertThat(local.queryForMap("select unidad_medida,unidad_base_familia,unidad_base_codigo," +
+                    "reconciliacion_actual_id from insumo where id=?", insumoId))
+                    .containsEntry("unidad_medida", "caja")
+                    .containsEntry("unidad_base_familia", null)
+                    .containsEntry("unidad_base_codigo", null)
+                    .containsEntry("reconciliacion_actual_id", null);
+            assertThat(local.queryForObject("select stock_actual from insumo where id=?", BigDecimal.class, insumoId))
+                    .isEqualByComparingTo("11.25");
+            assertThat(local.queryForObject("select cantidad from receta where id=?", BigDecimal.class, recetaId))
+                    .isEqualByComparingTo("0.1250");
+            assertThat(local.queryForObject("select cantidad from movimiento_inventario where id=?",
+                    BigDecimal.class, movimientoId)).isEqualByComparingTo("2.50");
+            assertThat(local.queryForObject("select total from ventas where id=?", BigDecimal.class, ventaId))
+                    .isEqualByComparingTo("20.00");
+            assertThat(local.queryForObject("select count(*) from inventario_reconciliacion", Long.class)).isZero();
+            assertThat(latest.migrate().migrationsExecuted).isZero();
+        } finally {
+            db.execute("drop database " + name + " with (force)");
+        }
+    }
+
+    @Test
+    void expansionV7ValidaEstadosUnidadesAnclaEIdempotenciaSinCambiarStock() throws Exception {
+        long insumoId = ingredient("Insumo sin unidad inferida", "11.25");
+        long otherId = ingredient("Otro insumo", "3");
+        long reviewer = id("select id from usuario where username='admin'");
+        assertThat(db.queryForObject("select estado_inventario_5a from insumo where id=?", String.class, insumoId))
+                .isEqualTo("PENDIENTE");
+        assertThat(db.queryForObject("select unidad_base_codigo from insumo where id=?", String.class, insumoId))
+                .isNull();
+        for (String sql : List.of(
+                "update insumo set estado_inventario_5a='DESCONOCIDO' where id=?",
+                "update insumo set unidad_base_familia='MASS' where id=?",
+                "update insumo set unidad_base_codigo='g' where id=?",
+                "update insumo set unidad_base_familia='MASS',unidad_base_codigo='ml' where id=?",
+                "update insumo set estado_inventario_5a='RECONCILIADO' where id=?",
+                "update insumo set estado_inventario_5a='ACTIVO_5A' where id=?")) {
+            assertThatThrownBy(() -> db.update(sql, insumoId)).as(sql).isInstanceOf(Exception.class);
+        }
+        db.update("update insumo set unidad_base_familia='COUNT',unidad_base_codigo='unidad' where id=?", insumoId);
+        assertThatThrownBy(() -> db.update("update insumo set estado_inventario_5a='RECONCILIADO' " +
+                "where id=?", insumoId)).isInstanceOf(Exception.class);
+
+        UUID request = UUID.randomUUID();
+        OffsetDateTime cutoff = OffsetDateTime.parse("2026-01-01T00:00:00Z");
+        String insert = "insert into inventario_reconciliacion(insumo_id,request_id,saldo_observado," +
+                "suma_movimientos_conocidos,delta_no_explicado,corte_en,version_calculo,clasificacion," +
+                "revisado_en,revisado_por_usuario_id,procedencia) values (?,?,?,?,?,?,?,?," +
+                "now(),?,'fixture sintético') returning id";
+        long anchorId = id("insert into inventario_reconciliacion(insumo_id,request_id,saldo_observado," +
+                        "suma_movimientos_conocidos,delta_no_explicado,corte_en,version_calculo,clasificacion," +
+                        "procedencia) values (?,?,?,?,?,?,?,?, 'fixture sintético') returning id",
+                insumoId, request, new BigDecimal("11.25"), new BigDecimal("2.50"),
+                new BigDecimal("8.75"), cutoff, "v1", "ORIGEN_NO_VERIFICADO");
+        assertThat(db.queryForMap("select revisado_en,revisado_por_usuario_id from " +
+                "inventario_reconciliacion where id=?", anchorId))
+                .containsEntry("revisado_en", null)
+                .containsEntry("revisado_por_usuario_id", null);
+        for (String state : List.of("RECONCILIADO", "ACTIVO_5A")) {
+            assertThatThrownBy(() -> db.update("update insumo set reconciliacion_actual_id=?," +
+                    "estado_inventario_5a=? where id=?", anchorId, state, insumoId))
+                    .hasMessageContaining("requiere ancla revisada");
+        }
+        assertThat(db.queryForObject("select estado_inventario_5a from insumo where id=?", String.class,
+                insumoId)).isEqualTo("PENDIENTE");
+        assertThatThrownBy(() -> id(insert, insumoId, UUID.randomUUID(), new BigDecimal("11.25"),
+                new BigDecimal("2.50"), new BigDecimal("8.00"), cutoff.plusSeconds(2), "v1",
+                "ORIGEN_NO_VERIFICADO", reviewer)).hasMessageContaining("inventario_reconciliacion_delta_check");
+        assertThatThrownBy(() -> id(insert, insumoId, UUID.randomUUID(), new BigDecimal("11.25"),
+                new BigDecimal("2.50"), new BigDecimal("8.75"), cutoff.plusSeconds(3), "v1",
+                "ORIGEN_NO_VERIFICADO", null)).hasMessageContaining("inventario_reconciliacion_revision_check");
+        assertThatThrownBy(() -> id(insert, insumoId, request, new BigDecimal("11.25"),
+                new BigDecimal("2.50"), new BigDecimal("8.75"), cutoff.plusSeconds(1), "v1",
+                "ORIGEN_NO_VERIFICADO", reviewer)).hasMessageContaining("inventario_reconciliacion_request_unique");
+        assertThatThrownBy(() -> id(insert, insumoId, UUID.randomUUID(), new BigDecimal("11.25"),
+                new BigDecimal("2.50"), new BigDecimal("8.75"), cutoff, "v1",
+                "ORIGEN_NO_VERIFICADO", reviewer)).hasMessageContaining("inventario_reconciliacion_corte_unique");
+        assertThatThrownBy(() -> db.update("update insumo set unidad_base_familia='COUNT'," +
+                "unidad_base_codigo='unidad',reconciliacion_actual_id=? where id=?", anchorId, otherId))
+                .hasMessageContaining("fk_insumo_reconciliacion_actual");
+        db.update("update inventario_reconciliacion set revisado_en=now()," +
+                "revisado_por_usuario_id=? where id=?", reviewer, anchorId);
+        db.update("update insumo set reconciliacion_actual_id=?,estado_inventario_5a='RECONCILIADO' " +
+                "where id=?", anchorId, insumoId);
+        assertThatThrownBy(() -> db.update("update inventario_reconciliacion set revisado_en=null," +
+                "revisado_por_usuario_id=null where id=?", anchorId))
+                .hasMessageContaining("No se puede retirar la revisión");
+        db.update("update insumo set estado_inventario_5a='ACTIVO_5A' where id=?", insumoId);
+        assertThat(db.queryForObject("select stock_actual from insumo where id=?", BigDecimal.class, insumoId))
+                .isEqualByComparingTo("11.25");
+        assertThat(count("movimiento_inventario")).isZero();
+        assertThat(count("inventario_reconciliacion")).isEqualTo(1);
+
+        mvc.perform(post("/insumos/guardar").with(admin()).with(csrf())
+                        .param("nombre", "Intento de activación")
+                        .param("unidadMedida", "texto heredado")
+                        .param("costoUnitario", "2")
+                        .param("stockActual", "4")
+                        .param("stockMinimo", "0")
+                        .param("estadoInventario5a", "ACTIVO_5A")
+                        .param("unidadBaseFamilia", "MASS")
+                        .param("unidadBaseCodigo", "g"))
+                .andExpect(status().is3xxRedirection());
+        long attempted = id("select id from insumo where nombre='Intento de activación'");
+        assertThat(db.queryForObject("select estado_inventario_5a from insumo where id=?", String.class, attempted))
+                .isEqualTo("PENDIENTE");
+        assertThat(db.queryForObject("select unidad_base_familia from insumo where id=?", String.class, attempted))
+                .isNull();
     }
 
     @Test
@@ -373,15 +524,16 @@ class Slice0IntegrationTest {
             long oldShift = local.queryForObject("insert into corte_caja(fecha_apertura,monto_inicial," +
                     "estado,total_efectivo,total_tarjeta,total_ventas,total_retiros,usuario_id) " +
                     "values (now()-interval '1 day',0,'ABIERTO',0,0,0,0,?) returning id", Long.class, user);
-            Flyway latest = Flyway.configure().dataSource(isolated).locations("classpath:db/migration").load();
-            assertThatThrownBy(latest::migrate).isInstanceOf(FlywayException.class)
+            Flyway toV6 = Flyway.configure().dataSource(isolated).locations("classpath:db/migration")
+                    .target(MigrationVersion.fromVersion("6")).load();
+            assertThatThrownBy(toV6::migrate).isInstanceOf(FlywayException.class)
                     .hasMessageContaining("Cierre los turnos de caja abiertos");
             assertThat(local.queryForObject("select count(*) from information_schema.columns " +
                     "where table_name='ventas' and column_name='corte_caja_id'", Long.class)).isZero();
             // Cierre sintético con el esquema anterior; no se atribuye la venta por fecha.
             local.update("update corte_caja set estado='CERRADO', fecha_cierre=now(), " +
                     "total_efectivo=20,total_ventas=20 where id=?", oldShift);
-            assertThat(latest.migrate().migrationsExecuted).isEqualTo(1);
+            assertThat(toV6.migrate().migrationsExecuted).isEqualTo(1);
             assertThat(local.queryForObject("select corte_caja_id from ventas where id=?", Long.class, legacy))
                     .isNull();
             assertThat(local.queryForObject("select legacy_sin_turno from ventas where id=?", Boolean.class, legacy))
@@ -391,6 +543,8 @@ class Slice0IntegrationTest {
             assertThatThrownBy(() -> local.update("insert into ventas(fecha,total,metodo_pago,monto_efectivo," +
                     "monto_tarjeta,cambio,usuario_id) values (now(),20,'EFECTIVO',20,0,0,?)", user))
                     .hasMessageContaining("venta_monetaria_turno_check");
+            Flyway latest = Flyway.configure().dataSource(isolated).locations("classpath:db/migration").load();
+            assertThat(latest.migrate().migrationsExecuted).isEqualTo(1);
             assertThat(latest.migrate().migrationsExecuted).isZero();
         } finally {
             db.execute("drop database " + name + " with (force)");
