@@ -4,6 +4,7 @@ import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -48,7 +49,7 @@ public class LegacyInventoryClassifier {
         }
     }
 
-    /** cutoff es el instante PostgreSQL de la transacción que fija el snapshot de lectura. */
+    /** cutoff es el instante PostgreSQL del corte; en aprobación sigue al bloqueo de las filas. */
     public record Result(Long insumoId, BigDecimal observedStock, BigDecimal knownMovementSum,
                          BigDecimal unexplainedDelta, int includedMovementCount,
                          List<Long> includedMovementIds, int excludedMovementCount,
@@ -65,16 +66,29 @@ public class LegacyInventoryClassifier {
     /** Carga insumos por grupos y movimientos por páginas, sin una consulta por insumo. */
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public List<Result> classifyBatch(Collection<Long> insumoIds, Map<Long, Evidence> evidenceByInsumo) {
+        return calculate(insumoIds, evidenceByInsumo, "transaction_timestamp()");
+    }
+
+    /** Uso interno tras bloquear el insumo en READ COMMITTED: consulta un snapshot fresco. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Result classifyLocked(Long insumoId, Evidence evidence) {
+        return calculate(List.of(Objects.requireNonNull(insumoId, "Insumo obligatorio")),
+                Map.of(insumoId, Objects.requireNonNull(evidence, "Evidencia obligatoria")),
+                "statement_timestamp()").get(0);
+    }
+
+    private List<Result> calculate(Collection<Long> insumoIds, Map<Long, Evidence> evidenceByInsumo,
+                                   String postgresClock) {
         Objects.requireNonNull(insumoIds, "Insumos obligatorios");
         Objects.requireNonNull(evidenceByInsumo, "Evidencia obligatoria");
         List<Long> ids = new ArrayList<>(new LinkedHashSet<>(insumoIds));
         if (ids.contains(null)) throw new IllegalArgumentException("Insumo obligatorio");
         if (ids.isEmpty()) return List.of();
 
-        // Primera lectura SQL: fija el snapshot REPEATABLE_READ y toma el instante
-        // de la transacción de PostgreSQL. La visibilidad SQL delimita el corte;
-        // fecha heredada no se convierte ni se compara con un instante UTC.
-        OffsetDateTime cutoff = db.queryForObject("select transaction_timestamp()", Map.of(),
+        // En batch fija el snapshot REPEATABLE_READ; en aprobación, el llamador
+        // ya bloqueó insumo y movimientos, y obtiene un corte SQL posterior.
+        // La fecha heredada no se convierte ni se compara con un instante UTC.
+        OffsetDateTime cutoff = db.queryForObject("select " + postgresClock, Map.of(),
                 OffsetDateTime.class);
         Map<Long, Accumulator> results = new LinkedHashMap<>();
         for (int offset = 0; offset < ids.size(); offset += INSUMO_BATCH) {

@@ -26,6 +26,8 @@ import com.tuapp.restaurante.inventory.BaseUnit;
 import com.tuapp.restaurante.inventory.LegacyInventoryClassifier.Classification;
 import com.tuapp.restaurante.inventory.LegacyInventoryClassifier.Evidence;
 import com.tuapp.restaurante.inventory.LegacyInventoryClassifier.StartingPoint;
+import com.tuapp.restaurante.inventory.InventoryReconciliationService;
+import com.tuapp.restaurante.inventory.InventoryReconciliationService.Command;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -69,6 +71,7 @@ class Slice0IntegrationTest {
     @Autowired DataSource dataSource;
     @Autowired LegacyInventoryClassifier legacyInventoryClassifier;
     @Autowired PlatformTransactionManager transactionManager;
+    @Autowired InventoryReconciliationService inventoryReconciliationService;
 
     @BeforeEach
     void datosSinteticosNuevos() {
@@ -117,6 +120,12 @@ class Slice0IntegrationTest {
 
     private static final LocalDateTime HISTORICAL_AT = LocalDateTime.of(2025, 1, 2, 12, 0);
     private static final Evidence PROVEN_UNIT = new Evidence(BaseUnit.UNIT, null);
+
+    private Command approval(UUID requestId, long insumoId, BaseUnit unit, Evidence evidence,
+                             String provenance) {
+        return new Command(requestId, insumoId, unit, evidence,
+                id("select id from usuario where username='admin'"), provenance, "fixture sintético");
+    }
 
     private long product(String name, String price, int points, int cost, long ingredient) {
         long p = id("insert into producto(nombre,precio_venta,puntos_otorgados,puntos_precio,activo,es_reventa) " +
@@ -348,7 +357,7 @@ class Slice0IntegrationTest {
                     "horas_trabajadas=5.0/60 where usuario_id=? and hora_entrada < " +
                     "(select max(hora_entrada) from asistencia where usuario_id=? and hora_salida is null) " +
                     "and hora_salida is null", employee, employee);
-            assertThat(all.migrate().migrationsExecuted).isEqualTo(4);
+            assertThat(all.migrate().migrationsExecuted).isEqualTo(5);
             assertThat(local.queryForObject("select count(*) from asistencia", Long.class)).isEqualTo(3);
             assertThat(local.queryForObject("select horas_trabajadas from asistencia " +
                     "where usuario_id=? order by hora_entrada limit 1", Double.class, employee)).isEqualTo(8.0);
@@ -364,9 +373,9 @@ class Slice0IntegrationTest {
     @Test
     void flywayCreoEsquemaYRepetirNoCambiaNada() {
         assertThat(db.queryForList("select version from flyway_schema_history where success=true order by installed_rank", String.class))
-                .containsExactly("1", "2", "3", "4", "5", "6", "7");
+                .containsExactly("1", "2", "3", "4", "5", "6", "7", "8");
         assertThat(flyway.migrate().migrationsExecuted).isZero();
-        assertThat(db.queryForObject("select count(*) from flyway_schema_history", Long.class)).isEqualTo(7);
+        assertThat(db.queryForObject("select count(*) from flyway_schema_history", Long.class)).isEqualTo(8);
     }
 
     @Test
@@ -406,7 +415,7 @@ class Slice0IntegrationTest {
                     "returning id", Long.class, userId, turnoId);
 
             Flyway latest = Flyway.configure().dataSource(isolated).locations("classpath:db/migration").load();
-            assertThat(latest.migrate().migrationsExecuted).isEqualTo(1);
+            assertThat(latest.migrate().migrationsExecuted).isEqualTo(2);
             assertThat(local.queryForObject("select estado_inventario_5a from insumo where id=?", String.class, insumoId))
                     .isEqualTo("PENDIENTE");
             assertThat(local.queryForMap("select unidad_medida,unidad_base_familia,unidad_base_codigo," +
@@ -428,6 +437,125 @@ class Slice0IntegrationTest {
         } finally {
             db.execute("drop database " + name + " with (force)");
         }
+    }
+
+    @Test
+    void migracionV8ConservaAnclaRevisadaV7SinInventarUnidadHistorica() throws Exception {
+        String name = "ventro_review_" + UUID.randomUUID().toString().replace("-", "");
+        String url;
+        try (var connection = dataSource.getConnection()) {
+            url = connection.getMetaData().getURL().replaceFirst("/[^/]+$", "/" + name);
+        }
+        db.execute("create database " + name);
+        DriverManagerDataSource isolated = new DriverManagerDataSource(url,
+                environment.getRequiredProperty("spring.datasource.username"),
+                environment.getRequiredProperty("spring.datasource.password"));
+        JdbcTemplate local = new JdbcTemplate(isolated);
+        try {
+            Flyway toV7 = Flyway.configure().dataSource(isolated).locations("classpath:db/migration")
+                    .target(MigrationVersion.fromVersion("7")).load();
+            assertThat(toV7.migrate().migrationsExecuted).isEqualTo(7);
+            long reviewer = local.queryForObject("insert into usuario(username,password,nombre_completo,rol,activo) " +
+                    "values ('synthetic','synthetic','Revisor V7','ROLE_ADMIN',true) returning id", Long.class);
+            long insumoId = local.queryForObject("insert into insumo(nombre,unidad_medida,costo_unitario," +
+                    "stock_actual,stock_minimo,activo) values ('Ancla V7','caja',9.75,11.25,0,true) " +
+                    "returning id", Long.class);
+            long movementId = local.queryForObject("insert into movimiento_inventario(insumo_id,usuario_id," +
+                    "tipo_movimiento,cantidad,fecha) values (?,?,'ENTRADA',2.50,?) returning id",
+                    Long.class, insumoId, reviewer, HISTORICAL_AT);
+            long anchorId = local.queryForObject("insert into inventario_reconciliacion(insumo_id,request_id," +
+                    "saldo_observado,suma_movimientos_conocidos,delta_no_explicado,corte_en," +
+                    "version_calculo,clasificacion,revisado_en,revisado_por_usuario_id,procedencia) " +
+                    "values (?, ?, 11.25, 2.50, 8.75, now(), 'legacy-inventory-v1', " +
+                    "'ORIGEN_NO_VERIFICADO', now(), ?, 'revisión sintética V7') returning id",
+                    Long.class, insumoId, UUID.randomUUID(), reviewer);
+            local.update("update insumo set unidad_base_familia='COUNT',unidad_base_codigo='unidad'," +
+                    "reconciliacion_actual_id=?,estado_inventario_5a='RECONCILIADO' where id=?",
+                    anchorId, insumoId);
+
+            Flyway latest = Flyway.configure().dataSource(isolated).locations("classpath:db/migration").load();
+            assertThat(latest.migrate().migrationsExecuted).isEqualTo(1);
+            assertThat(local.queryForMap("select unidad_historica_familia,unidad_historica_codigo," +
+                    "punto_inicial_en,punto_inicial_saldo,huella_comando from inventario_reconciliacion where id=?",
+                    anchorId)).containsEntry("unidad_historica_familia", null)
+                    .containsEntry("unidad_historica_codigo", null)
+                    .containsEntry("punto_inicial_en", null)
+                    .containsEntry("punto_inicial_saldo", null)
+                    .containsEntry("huella_comando", null);
+            assertThat(local.queryForObject("select reconciliacion_actual_id from insumo where id=?",
+                    Long.class, insumoId)).isEqualTo(anchorId);
+            assertThat(local.queryForObject("select stock_actual from insumo where id=?",
+                    BigDecimal.class, insumoId)).isEqualByComparingTo("11.25");
+            assertThat(local.queryForObject("select cantidad from movimiento_inventario where id=?",
+                    BigDecimal.class, movementId)).isEqualByComparingTo("2.50");
+            // Una fila V7 activa no se invalida por actualizar otros datos ni
+            // por repetir su valor de unidad sin cambiar la promoción.
+            local.update("update insumo set stock_actual=stock_actual," +
+                    "unidad_base_codigo=unidad_base_codigo where id=?", insumoId);
+            assertThat(latest.migrate().migrationsExecuted).isZero();
+        } finally {
+            db.execute("drop database " + name + " with (force)");
+        }
+    }
+
+    @Test
+    void v8SoloPromueveConAnclaRevisadaCompletaYUnidadIgual() {
+        long insumoId = ingredient("Promoción protegida", "7");
+        long otherId = ingredient("Otro insumo protegido", "3");
+        long reviewer = id("select id from usuario where username='admin'");
+        db.update("update insumo set unidad_base_familia='COUNT',unidad_base_codigo='unidad' where id=?",
+                insumoId);
+        long anchorId = id("insert into inventario_reconciliacion(insumo_id,request_id," +
+                        "saldo_observado,suma_movimientos_conocidos,delta_no_explicado,corte_en," +
+                        "version_calculo,clasificacion,revisado_en,revisado_por_usuario_id,procedencia) " +
+                        "values (?, ?, 7, 0, 7, ?,'legacy-inventory-v1','ORIGEN_NO_VERIFICADO'," +
+                        "now(),?,'fixture V8') returning id", insumoId, UUID.randomUUID(),
+                OffsetDateTime.parse("2026-01-01T00:00:00Z"), reviewer);
+        String promote = "update insumo set reconciliacion_actual_id=?,estado_inventario_5a=? where id=?";
+        String hash = "a".repeat(64);
+
+        db.update("update inventario_reconciliacion set huella_comando=? where id=?", hash, anchorId);
+        assertThatThrownBy(() -> db.update(promote, anchorId, "RECONCILIADO", insumoId))
+                .hasMessageContaining("evidencia V8 completa");
+        assertThatThrownBy(() -> db.update(promote, anchorId, "ACTIVO_5A", insumoId))
+                .hasMessageContaining("evidencia V8 completa");
+
+        db.update("update inventario_reconciliacion set unidad_historica_familia='MASS'," +
+                "unidad_historica_codigo='g' where id=?", anchorId);
+        assertThatThrownBy(() -> db.update(promote, anchorId, "RECONCILIADO", insumoId))
+                .hasMessageContaining("unidad histórica distinta");
+
+        db.update("update inventario_reconciliacion set unidad_historica_familia='COUNT'," +
+                "unidad_historica_codigo='unidad',huella_comando=null where id=?", anchorId);
+        assertThatThrownBy(() -> db.update(promote, anchorId, "RECONCILIADO", insumoId))
+                .hasMessageContaining("evidencia V8 completa");
+
+        db.update("update inventario_reconciliacion set huella_comando=? where id=?", hash, anchorId);
+        assertThatThrownBy(() -> db.update("update insumo set unidad_base_familia='COUNT'," +
+                "unidad_base_codigo='unidad',reconciliacion_actual_id=? where id=?", anchorId, otherId))
+                .hasMessageContaining("fk_insumo_reconciliacion_actual");
+        db.update(promote, anchorId, "RECONCILIADO", insumoId);
+        assertThat(db.queryForObject("select estado_inventario_5a from insumo where id=?", String.class,
+                insumoId)).isEqualTo("RECONCILIADO");
+        long incompleteAnchor = id("insert into inventario_reconciliacion(insumo_id,request_id," +
+                        "saldo_observado,suma_movimientos_conocidos,delta_no_explicado,corte_en," +
+                        "version_calculo,clasificacion,revisado_en,revisado_por_usuario_id,procedencia) " +
+                        "values (?, ?, 7, 0, 7, ?,'legacy-inventory-v1','ORIGEN_NO_VERIFICADO'," +
+                        "now(),?,'otra ancla') returning id", insumoId, UUID.randomUUID(),
+                OffsetDateTime.parse("2026-01-01T00:00:01Z"), reviewer);
+        assertThatThrownBy(() -> db.update("update insumo set reconciliacion_actual_id=? where id=?",
+                incompleteAnchor, insumoId)).hasMessageContaining("evidencia V8 completa");
+        assertThatThrownBy(() -> db.update("update insumo set unidad_base_familia='MASS'," +
+                "unidad_base_codigo='g' where id=?", insumoId))
+                .hasMessageContaining("unidad histórica distinta");
+        assertThatThrownBy(() -> db.update("update inventario_reconciliacion set huella_comando=null " +
+                "where id=?", anchorId)).hasMessageContaining("ancla activa");
+        assertThatThrownBy(() -> db.update("update inventario_reconciliacion set " +
+                "unidad_historica_familia='MASS',unidad_historica_codigo='g' where id=?", anchorId))
+                .hasMessageContaining("ancla activa");
+        assertThat(db.queryForObject("select stock_actual from insumo where id=?", BigDecimal.class,
+                insumoId)).isEqualByComparingTo("7");
+        assertThat(count("movimiento_inventario")).isZero();
     }
 
     @Test
@@ -491,6 +619,9 @@ class Slice0IntegrationTest {
                 .hasMessageContaining("fk_insumo_reconciliacion_actual");
         db.update("update inventario_reconciliacion set revisado_en=now()," +
                 "revisado_por_usuario_id=? where id=?", reviewer, anchorId);
+        db.update("update inventario_reconciliacion set unidad_historica_familia='COUNT'," +
+                "unidad_historica_codigo='unidad',huella_comando=? where id=?",
+                "b".repeat(64), anchorId);
         db.update("update insumo set reconciliacion_actual_id=?,estado_inventario_5a='RECONCILIADO' " +
                 "where id=?", anchorId, insumoId);
         assertThatThrownBy(() -> db.update("update inventario_reconciliacion set revisado_en=null," +
@@ -684,6 +815,217 @@ class Slice0IntegrationTest {
     }
 
     @Test
+    void revisionExplicitaApruebaOrigenNoVerificadoConAnclaExactaEIdempotente() {
+        long insumoId = ingredient("Ancla sin origen", "7");
+        historicalMovement(insumoId, "ENTRADA", "5", HISTORICAL_AT);
+        UUID requestId = UUID.randomUUID();
+        Command command = approval(requestId, insumoId, BaseUnit.UNIT, PROVEN_UNIT,
+                "Acta de revisión sintética");
+        var approved = inventoryReconciliationService.approve(command);
+
+        assertThat(approved.classification()).isEqualTo(Classification.ORIGEN_NO_VERIFICADO);
+        assertThat(approved.observedStock()).isEqualByComparingTo("7");
+        assertThat(approved.knownMovementSum()).isEqualByComparingTo("5");
+        assertThat(approved.unexplainedDelta()).isEqualByComparingTo("2");
+        assertThat(approved.cutoff()).isNotNull();
+        assertThat(approved.reviewedAt()).isNotNull();
+        assertThat(approved.algorithmVersion()).isEqualTo(LegacyInventoryClassifier.ALGORITHM_VERSION);
+        assertThat(approved.historicalUnit()).isEqualTo(BaseUnit.UNIT);
+        assertThat(inventoryReconciliationService.approve(command)).isEqualTo(approved);
+        assertThatThrownBy(() -> inventoryReconciliationService.approve(
+                approval(requestId, insumoId, BaseUnit.UNIT, PROVEN_UNIT, "Otra procedencia")))
+                .hasMessageContaining("requestId reutilizado");
+        assertThatThrownBy(() -> inventoryReconciliationService.approve(
+                approval(UUID.randomUUID(), insumoId, BaseUnit.UNIT, PROVEN_UNIT, "Otra revisión")))
+                .hasMessageContaining("PENDIENTE");
+
+        var row = db.queryForMap("select estado_inventario_5a,unidad_base_familia,unidad_base_codigo," +
+                "reconciliacion_actual_id,stock_actual,unidad_medida,costo_unitario " +
+                "from insumo where id=?", insumoId);
+        assertThat(row).containsEntry("estado_inventario_5a", "RECONCILIADO")
+                .containsEntry("unidad_base_familia", "COUNT")
+                .containsEntry("unidad_base_codigo", "unidad")
+                .containsEntry("reconciliacion_actual_id", approved.id())
+                .containsEntry("unidad_medida", "unidad");
+        assertThat((BigDecimal) row.get("stock_actual")).isEqualByComparingTo("7");
+        assertThat((BigDecimal) row.get("costo_unitario")).isEqualByComparingTo("5");
+        assertThat(db.queryForObject("select corte_en from inventario_reconciliacion where id=?",
+                OffsetDateTime.class, approved.id()).toInstant()).isEqualTo(approved.cutoff().toInstant());
+        assertThat(db.queryForObject("select length(huella_comando) from inventario_reconciliacion " +
+                "where id=?", Integer.class, approved.id())).isEqualTo(64);
+        assertThat(db.queryForObject("select creado_por_usuario_id from inventario_reconciliacion " +
+                "where id=?", Long.class, approved.id())).isEqualTo(approved.reviewerId());
+        assertThat(count("inventario_reconciliacion")).isEqualTo(1);
+        assertThat(db.queryForObject("select count(*) from movimiento_inventario where insumo_id=?",
+                Long.class, insumoId)).isEqualTo(1);
+    }
+
+    @Test
+    void revisionSoloAceptaReconciliableYUnidadHistoricaIgual() {
+        long good = ingredient("Ancla cuadrada", "7");
+        historicalMovement(good, "ENTRADA", "4", HISTORICAL_AT);
+        Evidence reliable = new Evidence(BaseUnit.GRAM,
+                new StartingPoint(HISTORICAL_AT.minusDays(1), new BigDecimal("3")));
+        assertThatThrownBy(() -> inventoryReconciliationService.approve(
+                approval(UUID.randomUUID(), good, BaseUnit.UNIT, reliable, "Revisión")))
+                .hasMessageContaining("unidad aprobada difiere");
+        var approved = inventoryReconciliationService.approve(
+                approval(UUID.randomUUID(), good, BaseUnit.GRAM, reliable, "Revisión"));
+        assertThat(approved.classification()).isEqualTo(Classification.RECONCILIABLE);
+        assertThat(approved.historicalUnit()).isEqualTo(BaseUnit.GRAM);
+        assertThat(approved.startingAt()).isEqualTo(HISTORICAL_AT.minusDays(1));
+        assertThat(approved.startingBalance()).isEqualByComparingTo("3");
+        assertThat(db.queryForObject("select unidad_base_codigo from insumo where id=?", String.class, good))
+                .isEqualTo("g");
+
+        long unknown = ingredient("Tipo ilegible", "7");
+        historicalMovement(unknown, "DESCONOCIDO", "1", HISTORICAL_AT);
+        assertThatThrownBy(() -> inventoryReconciliationService.approve(
+                approval(UUID.randomUUID(), unknown, BaseUnit.UNIT, PROVEN_UNIT, "Revisión")))
+                .hasMessageContaining("REQUIERE_INTERVENCION");
+        long mismatch = ingredient("Saldo discrepante", "7");
+        historicalMovement(mismatch, "ENTRADA", "4", HISTORICAL_AT);
+        Evidence wrongStart = new Evidence(BaseUnit.UNIT,
+                new StartingPoint(HISTORICAL_AT.minusDays(1), new BigDecimal("2")));
+        assertThatThrownBy(() -> inventoryReconciliationService.approve(
+                approval(UUID.randomUUID(), mismatch, BaseUnit.UNIT, wrongStart, "Revisión")))
+                .hasMessageContaining("DISCREPANCIA");
+        assertThat(db.queryForList("select estado_inventario_5a from insumo where id in (?,?) order by id",
+                String.class, unknown, mismatch)).containsExactly("PENDIENTE", "PENDIENTE");
+        assertThat(db.queryForObject("select count(*) from inventario_reconciliacion where " +
+                "insumo_id in (?,?)", Long.class, unknown, mismatch)).isZero();
+        assertThat(count("movimiento_inventario")).isEqualTo(3);
+    }
+
+    @Test
+    void dosRevisionesConcurrentesDelMismoInsumoSoloApruebanUna() throws Exception {
+        long insumoId = ingredient("Aprobación disputada", "2");
+        Command first = approval(UUID.randomUUID(), insumoId, BaseUnit.UNIT, PROVEN_UNIT, "Uno");
+        Command second = approval(UUID.randomUUID(), insumoId, BaseUnit.UNIT, PROVEN_UNIT, "Dos");
+        var executor = Executors.newFixedThreadPool(2);
+        CountDownLatch ready = new CountDownLatch(2);
+        CountDownLatch go = new CountDownLatch(1);
+        try {
+            var calls = List.of(first, second).stream().map(command -> executor.submit(() -> {
+                ready.countDown();
+                go.await();
+                try {
+                    inventoryReconciliationService.approve(command);
+                    return true;
+                } catch (IllegalStateException ex) {
+                    return false;
+                }
+            })).toList();
+            assertThat(ready.await(5, TimeUnit.SECONDS)).isTrue();
+            go.countDown();
+            assertThat(calls.get(0).get(10, TimeUnit.SECONDS) ^ calls.get(1).get(10, TimeUnit.SECONDS))
+                    .isTrue();
+        } finally {
+            executor.shutdownNow();
+        }
+        assertThat(db.queryForObject("select count(*) from inventario_reconciliacion where insumo_id=?",
+                Long.class, insumoId)).isEqualTo(1);
+        assertThat(db.queryForObject("select estado_inventario_5a from insumo where id=?", String.class,
+                insumoId)).isEqualTo("RECONCILIADO");
+        assertThat(db.queryForObject("select stock_actual from insumo where id=?", BigDecimal.class,
+                insumoId)).isEqualByComparingTo("2");
+    }
+
+    @Test
+    void dosReintentosConcurrentesDelMismoComandoDevuelvenLaMismaAncla() throws Exception {
+        long insumoId = ingredient("Reintento simultáneo", "2");
+        Command command = approval(UUID.randomUUID(), insumoId, BaseUnit.UNIT,
+                PROVEN_UNIT, "Revisión única");
+        var executor = Executors.newFixedThreadPool(2);
+        CountDownLatch ready = new CountDownLatch(2);
+        CountDownLatch go = new CountDownLatch(1);
+        try {
+            var calls = List.of(1, 2).stream().map(ignored -> executor.submit(() -> {
+                ready.countDown();
+                go.await();
+                return inventoryReconciliationService.approve(command);
+            })).toList();
+            assertThat(ready.await(5, TimeUnit.SECONDS)).isTrue();
+            go.countDown();
+            assertThat(calls.get(0).get(10, TimeUnit.SECONDS))
+                    .isEqualTo(calls.get(1).get(10, TimeUnit.SECONDS));
+        } finally {
+            executor.shutdownNow();
+        }
+        assertThat(db.queryForObject("select count(*) from inventario_reconciliacion where insumo_id=?",
+                Long.class, insumoId)).isEqualTo(1);
+        assertThat(db.queryForObject("select estado_inventario_5a from insumo where id=?", String.class,
+                insumoId)).isEqualTo("RECONCILIADO");
+    }
+
+    @Test
+    void aprobacionEsperaEscriturasConcurrentesYRecalculaStockYMovimientos() throws Exception {
+        var executor = Executors.newSingleThreadExecutor();
+        TransactionTemplate writer = new TransactionTemplate(transactionManager);
+        try {
+            long stockChanged = ingredient("Stock cambiado", "2");
+            Command stockCommand = approval(UUID.randomUUID(), stockChanged, BaseUnit.UNIT,
+                    PROVEN_UNIT, "Revisión concurrente");
+            java.util.concurrent.atomic.AtomicReference<Future<InventoryReconciliationService.ApprovedAnchor>>
+                    stockFuture = new java.util.concurrent.atomic.AtomicReference<>();
+            writer.executeWithoutResult(status -> {
+                db.queryForObject("select id from insumo where id=? for update", Long.class, stockChanged);
+                stockFuture.set(executor.submit(() -> inventoryReconciliationService.approve(stockCommand)));
+                try { Thread.sleep(150); } catch (InterruptedException ex) { throw new RuntimeException(ex); }
+                assertThat(stockFuture.get().isDone()).isFalse();
+                db.update("update insumo set stock_actual=3 where id=?", stockChanged);
+            });
+            var stockAnchor = stockFuture.get().get(10, TimeUnit.SECONDS);
+            assertThat(stockAnchor.observedStock()).isEqualByComparingTo("3");
+            assertThat(stockAnchor.knownMovementSum()).isEqualByComparingTo("0");
+            assertThat(stockAnchor.unexplainedDelta()).isEqualByComparingTo("3");
+
+            long movementChanged = ingredient("Movimiento cambiado", "2");
+            Command movementCommand = approval(UUID.randomUUID(), movementChanged, BaseUnit.UNIT,
+                    PROVEN_UNIT, "Revisión concurrente");
+            java.util.concurrent.atomic.AtomicReference<Future<InventoryReconciliationService.ApprovedAnchor>>
+                    movementFuture = new java.util.concurrent.atomic.AtomicReference<>();
+            writer.executeWithoutResult(status -> {
+                db.queryForObject("select id from insumo where id=? for update", Long.class, movementChanged);
+                movementFuture.set(executor.submit(() ->
+                        inventoryReconciliationService.approve(movementCommand)));
+                try { Thread.sleep(150); } catch (InterruptedException ex) { throw new RuntimeException(ex); }
+                assertThat(movementFuture.get().isDone()).isFalse();
+                db.update("update insumo set stock_actual=3 where id=?", movementChanged);
+                historicalMovement(movementChanged, "ENTRADA", "1", HISTORICAL_AT);
+            });
+            var movementAnchor = movementFuture.get().get(10, TimeUnit.SECONDS);
+            assertThat(movementAnchor.observedStock()).isEqualByComparingTo("3");
+            assertThat(movementAnchor.knownMovementSum()).isEqualByComparingTo("1");
+            assertThat(movementAnchor.unexplainedDelta()).isEqualByComparingTo("2");
+            assertThat(db.queryForObject("select count(*) from movimiento_inventario where insumo_id=?",
+                    Long.class, movementChanged)).isEqualTo(1);
+
+            long correctedHistory = ingredient("Historial corregido", "2");
+            long oldMovement = historicalMovement(correctedHistory, "ENTRADA", "1", HISTORICAL_AT);
+            Command correctedCommand = approval(UUID.randomUUID(), correctedHistory, BaseUnit.UNIT,
+                    PROVEN_UNIT, "Revisión tras corrección");
+            java.util.concurrent.atomic.AtomicReference<Future<InventoryReconciliationService.ApprovedAnchor>>
+                    correctedFuture = new java.util.concurrent.atomic.AtomicReference<>();
+            writer.executeWithoutResult(status -> {
+                db.queryForObject("select id from movimiento_inventario where id=? for update",
+                        Long.class, oldMovement);
+                correctedFuture.set(executor.submit(() ->
+                        inventoryReconciliationService.approve(correctedCommand)));
+                try { Thread.sleep(150); } catch (InterruptedException ex) { throw new RuntimeException(ex); }
+                assertThat(correctedFuture.get().isDone()).isFalse();
+                db.update("update movimiento_inventario set cantidad=2 where id=?", oldMovement);
+            });
+            var correctedAnchor = correctedFuture.get().get(10, TimeUnit.SECONDS);
+            assertThat(correctedAnchor.observedStock()).isEqualByComparingTo("2");
+            assertThat(correctedAnchor.knownMovementSum()).isEqualByComparingTo("2");
+            assertThat(correctedAnchor.unexplainedDelta()).isEqualByComparingTo("0");
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    @Test
     void migracionV6ConservaVentaHistoricaSinAtribuirYRechazaNuevasHuerfanas() throws Exception {
         String name = "ventro_cash_" + UUID.randomUUID().toString().replace("-", "");
         String url;
@@ -727,7 +1069,7 @@ class Slice0IntegrationTest {
                     "monto_tarjeta,cambio,usuario_id) values (now(),20,'EFECTIVO',20,0,0,?)", user))
                     .hasMessageContaining("venta_monetaria_turno_check");
             Flyway latest = Flyway.configure().dataSource(isolated).locations("classpath:db/migration").load();
-            assertThat(latest.migrate().migrationsExecuted).isEqualTo(1);
+            assertThat(latest.migrate().migrationsExecuted).isEqualTo(2);
             assertThat(latest.migrate().migrationsExecuted).isZero();
         } finally {
             db.execute("drop database " + name + " with (force)");

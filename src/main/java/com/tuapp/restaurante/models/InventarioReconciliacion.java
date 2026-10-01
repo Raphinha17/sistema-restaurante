@@ -1,7 +1,9 @@
 package com.tuapp.restaurante.models;
 
+import com.tuapp.restaurante.inventory.UnitFamily;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
@@ -58,6 +60,22 @@ public class InventarioReconciliacion {
     @Column(name = "evidencia", columnDefinition = "TEXT")
     private String evidencia;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "unidad_historica_familia", length = 8)
+    private UnitFamily unidadHistoricaFamilia;
+
+    @Column(name = "unidad_historica_codigo", length = 8)
+    private String unidadHistoricaCodigo;
+
+    @Column(name = "punto_inicial_en")
+    private LocalDateTime puntoInicialEn;
+
+    @Column(name = "punto_inicial_saldo", precision = 19, scale = 6)
+    private BigDecimal puntoInicialSaldo;
+
+    @Column(name = "huella_comando", length = 64)
+    private String huellaComando;
+
     public InventarioReconciliacion() {}
 
     public Long getId() { return id; }
@@ -88,4 +106,9 @@ public class InventarioReconciliacion {
     public void setProcedencia(String procedencia) { this.procedencia = procedencia; }
     public String getEvidencia() { return evidencia; }
     public void setEvidencia(String evidencia) { this.evidencia = evidencia; }
+    public UnitFamily getUnidadHistoricaFamilia() { return unidadHistoricaFamilia; }
+    public String getUnidadHistoricaCodigo() { return unidadHistoricaCodigo; }
+    public LocalDateTime getPuntoInicialEn() { return puntoInicialEn; }
+    public BigDecimal getPuntoInicialSaldo() { return puntoInicialSaldo; }
+    public String getHuellaComando() { return huellaComando; }
 }
