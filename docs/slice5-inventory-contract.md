@@ -44,6 +44,8 @@
 | `RECONCILIADO` | Unidad y ancla revisadas; `stockActual` sigue siendo autoritativo. La revisión no cambia el saldo ni crea un movimiento. |
 | `ACTIVO_5A` | `stockActual` sigue siendo el saldo materializado autoritativo; únicamente el servicio de inventario puede modificarlo y confirma saldo + movimiento causal en la misma transacción. |
 
+**Aprobación de ancla, decidida para 5A:** requiere usuario activo con el permiso conceptual `INVENTARIO_RECONCILIAR`, inicialmente asignado solo a administradores existentes; el dominio comprueba el permiso sin depender de comprobaciones dispersas de `ROLE_ADMIN`. `RECONCILIABLE` exige revisor y procedencia y admite evidencia adicional opcional. `ORIGEN_NO_VERIFICADO` exige además evidencia no vacía, que se conserva sin certificación automática de autenticidad. `DISCREPANCIA` y `REQUIERE_INTERVENCION` no se aprueban directamente. No hay doble aprobación. Aprobar solo efectúa `PENDIENTE` → `RECONCILIADO`; activar `ACTIVO_5A` corresponde a un caso de uso distinto en 5A.5. Véanse los [criterios y ejemplos aprobados](slice5-product-decisions.md#decisiones-aceptadas).
+
 ## 4. Modelo de movimientos
 
 - **Decidido:** toda recepción y merma nueva, todo consumo por venta y todo ajuste de conteo deben dejar una causa distinguible. El movimiento de venta continúa siendo parte de la misma transacción e intento idempotente de venta. No reclasificar discrepancias como merma.
@@ -118,7 +120,7 @@
 - **Decidido/actual:** usar nuevas migraciones Flyway posteriores a V6; no editar V1–V6 ni usar Hibernate `update`. BD vacía y legado sintético deben arrancar con `validate`. Respaldar y ensayar restore de BD y archivos persistentes con fixtures descartables.
 - **Propuesto:** expansión compatible primero, luego reconciliación/backfill verificable de saldos y movimientos heredados, activación gradual de escrituras/lecturas nuevas y retiro de compatibilidad solo después de pasar paridad. Conservar IDs, venta y movimientos históricos. El punto de reconciliación documenta un corte y su incertidumbre: **no** es saldo materializado adicional, movimiento, recepción ni merma inventada. No asignar lote, caducidad, proveedor ni costo real retroactivo sin evidencia.
 - **Propuesto:** probar inventarios sin movimiento inicial, ajustes firmados, ventas y producción históricas, insumos con/sin lote, caducidad requerida/desconocida, conversiones, concurrencia, reintentos, rollback y restauración. Exigir la igualdad acordada entre saldo viejo y nuevo y explicar discrepancias antes de activar el nuevo cálculo. Ejecutar `slice0-test.sh`, `slice1-test.sh`, `slice2-test.sh` y la medición comparable de flujos afectados en PostgreSQL sintético.
-- **Pendiente:** aprobación de la clasificación de saldos históricos ambiguos y del momento operativo para activar cada insumo; tratamiento de lotes iniciales en 5C. El [plan 5A](slice5a-plan.md) propone una reconciliación sin inventar hechos.
+- **Pendiente:** autorización y momento operativo para activar cada insumo, y tratamiento de lotes iniciales en 5C. `INVENTARIO_RECONCILIAR` no autoriza por sí mismo la activación. La aprobación de saldos históricos ambiguos ya tiene [criterios aceptados](slice5-product-decisions.md#decisiones-aceptadas); el [plan 5A](slice5a-plan.md) mantiene reconciliación y activación como pasos separados, sin inventar hechos.
 
 ## 11. Riesgos y límites
 
