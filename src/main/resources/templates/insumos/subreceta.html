@@ -30,7 +30,7 @@
         <!-- Header -->
         <div class="recipe-header d-flex justify-content-between align-items-center">
             <div>
-                <h3 class="fw-800 mb-1" th:text="${insumoDestino.nombre}">Nombre Insumo</h3>
+                <h3 id="modalSubRecetaLabel" class="fw-800 mb-1" th:text="${insumoDestino.nombre}">Nombre Insumo</h3>
                 <div class="d-flex align-items-center gap-2">
                     <span class="badge bg-dark border border-secondary" th:text="${insumoDestino.unidadMedida}">Kg</span>
                     <span class="text-muted" style="font-size: 0.85rem;">Gestión de composición y transformación</span>
@@ -97,7 +97,7 @@
                         </h6>
                         <div class="row g-3">
                             <div class="col-12">
-                                <label class="form-label-sm">Insumo del Almacén</label>
+                                <label for="inputAddIngredienteId" class="form-label-sm">Insumo del Almacén</label>
                                 <select id="inputAddIngredienteId" class="input-dark w-100" required>
                                     <option value="">Seleccione ingrediente...</option>
                                     <option th:each="ins : ${insumosDisponibles}" th:value="${ins.id}" 
@@ -105,7 +105,7 @@
                                 </select>
                             </div>
                             <div class="col-12">
-                                <label class="form-label-sm">Cantidad necesaria para 1 <span th:text="${insumoDestino.unidadMedida}">U</span></label>
+                                <label for="inputAddCantidad" class="form-label-sm">Cantidad necesaria para 1 <span th:text="${insumoDestino.unidadMedida}">U</span></label>
                                 <div class="input-group">
                                     <input type="number" id="inputAddCantidad" step="0.0001" class="input-dark flex-grow-1" placeholder="0.0000" required>
                                 </div>
@@ -126,8 +126,9 @@
                         <p class="text-white-50 small mb-4">Transforma stocks de materia prima en este insumo listo para la venta.</p>
                         
                         <div>
+                            <input type="hidden" id="inputProductionRequestId" th:value="${productionRequestId}">
                             <div class="mb-3">
-                                <label class="form-label-sm" style="color: #f5d0fe;">¿Cuánto vas a fabricar hoy?</label>
+                                <label for="inputProducir" class="form-label-sm" style="color: #f5d0fe;">¿Cuánto vas a fabricar hoy?</label>
                                 <div class="input-group">
                                     <input type="number" id="inputProducir" step="0.01" class="input-dark flex-grow-1" style="background: rgba(0,0,0,0.4);" placeholder="0.00" required>
                                     <span class="input-group-text border-0 text-white bg-transparent fw-bold" th:text="${insumoDestino.unidadMedida}">U</span>

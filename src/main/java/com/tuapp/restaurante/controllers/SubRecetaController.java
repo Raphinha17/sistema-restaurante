@@ -16,6 +16,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Controller
@@ -50,6 +51,9 @@ public class SubRecetaController {
             
             model.addAttribute("insumosDisponibles", disponibles);
             model.addAttribute("subReceta", new SubReceta());
+            if (!model.containsAttribute("productionRequestId")) {
+                model.addAttribute("productionRequestId", UUID.randomUUID());
+            }
             model.addAttribute("titulo", "Composición de Insumo");
             
             BigDecimal costoProduccion = insumo.getIngredientesPreparacion().stream()
@@ -141,6 +145,7 @@ public class SubRecetaController {
     @PostMapping("/producir")
     public String producirInsumo(@RequestParam Long insumoDestinoId, 
                                  @RequestParam BigDecimal cantidadAProducir,
+                                 @RequestParam UUID requestId,
                                  @RequestHeader(value = "X-Requested-With", required = false) String requestedWith,
                                  Model model, RedirectAttributes flash) {
         try {
@@ -148,13 +153,17 @@ public class SubRecetaController {
             Usuario usuario = usuarioService.buscarPorUsername(auth.getName())
                     .orElseThrow(() -> new RuntimeException("Usuario no autenticado"));
             
-            produccionService.producirInsumo(insumoDestinoId, cantidadAProducir, usuario.getId());
+            produccionService.producirInsumo(insumoDestinoId, cantidadAProducir,
+                    usuario.getId(), requestId);
             String msg = "Producción registrada exitosamente.";
             if ("XMLHttpRequest".equals(requestedWith)) model.addAttribute("mensajeExito", msg);
             else flash.addFlashAttribute("mensajeExito", msg);
         } catch (Exception e) {
             String msg = "Error en producción: " + e.getMessage();
-            if ("XMLHttpRequest".equals(requestedWith)) model.addAttribute("mensajeError", msg);
+            if ("XMLHttpRequest".equals(requestedWith)) {
+                model.addAttribute("mensajeError", msg);
+                model.addAttribute("productionRequestId", requestId);
+            }
             else flash.addFlashAttribute("mensajeError", msg);
         }
         

@@ -211,7 +211,7 @@
 </div>
 
 <!-- Modal Genérico Confirmación Subrecetas -->
-<div class="modal fade" id="modalConfirmarAccion" tabindex="-1" style="backdrop-filter: blur(5px); z-index: 1060;">
+<div class="modal fade" id="modalConfirmarAccion" tabindex="-1" aria-labelledby="modalConfirmarTitulo" aria-describedby="modalConfirmarMensaje" style="backdrop-filter: blur(5px); z-index: 1060;">
     <div class="modal-dialog modal-dialog-centered modal-sm">
         <div class="modal-content" style="background:#1A1D2E;border:1px solid rgba(255,255,255,0.1);border-radius:16px;box-shadow:0 15px 35px rgba(0,0,0,0.5);">
             <div class="modal-body text-center p-4">
@@ -289,11 +289,11 @@
 </div>
 
 <!-- Modal Sub-receta (Dinámico AJAX) -->
-<div class="modal fade" id="modalSubReceta" tabindex="-1" style="backdrop-filter: blur(5px);">
+        <div class="modal fade" id="modalSubReceta" tabindex="-1" aria-labelledby="modalSubRecetaLabel" style="backdrop-filter: blur(5px);">
     <div class="modal-dialog modal-dialog-centered modal-xl">
         <div class="modal-content" style="background: rgba(26,29,46,0.98); border: 1px solid rgba(255,255,255,0.09); border-radius: 28px; box-shadow: 0 32px 64px rgba(0,0,0,0.55);">
             <div class="modal-header border-0 px-4 pt-4 pb-0">
-                <button type="button" class="btn-close btn-close-white opacity-50 ms-auto" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close btn-close-white opacity-50 ms-auto" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body px-4 py-2" id="modalSubRecetaContent" style="min-height: 400px;">
                 <!-- Contenido cargado por AJAX -->
@@ -497,7 +497,7 @@
         if (confirmMsg) {
             abrirModalConfirmacion(confirmMsg, () => {
                 procesarPeticionSubReceta(urlPath, payload, btnElement);
-            });
+            }, document.getElementById('inputProducir') || btnElement);
         } else {
             procesarPeticionSubReceta(urlPath, payload, btnElement);
         }
@@ -506,7 +506,7 @@
     // Variable para persistir la instancia del modal y evitar duplicidad de backdrops
     let modalConfirmInstance = null;
 
-    function abrirModalConfirmacion(mensaje, callback) {
+    function abrirModalConfirmacion(mensaje, callback, returnFocusElement = null) {
         const modalElem = document.getElementById('modalConfirmarAccion');
         document.getElementById('modalConfirmarMensaje').textContent = mensaje;
         const btnConfirm = document.getElementById('btnConfirmarAccion');
@@ -519,9 +519,18 @@
             modalConfirmInstance = new bootstrap.Modal(modalElem);
         }
         
+        let confirmed = false;
+        modalElem.addEventListener('hidden.bs.modal', function() {
+            if (returnFocusElement?.isConnected && !returnFocusElement.disabled) {
+                returnFocusElement.focus();
+            }
+            if (confirmed) callback();
+        }, { once: true });
+
         newBtnConfirm.addEventListener('click', function() {
+            confirmed = true;
+            document.activeElement?.blur();
             modalConfirmInstance.hide();
-            callback();
         });
         
         modalConfirmInstance.show();
@@ -554,13 +563,17 @@
             headers: headers
         })
         .then(response => {
-            // Ya no recargamos la página completa, sino que refrescamos la tabla de fondo
-            refrescarTablaInsumos();
+            if (!response.ok || response.redirected) {
+                throw new Error('La respuesta del servidor no pudo confirmarse. Reintenta la misma operación.');
+            }
             return response.text();
         })
         .then(html => {
             if (html) {
                 document.getElementById('modalSubRecetaContent').innerHTML = html;
+                // El servidor conserva la clave en errores y solo entrega otra
+                // cuando confirmó una producción. Un fallo de red deja el DOM intacto.
+                refrescarTablaInsumos();
             }
         })
         .catch(err => {
@@ -609,7 +622,8 @@
         }
         ejecutarAccionSubReceta('/subrecetas/producir', {
             insumoDestinoId: insumoDestinoId,
-            cantidadAProducir: cant
+            cantidadAProducir: cant,
+            requestId: document.getElementById('inputProductionRequestId').value
         }, '¿Confirmar orden de producción? Se descontarán ingredientes.', btnElement);
     }
 </script>
