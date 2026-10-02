@@ -2,6 +2,9 @@ package com.tuapp.restaurante.services;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.tuapp.restaurante.inventory.BaseUnit;
+import com.tuapp.restaurante.inventory.InventoryChangeApplier;
+import com.tuapp.restaurante.inventory.InventoryWritePolicy;
 import com.tuapp.restaurante.models.*;
 import com.tuapp.restaurante.repositories.*;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -10,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
@@ -33,6 +37,7 @@ public class VentaService {
     private final MesaRepository mesas;
     private final ClienteRepository clientes;
     private final CorteCajaRepository cortesCaja;
+    private final InventoryChangeApplier inventoryApplier;
     private final JdbcTemplate db;
     private final ObjectMapper json;
 
@@ -40,7 +45,7 @@ public class VentaService {
                         MovimientoInventarioRepository movimientos, VentaRepository ventas,
                         UsuarioRepository usuarios, AuditoriaService auditoria,
                         MesaRepository mesas, ClienteRepository clientes, CorteCajaRepository cortesCaja,
-                        JdbcTemplate db, ObjectMapper json) {
+                        InventoryChangeApplier inventoryApplier, JdbcTemplate db, ObjectMapper json) {
         this.productos = productos;
         this.insumos = insumos;
         this.movimientos = movimientos;
@@ -50,6 +55,7 @@ public class VentaService {
         this.mesas = mesas;
         this.clientes = clientes;
         this.cortesCaja = cortesCaja;
+        this.inventoryApplier = inventoryApplier;
         this.db = db;
         this.json = json;
     }
@@ -189,14 +195,22 @@ public class VentaService {
         }
 
         Map<Long, Insumo> locked = new HashMap<>();
+        Map<Long, InventoryWritePolicy.Mode> writeModes = new HashMap<>();
         for (Long id : required.keySet().stream().sorted().toList()) {
             Insumo supply = insumos.lockById(id)
                     .filter(Insumo::isActivo)
                     .orElseThrow(() -> new IllegalArgumentException("Insumo no encontrado o inactivo."));
+            writeModes.put(id, InventoryWritePolicy.resolve(supply.getEstadoInventario5a()));
             if (supply.getStockActual().compareTo(required.get(id)) < 0) {
                 throw new IllegalArgumentException("Stock insuficiente de: " + supply.getNombre());
             }
             locked.put(id, supply);
+        }
+        List<Usage> legacyUses = new ArrayList<>();
+        for (Usage usage : uses) {
+            if (writeModes.get(usage.insumoId()) == InventoryWritePolicy.Mode.LEGACY) {
+                legacyUses.add(new Usage(usage.insumoId(), legacyQuantity(usage.amount()), usage.comment()));
+            }
         }
 
         Venta sale = new Venta();
@@ -224,7 +238,30 @@ public class VentaService {
             detail.setNotas(line.note());
             sale.getDetalles().add(detail);
         }
-        for (Usage usage : uses) {
+        // El ID de la venta es la referencia causal persistente del movimiento 5A.
+        // Sigue en esta misma transacción; cualquier fallo posterior revierte también la venta.
+        Venta saved = writeModes.containsValue(InventoryWritePolicy.Mode.APPLIER)
+                ? ventas.saveAndFlush(sale) : null;
+        List<InventoryChangeApplier.Command> activeChanges = new ArrayList<>();
+        for (Long id : required.keySet().stream().sorted().toList()) {
+            if (writeModes.get(id) == InventoryWritePolicy.Mode.APPLIER) {
+                Insumo supply = locked.get(id);
+                BaseUnit unit = BaseUnit.require(supply.getUnidadBaseFamilia(), supply.getUnidadBaseCodigo());
+                // La clave identifica este efecto de venta de forma determinista en los reintentos.
+                UUID operationId = UUID.nameUUIDFromBytes(("VENTA_POS|" + key + "|" + id)
+                        .getBytes(StandardCharsets.UTF_8));
+                activeChanges.add(new InventoryChangeApplier.Command(operationId, id,
+                        InventoryChangeApplier.Type.SALIDA_VENTA, required.get(id), unit, user.getId(),
+                        "VENTA_POS", "VENTA:" + saved.getId(), "Consumo agregado por venta POS"));
+            }
+        }
+        if (!activeChanges.isEmpty()) {
+            inventoryApplier.applyAll(activeChanges);
+            for (InventoryChangeApplier.Command change : activeChanges) {
+                logCriticalStock(locked.get(change.insumoId()));
+            }
+        }
+        for (Usage usage : legacyUses) {
             Insumo supply = locked.get(usage.insumoId());
             supply.setStockActual(supply.getStockActual().subtract(usage.amount()));
             MovimientoInventario movement = new MovimientoInventario();
@@ -235,17 +272,14 @@ public class VentaService {
             movement.setFecha(LocalDateTime.now());
             movement.setComentario(usage.comment());
             movimientos.save(movement);
-            if (supply.getStockActual().compareTo(supply.getStockMinimo()) <= 0) {
-                auditoria.registrarLog("INVENTARIO", "STOCK_CRITICO",
-                        "El insumo '" + supply.getNombre() + "' llegó a stock crítico: " + supply.getStockActual());
-            }
+            logCriticalStock(supply);
         }
         if (cliente != null) clientes.save(cliente);
         if (total.compareTo(new BigDecimal("1000")) > 0) {
             auditoria.registrarLog("POS", "VENTA_ALTO_VALOR",
                     "Venta de alto valor registrada: $" + total + ". Cajero: " + user.getUsername());
         }
-        Venta saved = ventas.saveAndFlush(sale);
+        if (saved == null) saved = ventas.saveAndFlush(sale);
         db.update("update pos_sale_request set venta_id=? where idempotency_key=?", saved.getId(), key);
         if (mesa != null) {
             mesa.setEstado("SUCIA");
@@ -262,12 +296,22 @@ public class VentaService {
         if (id == null || quantity.signum() <= 0) {
             throw new IllegalArgumentException("Cantidad de receta incompatible con el stock a dos decimales.");
         }
-        try { quantity = quantity.setScale(2, RoundingMode.UNNECESSARY); }
+        required.merge(id, quantity, BigDecimal::add);
+        uses.add(new Usage(id, quantity, comment));
+    }
+
+    private BigDecimal legacyQuantity(BigDecimal quantity) {
+        try { return quantity.setScale(2, RoundingMode.UNNECESSARY); }
         catch (ArithmeticException ex) {
             throw new IllegalArgumentException("Cantidad de receta incompatible con el stock a dos decimales.");
         }
-        required.merge(id, quantity, BigDecimal::add);
-        uses.add(new Usage(id, quantity, comment));
+    }
+
+    private void logCriticalStock(Insumo supply) {
+        if (supply.getStockActual().compareTo(supply.getStockMinimo()) <= 0) {
+            auditoria.registrarLog("INVENTARIO", "STOCK_CRITICO",
+                    "El insumo '" + supply.getNombre() + "' llegó a stock crítico: " + supply.getStockActual());
+        }
     }
 
     private BigDecimal money(BigDecimal value, String label) {

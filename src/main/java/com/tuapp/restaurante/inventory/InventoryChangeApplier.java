@@ -22,7 +22,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
-/** Primitiva interna 5A.5; ningún flujo operativo la invoca todavía. */
+/** Aplicador causal para insumos ACTIVO_5A; participa en la transacción del caller. */
 @Service
 public class InventoryChangeApplier {
     private final JdbcTemplate db;
@@ -149,11 +149,7 @@ public class InventoryChangeApplier {
 
     private static BaseUnit baseUnitOf(Insumo insumo) {
         if (insumo.getUnidadBaseFamilia() == null && insumo.getUnidadBaseCodigo() == null) return null;
-        for (BaseUnit candidate : BaseUnit.values()) {
-            if (candidate.family() == insumo.getUnidadBaseFamilia()
-                    && candidate.symbol().equals(insumo.getUnidadBaseCodigo())) return candidate;
-        }
-        throw new IllegalStateException("Unidad base del insumo inválida");
+        return BaseUnit.require(insumo.getUnidadBaseFamilia(), insumo.getUnidadBaseCodigo());
     }
 
     private void lockOperation(UUID operationId) {

@@ -20,4 +20,11 @@ public enum BaseUnit {
     public String symbol() {
         return symbol;
     }
+
+    public static BaseUnit require(UnitFamily family, String symbol) {
+        for (BaseUnit unit : values()) {
+            if (unit.family == family && unit.symbol.equals(symbol)) return unit;
+        }
+        throw new IllegalStateException("Unidad base del insumo inválida");
+    }
 }
