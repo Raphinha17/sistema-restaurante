@@ -1,6 +1,6 @@
 # Slice 5A · Unidades base y reconciliación del inventario heredado
 
-**Estado al 4 de octubre de 2026:** 5A implementado y verificado; cierre técnico y restricciones de activación real en [slice5a-checkpoint.md](slice5a-checkpoint.md). 5B no está iniciado. Las tareas siguientes conservan la planificación original.
+**Estado al 4 de octubre de 2026:** 5A implementado y verificado; cierre técnico y restricciones de activación real en [slice5a-checkpoint.md](slice5a-checkpoint.md). La implementación 5B no está iniciada; su [contrato de recepción rápida](slice5b-receipt-contract.md) está documentado. Las tareas siguientes conservan la planificación original.
 
 **Origen del documento:** planificación de 5A anterior a su implementación; el estado vigente es el checkpoint enlazado arriba. Las decisiones aprobadas están en [decisiones de producto](slice5-product-decisions.md); el [contrato técnico de inventario](slice5-inventory-contract.md) define la frontera completa de Slice 5. La [arquitectura objetivo](target-architecture.md#8-secuencia-incremental-slices-ejecutables) y el [checkpoint previo](pre-slice5-readiness.md) son referencias históricas; sus listas de decisiones abiertas anteriores a este acuerdo deben leerse con la actualización de producto. Este plan no fija tablas, endpoints ni migraciones concretas.
 
@@ -17,7 +17,7 @@ Introducir una unidad base explícita por insumo, conversiones de presentación 
 | Etapa | Resultado acotado | Dependencia |
 |---|---|---|
 | **5A · ahora, propuesto** | Unidad base, conversión explícita y reconciliación del stock existente; paridad de escrituras actuales. | Slices 0–4, decisiones aprobadas, fixture heredado. |
-| **5B · después** | Recepción rápida con costo real y camino para enlazar compra completa. | 5A; decidir referencia mínima de proveedor y precisión final de costos. |
+| **5B · después** | [Recepción rápida](slice5b-receipt-contract.md) solo ACTIVO_5A, cabecera/líneas, conversiones explícitas, costo real e idempotencia durable. Proveedor/documento opcionales. | 5A cerrado técnicamente; decisiones 5B numéricas y de presentaciones cerradas en su contrato, esquema físico aún propuesto. Correcciones/reversos requeridos antes de recepción real; gates de revisión siguen vigentes. |
 | **5C · después** | Lotes/caducidad configurables y asignación física FEFO. | 5B; decidir tratamiento del stock inicial sin lote y de fechas desconocidas. |
 | **5D · después** | Merma nueva con cantidad, motivo y evidencia opcional. | 5A; coordinar lotes si 5C está activo y decidir taxonomía. |
 | **5E · después** | Conteo físico y ajuste explícito, sin clasificar diferencia como merma. | 5A; decidir conteo total/cíclico, permisos y conflictos concurrentes. |

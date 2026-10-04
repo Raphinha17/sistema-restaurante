@@ -33,10 +33,23 @@ Este documento registra decisiones aceptadas y preguntas todavía abiertas para 
 - 5A.5 se desarrolla y verifica con datos sintéticos. Ningún insumo real se activa hasta revisar su unidad, movimientos y reconciliación en una copia o entorno expresamente aprobado; no se inventan unidades ni evidencia histórica.
 - FEFO ordena la salida física cuando hay lotes; no establece la valoración contable. Cada recepción conserva su costo real y, cuando se conoce el lote causante, su costo se mantiene como dato operativo. Los costos históricos desconocidos permanecen desconocidos. Por ahora no se adopta promedio ponderado, FIFO contable ni una valoración fiscal autoritativa. `Insumo.costoUnitario` permanece temporalmente por compatibilidad y no representa el costo histórico de cada recepción.
 
+## Contrato aceptado de recepción rápida 5B
+
+- Solo opera sobre ACTIVO_5A, sin fallback legacy ni activación automática; stock por InventoryChangeApplier con ENTRADA causal.
+- Cabecera y líneas confirman atómicamente; requestId + fingerprint durable y lineNo estable por recepción.
+- Presentaciones por ingrediente, fijas/variables; conversiones explícitas a base, nunca por texto. Conservar cantidad comprada, cantidad base efectiva y snapshot histórico de conversión; variable requiere cantidad real, sin factor comercial ficticio.
+- En v1, moneda única configurada por restaurante, sin FX/multimoneda. costoTotalReal obligatorio, positivo y escala monetaria 2 exacta, sin redondeo silencioso; sin sobrescribir automáticamente Insumo.costoUnitario. Proveedor y documento externo opcionales.
+- Cantidades originales/base NUMERIC(19,6), factores NUMERIC(24,12) y RoundingMode.UNNECESSARY: valores no representables se rechazan.
+- Presentación fija: cantidadBase = cantidadPresentaciones × factor exactamente. Presentación variable: cantidadBaseRecibida explícita en unidad base, sin factor ficticio; conserva además la cantidad comprada.
+- Presentaciones ACTIVA/INACTIVA; una usada no se borra. Cambiar factor/familia/ingrediente/modo crea una nueva presentación; la línea conserva snapshot suficiente para histórico.
+- Recepción confirmada inmutable. Correcciones/reversos fuera de 5B y requisito antes de recepción con datos reales.
+- INVENTARIO_RECIBIR es un permiso conceptual, inicialmente ADMIN activo; sin comprobaciones de rol dispersas.
+- Sin lotes, FEFO, vencimiento ni contabilidad avanzada en 5B; preparado para 5C. El [contrato 5B](slice5b-receipt-contract.md) distingue esquema propuesto, criterios de aceptación y pendientes. No autoriza implementación ni datos reales.
+
 ## Decisiones abiertas
 
-- Política contable/fiscal de valoración, redondeo monetario y reportes de costo; FEFO físico y conservación del costo real no la resuelven.
-- Referencia mínima de proveedor.
+- Política contable/fiscal de valoración y reportes de costo; FEFO físico y conservación del costo real no la resuelven. Para costoTotalReal de recepción 5B ya se decidió escala 2 exacta sin redondeo silencioso; no fija redondeos contables de otros flujos.
+- Obligaciones de proveedor/documento para futuras compras completas; en 5B ambos son opcionales.
 - Taxonomía fija o configurable de motivos.
 - Conteo total frente a conteo cíclico.
 - Ajustes manuales, motivos y auditoría.

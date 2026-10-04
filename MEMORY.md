@@ -5,7 +5,7 @@
 - Slices 0–4 completados; el núcleo sigue en Spring Boot 3.2.4 / Java 21, PostgreSQL 15 y despliegues aislados por restaurante.
 - Baseline de Slices 0–4: commit `d016430f7ee55721f39fa416da8cdcbac2156a01` (`feat: harden restaurant core through slices 0-4`).
 - La arquitectura objetivo está definida en [`docs/target-architecture.md`](docs/target-architecture.md); no se ha elegido una arquitectura futura distinta.
-- Slice 5A está implementado y verificado como fundamento técnico; cierre y condiciones operativas en [`docs/slice5a-checkpoint.md`](docs/slice5a-checkpoint.md). 5B sigue sin iniciar. Las decisiones vigentes están en [`docs/slice5-product-decisions.md`](docs/slice5-product-decisions.md).
+- Slice 5A está implementado y verificado como fundamento técnico; cierre y condiciones operativas en [`docs/slice5a-checkpoint.md`](docs/slice5a-checkpoint.md). La implementación 5B sigue sin iniciar; su [contrato de recepción rápida](docs/slice5b-receipt-contract.md) registra las decisiones numéricas, moneda y presentaciones ya cerradas; esquema físico aún propuesto. Las decisiones vigentes están en [`docs/slice5-product-decisions.md`](docs/slice5-product-decisions.md).
 
 ## Baselines y checkpoints
 
@@ -36,8 +36,8 @@
 
 ## Siguiente paso y posteriores
 
-1. Definir/aprobar el contrato acotado de 5B y sus decisiones bloqueantes; continuar solo con datos sintéticos.
-2. Antes de activar inventario real, aprobar el flujo de corrección manual y nueva revisión de ancla obsoleta, revisar unidades/recetas sobre copia autorizada y ensayar recuperación del despliegue. No hay permiso implícito de activar datos reales ni volver a LEGACY.
+1. Revisar el esquema físico propuesto de [5B](docs/slice5b-receipt-contract.md) y la autorización de gestión de presentaciones antes de implementar; moneda/escala monetaria, cantidades, factores y ciclo de vida ya decididos. Continuar solo con datos sintéticos.
+2. Antes de activar inventario o recibir con datos reales, aprobar y disponer del flujo seguro de correcciones/reversos y nueva revisión de ancla obsoleta, revisar unidades/recetas sobre copia autorizada y ensayar recuperación del despliegue. No hay permiso implícito de activar datos reales ni volver a LEGACY.
 3. Mantener gates 0/1 y exclusividad del aplicador al introducir recepción; 5C–5E, canjes 100 % por puntos, T06 y T09 siguen decisiones separadas.
 
 ## Fuentes de verdad
@@ -55,3 +55,5 @@
 - Checkpoint previo a Slice 5: [`docs/pre-slice5-readiness.md`](docs/pre-slice5-readiness.md).
 
 - Fundamento 5A, verificación y rollout: [`docs/slice5a-checkpoint.md`](docs/slice5a-checkpoint.md).
+
+- Recepción rápida 5B: [contrato, esquema conceptual y pendientes](docs/slice5b-receipt-contract.md). Solo ACTIVO_5A, atomicidad e idempotencia; proveedor/documento opcionales.

@@ -1,6 +1,6 @@
 # Slice 5 · Contrato técnico de inventario
 
-**Estado:** contrato incremental; fundamento 5A implementado y verificado en [su checkpoint](slice5a-checkpoint.md). El resto conserva sus propuestas y decisiones abiertas; no autoriza implementar 5B–5E ni activar datos reales por sí solo. El core sigue en el monolito Spring Boot 3/Java 21 con PostgreSQL, un despliegue y una BD por restaurante. El alcance incremental y sus criterios de aceptación vienen de [arquitectura objetivo, Slice 5](target-architecture.md#8-secuencia-incremental-slices-ejecutables); las decisiones de producto aceptadas y abiertas están en [slice5-product-decisions.md](slice5-product-decisions.md). El [checkpoint previo](pre-slice5-readiness.md) describe la regresión disponible.
+**Estado:** contrato incremental; fundamento 5A implementado y verificado en [su checkpoint](slice5a-checkpoint.md). Recepción 5B tiene su [contrato acotado](slice5b-receipt-contract.md) documentado, sin implementación. El resto conserva sus propuestas y decisiones abiertas; no autoriza implementar 5B–5E ni activar datos reales por sí solo. El core sigue en el monolito Spring Boot 3/Java 21 con PostgreSQL, un despliegue y una BD por restaurante. El alcance incremental y sus criterios de aceptación vienen de [arquitectura objetivo, Slice 5](target-architecture.md#8-secuencia-incremental-slices-ejecutables); las decisiones de producto aceptadas y abiertas están en [slice5-product-decisions.md](slice5-product-decisions.md). El [checkpoint previo](pre-slice5-readiness.md) describe la regresión disponible.
 
 **Lectura normativa:** **Decidido** significa producto aprobado o invariante actual que debe preservarse. **Propuesto** es un contrato técnico candidato para desarrollar dentro del slice; requiere revisión antes de convertirlo en esquema o API. **Pendiente** necesita una decisión explícita de producto. Ninguna propuesta de este documento elige por sí sola un comportamiento de negocio pendiente. Los nombres siguientes son conceptos de dominio, no nombres de tablas, clases ni endpoints.
 
@@ -25,8 +25,8 @@
 | Concepto | Estado y responsabilidad |
 |---|---|
 | **Insumo** | **Actual/decidido:** ingrediente o material con saldo, costo unitario y unidad de texto en el esquema actual. **Propuesto:** declarar una unidad base y las reglas de lote/caducidad por insumo; no inferir conversiones a partir de nombres como “kg” o “pieza”. |
-| **Presentación de compra / conversión** | **Decidido:** conversión multiplicativa explícita y positiva a unidad base, nunca inferida del texto; familias masa, volumen y conteo, sin desplazamiento ni cruce de familia. Factor `NUMERIC(24,12)`. La presentación variable captura la cantidad real recibida, sin factor fijo ficticio. **Propuesto:** conservar el factor aplicado y ambas cantidades en el hecho recibido. |
-| **Recepción rápida y renglón** | **Decidido:** captura mercancía recibida y costo real. **Propuesto:** acto causal que agrupa renglones, cantidades originales/base, costo real y actor, apto para enlazarse después a una compra completa. Referencia mínima de proveedor: **pendiente**. |
+| **Presentación de compra / conversión** | **Decidido:** conversión multiplicativa explícita y positiva a unidad base, nunca inferida del texto; familias masa, volumen y conteo, sin desplazamiento ni cruce de familia. Factor `NUMERIC(24,12)`. La presentación variable captura la cantidad real recibida, sin factor fijo ficticio. **Decidido para 5B:** conservar cantidad comprada, cantidad base efectiva y snapshot de la conversión aplicada; la variable captura cantidadBaseRecibida explícita, sin factor ficticio. Presentaciones ACTIVA/INACTIVA; usada no borrable; cambio de factor/familia/ingrediente/modo crea nueva presentación. |
+| **Recepción rápida y renglón** | **Decidido para 5B:** cabecera + líneas atómicas, requestId/fingerprint durable y lineNo estable; cantidades originales/base NUMERIC(19,6), costoTotalReal obligatorio/positivo/escala 2 exacta, moneda única por restaurante y actor autorizado. Confirmada inmutable; correcciones/reversos fuera de 5B y requeridos antes de datos reales. Proveedor/documento externo opcionales. Solo ACTIVO_5A, ENTRADA causal mediante aplicador, sin fallback; [detalle y esquema propuesto](slice5b-receipt-contract.md). |
 | **Lote** | **Decidido:** existe solo para insumos configurados para rastrearlo; la caducidad se captura o se exige según la configuración del insumo. **Propuesto:** identidad estable dentro del insumo/sucursal, cantidad disponible y fecha conocida cuando exista. No se generan fechas desconocidas. |
 | **Saldo de inventario** | **Decidido para 5A:** `Insumo.stockActual` sigue siendo el único saldo materializado autoritativo, en `NUMERIC(19,6)` para cantidad en unidad base al activar 5A. Ningún efecto de venta, producción, merma, reverso de recepción o ajuste puede dejarlo negativo; sin excepción administrativa. El punto inicial de reconciliación es una referencia histórica, no otro saldo ni un movimiento. En 5C, los lotes rastreados deberán cuadrar con la parte atribuida del saldo. |
 | **Movimiento** | **Actual:** `MovimientoInventario` registra insumo, actor, tipo, cantidad, fecha y comentario; `SALIDA_VENTA` y movimientos de producción se escriben por otros servicios. **Propuesto:** registro causal inmutable de una variación en unidad base, con referencia a su operación de origen y lote cuando corresponda. |
@@ -34,7 +34,7 @@
 | **Conteo físico / discrepancia** | **Decidido:** lo observado físicamente se compara con saldo y genera ajuste visible; jamás sobrescribe el saldo en silencio. **Propuesto:** conservar medición, saldo de referencia, diferencia, autor y movimiento resultante. Conteo total/cíclico y resolución de conflictos durante el conteo: **pendientes**. |
 | **Receta y producción** | **Actual:** receta/subreceta tienen cantidades sin una conversión versionada; producción consume insumos y acredita otro, recalculando su costo. **Propuesto:** adaptarlas a unidades base sin cambiar su resultado actual hasta resolver rendimiento, versionado y costo. |
 
-`Proveedor` ya existe como entidad relacionada con `Insumo`; esto **no resuelve** qué referencia debe ser obligatoria en cada recepción.
+`Proveedor` ya existe como entidad relacionada con `Insumo`. En **5B**, proveedor y documento externo son opcionales; esto no fija obligaciones de futuras compras completas.
 
 **Estados conceptuales de transición 5A (decididos):**
 
@@ -74,9 +74,11 @@
 
 ### 6.1 Recepción de mercancía
 
+**Contrato acotado decidido para 5B:** [recepción rápida](slice5b-receipt-contract.md). Solo ACTIVO_5A, permiso INVENTARIO_RECIBIR inicialmente ADMIN activo, cabecera/líneas y efectos atómicos, idempotencia durable, snapshot de conversión y costoTotalReal positivo/escala 2 exacta por línea sin sobrescribir costoUnitario; moneda única por restaurante, sin FX. Cantidades originales/base NUMERIC(19,6), factor NUMERIC(24,12), UNNECESSARY. Fija por multiplicación exacta; variable por captura directa de base sin factor ficticio. Presentaciones ACTIVA/INACTIVA, usada no borrable y nueva identidad al cambiar regla; recepción confirmada inmutable. Correcciones/reversos fuera de 5B son requisito antes de recibir datos reales. Proveedor/documento opcionales. Sin lotes, vencimiento ni FEFO en 5B; los pasos generales siguientes abarcan etapas posteriores cuando esas capacidades existan.
+
 1. **Decidido:** capturar insumo, cantidad en presentación/unidad de compra, costo real y datos de lote/caducidad exigidos por ese insumo. La recepción rápida debe poder ser referencia de una compra futura.
 2. **Propuesto:** validar presentación/conversión vigente y obtener cantidad en unidad base sin redondeo silencioso; confirmar renglón, movimiento de entrada, lote si corresponde y nuevo saldo atómicamente. Conservar valores originales, actor y referencia causal.
-3. **Pendiente:** referencia mínima de proveedor, entradas retroactivas, corrección/reverso y tratamiento de documentos comerciales. Si la caducidad no es requerida y se desconoce, queda desconocida.
+3. **Pendiente para etapas correspondientes:** obligaciones de proveedor/documento en compras completas, entradas retroactivas y corrección/reverso; en 5B proveedor/documento son opcionales. Si la caducidad no es requerida y se desconoce, queda desconocida.
 
 ### 6.2 Consumo por venta
 
@@ -107,11 +109,12 @@
 - **Decidido:** cada recepción conserva su **costo real de compra**. FEFO ordena salida física de lotes, no valoración contable. Conservar como dato operativo el costo del lote de origen cuando se conozca; un costo histórico desconocido permanece desconocido. No adoptar aún promedio ponderado, FIFO contable ni valoración fiscal autoritativa.
 - **Actual/compatibilidad:** `Insumo.costoUnitario` es mutable y producción lo recalcula; permanece temporalmente para contratos existentes, sin pretender que represente costos históricos de recepción o pérdida. El movimiento heredado no guarda costo de evento.
 - **Propuesto:** separar el dato capturado de compra del costo usado para valoración/reportes y preservar el costo de origen junto con la conversión aplicada. Las salidas no modifican retrospectivamente el costo de recepciones previas.
-- **Pendiente:** política de valoración contable/fiscal (incluidos venta, merma y producción), redondeo monetario, costos de compras con varias presentaciones y vínculo con proveedor/documento.
+- **Decidido para 5B:** moneda única configurada por restaurante en v1, sin FX/multimoneda; costoTotalReal > 0, BigDecimal escala 2 exacta con UNNECESSARY. **Pendiente para otros flujos:** valoración contable/fiscal (incluidos venta, merma y producción), sus redondeos/prorrateos y obligaciones de futuras compras completas.
 
 ## 8. Unidades y conversiones
 
 - **Decidido:** cada insumo declara unidad base para receta y saldo: inicialmente **g** (masa), **ml** (volumen) o **unidad** (conteo). La conversión a esa unidad es multiplicativa, explícita, solo dentro de la misma familia y no inferida de `Insumo.unidadMedida` (texto libre); ejemplos kg→g, L→ml y caja de 24→unidad. Sin conversiones con desplazamiento. Una presentación variable registra la cantidad real recibida; no recibe un factor fijo inventado.
+- **Decidido para 5B:** cantidades originales y base NUMERIC(19,6); factores NUMERIC(24,12); conversiones exactas con UNNECESSARY. Presentación fija: cantidadPresentaciones × factor; variable: cantidadBaseRecibida explícita sin factor ficticio.
 - **Decidido para 5A:** cantidades y saldos base `NUMERIC(19,6)` / `BigDecimal` escala 6; factores `NUMERIC(24,12)`. Al adaptar al formato persistente se usa `RoundingMode.UNNECESSARY`; un producto no representable exactamente o fuera de rango se rechaza. Factor y cantidad operativa > 0 cuando corresponda. **Propuesto:** conservar cantidad/presentación originales y factor aplicado para auditoría. Las cantidades heredadas de recetas/subrecetas se interpretan solo tras reconciliar su unidad existente.
 - **Pendiente fuera de la política numérica 5A:** cambios de unidad base después de existir movimientos, rendimiento de preparación y versionado de recetas. El esquema actual combina saldo/movimiento con escala 2 y receta/subreceta con escala 4; su adaptación puede detectar datos incompatibles y debe rechazarlos explícitamente, sin cambiar la escala aprobada por inferencia.
 
@@ -145,8 +148,8 @@
 
 Estas preguntas provienen de [las decisiones de producto de Slice 5](slice5-product-decisions.md). Stock no negativo, consumo al confirmar venta, semántica multiplicativa y separación FEFO/costo ya están decididos. Antes de implementar un flujo dependiente, registrar la respuesta restante o excluirlo explícitamente:
 
-1. Valoración contable/fiscal, redondeo monetario y reportes de costo.
-2. Referencia mínima de proveedor en recepción.
+1. Valoración contable/fiscal y reportes de costo; redondeos de otros flujos. El costoTotalReal de recepción 5B ya exige escala 2 exacta, sin redondeo silencioso.
+2. Obligaciones de proveedor/documento para compras completas posteriores; en recepción rápida 5B ambos son opcionales.
 3. Motivos de merma fijos o configurables, incluido el uso de “otro”.
 4. Conteo total o cíclico y alcance por lote.
 5. Ajustes manuales fuera de conteo: motivos, permisos y auditoría.
