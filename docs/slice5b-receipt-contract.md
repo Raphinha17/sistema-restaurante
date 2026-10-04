@@ -1,6 +1,6 @@
 # Slice 5B · Contrato de recepción rápida
 
-**Estado:** alcance y decisiones numéricas/presentaciones aprobados; esquema conceptual propuesto, sin código ni migraciones. Fuente de verdad para la futura recepción 5B dentro del monolito Spring Boot / Java 21 / PostgreSQL. Fecha: 4 de octubre de 2026.
+**Estado:** alcance y decisiones numéricas/presentaciones aprobados; fundamento persistente 5B.1 implementado en V12, según [su documentación](slice5b1-storage.md). El servicio operativo aún no existe; no se recibe stock ni se autorizan datos reales. Los mecanismos operativos siguientes conservan su carácter propuesto. Fuente de verdad para la futura recepción 5B dentro del monolito Spring Boot / Java 21 / PostgreSQL. Fecha: 4 de octubre de 2026.
 
 **Decidido** identifica el contrato solicitado y las invariantes heredadas de 5A. **Propuesto** identifica cómo representarlo técnicamente, sujeto a revisión antes de implementar. **Pendiente** identifica decisiones que este documento no resuelve. Referencias: [inventario](slice5-inventory-contract.md), [decisiones de producto](slice5-product-decisions.md), [plan 5A](slice5a-plan.md) y [checkpoint 5A](slice5a-checkpoint.md).
 
@@ -138,7 +138,7 @@ Recepciones distintas sobre el mismo insumo se serializan y suman sin pérdida. 
 
 ## 7. Costos y errores
 
-**Decidido:** moneda única configurada por restaurante en v1, sin FX ni multimoneda. `costoTotalReal` obligatorio y **positivo** en cada línea, BigDecimal **escala 2**, adaptación con `RoundingMode.UNNECESSARY`, sin redondeo silencioso. Cero, negativos y valores que necesitan redondeo se rechazan: 1,23 es válido; 1,235 no lo es. Ceros decimales adicionales que no cambian el valor pueden normalizarse exactamente. La precisión total SQL del importe se concretará en la propuesta de esquema físico y se validará con límites, sin relajar estas reglas aprobadas.
+**Decidido:** moneda única configurada por restaurante en v1, sin FX ni multimoneda. `costoTotalReal` obligatorio y **positivo** en cada línea, BigDecimal **escala 2**, adaptación con `RoundingMode.UNNECESSARY`, sin redondeo silencioso. Cero, negativos y valores que necesitan redondeo se rechazan: 1,23 es válido; 1,235 no lo es. Ceros decimales adicionales que no cambian el valor pueden normalizarse exactamente. 5B.1 concreta la precisión total del costo como NUMERIC(19,2) equivalente mediante un dominio exacto, según [el esquema persistente](slice5b1-storage.md#precision-sin-redondeo-silencioso), sin relajar escala 2/positividad ni redondear. Cantidades/factores usan asimismo dominios con los rangos/escala aprobados para rechazar coerciones SQL silenciosas.
 
 La moneda se conserva en la recepción histórica; el cliente no puede elegir otra por línea. No se inventa una moneda ni se implementan cambios/reexpresión de moneda del restaurante dentro de 5B. El costo declarado se guarda tal cual, no se reconstruye desde precio de lista/costoUnitario. No hay cálculo automático de impuestos, descuentos, prorrateos, promedio ponderado, FIFO contable ni valoración fiscal; esas capacidades siguen fuera de alcance. Proveedor/documento opcionales no implican autenticidad certificada ni unicidad comercial.
 
@@ -184,7 +184,7 @@ Todas las pruebas usan PostgreSQL descartable y datos sintéticos; conservar gat
 
 **Cerrado para 5B:** moneda única por restaurante en v1 sin FX; costo real obligatorio/positivo/escala 2 exacta; cantidades originales/base NUMERIC(19,6); factores NUMERIC(24,12); conversiones exactas con UNNECESSARY; presentaciones ACTIVA/INACTIVA, no borrado tras uso y nueva identidad al cambiar regla; fija por producto exacto, variable por captura explícita en base sin factor; recepción confirmada inmutable. Proveedor/documento opcionales ya estaban decididos.
 
-El esquema físico, fingerprint y protección PostgreSQL son propuestas técnicas a revisar, no nuevas decisiones de negocio. La autorización para administrar el catálogo de presentaciones no se deriva por analogía de INVENTARIO_RECIBIR; debe explicitarse antes de habilitar ese caso de uso.
+El esquema persistente y sus protecciones están implementados en 5B.1; el fingerprint canónico y su coordinación con stock aún requieren el caso de uso operativo. El formato/versión almacenados no prueban que el comando o sus efectos hayan sido verificados. La autorización para administrar el catálogo de presentaciones no se deriva por analogía de INVENTARIO_RECIBIR; debe explicitarse antes de habilitar ese caso de uso.
 
 **Correcciones/reversos quedan fuera de 5B y son requisito antes de recibir con datos reales.** Debe aprobarse y existir el procedimiento/caso de uso seguro correspondiente, preservando el hecho confirmado y su historia; no corregir mediante UPDATE/DELETE, stock SQL, entrada ficticia ni descuento negativo de una recepción. La sustitución de anclas obsoletas y las condiciones de revisión/recuperación del checkpoint 5A siguen vigentes. Entradas retroactivas y restantes decisiones 5C–5E tampoco se cierran aquí.
 
