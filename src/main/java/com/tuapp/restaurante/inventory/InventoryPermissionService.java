@@ -1,0 +1,32 @@
+package com.tuapp.restaurante.inventory;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.stereotype.Service;
+
+import java.util.Objects;
+
+/** Permisos de inventario de la primera versión; la asignación vive aquí. */
+@Service
+public class InventoryPermissionService {
+    public enum Permission { INVENTARIO_ACTIVAR_5A }
+
+    private final JdbcTemplate db;
+
+    public InventoryPermissionService(JdbcTemplate db) {
+        this.db = db;
+    }
+
+    public void require(Long actorId, Permission permission) {
+        Objects.requireNonNull(permission, "Permiso obligatorio");
+        if (actorId == null) throw new AccessDeniedException("Usuario obligatorio");
+        Boolean allowed = db.queryForObject("select exists(select 1 from usuario " +
+                "where id=? and activo=true and rol=?)", Boolean.class,
+                actorId, switch (permission) {
+                    case INVENTARIO_ACTIVAR_5A -> "ROLE_ADMIN";
+                });
+        if (!Boolean.TRUE.equals(allowed)) {
+            throw new AccessDeniedException("Se requiere " + permission.name());
+        }
+    }
+}

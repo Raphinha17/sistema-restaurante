@@ -9,13 +9,8 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.nio.ByteBuffer;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -62,7 +57,9 @@ public class InventoryReconciliationService {
         if (command.approvedUnit() != command.historicalEvidence().historicalUnit()) {
             throw new IllegalArgumentException("La unidad aprobada difiere de la unidad histórica demostrada");
         }
-        String fingerprint = fingerprint(command);
+        String fingerprint = InventoryReconciliationFingerprint.calculate(command.insumoId(),
+                command.approvedUnit(), command.historicalEvidence(), command.reviewerId(),
+                command.provenance(), command.evidenceText());
 
         // Serializa reintentos del mismo UUID aun cuando apunten a insumos distintos.
         long advisoryKey = command.requestId().getMostSignificantBits()
@@ -159,32 +156,4 @@ public class InventoryReconciliationService {
         return rows.isEmpty() ? null : rows.get(0);
     }
 
-    private static String fingerprint(Command command) {
-        try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            add(digest, command.insumoId().toString());
-            add(digest, command.approvedUnit().name());
-            add(digest, command.historicalEvidence().historicalUnit() == null ? null :
-                    command.historicalEvidence().historicalUnit().name());
-            var start = command.historicalEvidence().trustedStart();
-            add(digest, start == null ? null : start.at().toString());
-            add(digest, start == null ? null : start.balance().toPlainString());
-            add(digest, command.reviewerId().toString());
-            add(digest, command.provenance());
-            add(digest, command.evidenceText());
-            return HexFormat.of().formatHex(digest.digest());
-        } catch (NoSuchAlgorithmException ex) {
-            throw new IllegalStateException("SHA-256 no disponible", ex);
-        }
-    }
-
-    private static void add(MessageDigest digest, String value) {
-        if (value == null) {
-            digest.update(ByteBuffer.allocate(4).putInt(-1).array());
-            return;
-        }
-        byte[] bytes = value.getBytes(StandardCharsets.UTF_8);
-        digest.update(ByteBuffer.allocate(4).putInt(bytes.length).array());
-        digest.update(bytes);
-    }
 }
