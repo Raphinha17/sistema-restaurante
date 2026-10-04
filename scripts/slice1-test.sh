@@ -200,6 +200,13 @@ wait_login "$repeat" >/dev/null
 stop_app "$repeat"
 
 echo '== Backup validado, destrucción y restore de BD + archivos =='
+docker exec -i "$pg" psql -X -v ON_ERROR_STOP=1 -U slice1 -d ventro_legacy -f - \
+  < "$repo_dir/src/test/resources/inventory5a-restore-fixture.sql" >/dev/null
+# Comparación exacta de estado, causa y recibos (incluye hashes, IDs y fechas).
+active_snapshot_query="select md5(row_to_json(i)::text || row_to_json(r)::text || row_to_json(m)::text || row_to_json(a)::text || row_to_json(p)::text) from insumo i join inventario_reconciliacion r on r.id=i.reconciliacion_actual_id join movimiento_inventario m on m.insumo_id=i.id join inventory_activation a on a.insumo_id=i.id cross join production_request p where i.nombre='Activo backup sintetico' and p.request_id='00000000-0000-4000-8000-000000000504'"
+active_snapshot="$(sql ventro_legacy "$active_snapshot_query")"
+[ -n "$active_snapshot" ] || fail 'Falta fixture ACTIVO_5A'
+
 sql ventro_legacy "insert into clientes(nombre,tipo,puntos,saldo_credito,limite_credito,total_gastado,fecha_registro,activo) values ('Cliente sintetico','NORMAL',0,0,0,42,now(),true)" >/dev/null
 sql ventro_legacy "insert into corte_caja(fecha_apertura,monto_inicial,estado,total_efectivo,total_tarjeta,total_ventas,total_retiros,usuario_id) select now(),0,'ABIERTO',0,0,0,0,id from usuario where username='admin'" >/dev/null
 sql ventro_legacy "insert into ventas(fecha,total,metodo_pago,monto_efectivo,monto_tarjeta,cambio,usuario_id,cliente_id,corte_caja_id) select now(),42,'EFECTIVO',42,0,0,u.id,c.id,cc.id from usuario u, clientes c, corte_caja cc where u.username='admin' and c.nombre='Cliente sintetico'" >/dev/null
@@ -230,6 +237,20 @@ tar -xf "$stage_dir/uploads.tar" -C "$stage_dir/uploads"
 [ "$(sql ventro_legacy "select estado_inventario_5a || ':' || unidad_medida || ':' || stock_actual::numeric(10,2) from insumo where id=$legacy_insumo_id")" = 'PENDIENTE:caja ambigua:12.25' ] \
   || fail 'El insumo heredado perdio estado, unidad textual o stock'
 [ "$(sql ventro_legacy 'select count(*) from flyway_schema_history')" = 11 ] || fail 'Falta historial restaurado'
+[ "$(sql ventro_legacy "$active_snapshot_query")" = "$active_snapshot" ] \
+  || fail 'Restore alteró saldo, ancla, movimiento causal o recibos 5A'
+[ "$(sql ventro_legacy "select estado_inventario_5a || ':' || stock_actual from insumo where nombre='Activo backup sintetico'")" = 'ACTIVO_5A:8.123456' ] \
+  || fail 'Restore perdió autoridad o precisión activa'
+# Los triggers también deben recuperarse, no solo las filas.
+if sql ventro_legacy "delete from movimiento_inventario where operation_id='00000000-0000-4000-8000-000000000503'" >"$stage_dir/reject-causal.txt" 2>&1; then
+  fail 'Restore perdió la inmutabilidad causal'
+fi
+if sql ventro_legacy "update inventario_reconciliacion set evidencia='alterada' where request_id='00000000-0000-4000-8000-000000000501'" >"$stage_dir/reject-anchor.txt" 2>&1; then
+  fail 'Restore perdió protección del ancla'
+fi
+rg -q 'movimiento causal inmutable' "$stage_dir/reject-causal.txt" || fail 'Rechazo causal inesperado'
+rg -q 'aprobación de un ancla actual' "$stage_dir/reject-anchor.txt" || fail 'Rechazo ancla inesperado'
+
 restored="ventro-slice1-restored-${run_id}"
 start_app "$restored" ventro_legacy
 restored_port="$(wait_login "$restored")"

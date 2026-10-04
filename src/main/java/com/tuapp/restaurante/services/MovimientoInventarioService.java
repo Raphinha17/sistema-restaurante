@@ -93,6 +93,9 @@ public class MovimientoInventarioService {
             insumo.setStockActual(nuevoStock);
         }
 
+        // V9 amplió el typmod SQL: la frontera legacy conserva también el
+        // rango del saldo resultante que antes imponía NUMERIC(10,2).
+        insumo.setStockActual(LegacyInventoryPrecision.forStorage(insumo.getStockActual()));
         insumoRepository.save(insumo); 
 
         // Lógica de Alerta de Stock Bajo

@@ -1,6 +1,7 @@
 package com.tuapp.restaurante.services;
 
 import com.tuapp.restaurante.inventory.BaseUnit;
+import com.tuapp.restaurante.inventory.InventoryActivationService;
 import com.tuapp.restaurante.inventory.InventoryReconciliationService;
 import com.tuapp.restaurante.inventory.LegacyInventoryClassifier;
 import com.tuapp.restaurante.models.Venta;
@@ -29,6 +30,8 @@ class VentaInventoryPolicyIntegrationTest {
     @Autowired JdbcTemplate db;
     @Autowired VentaService ventas;
     @Autowired InventoryReconciliationService reconciliation;
+    @Autowired InventoryActivationService activation;
+    @Autowired ProduccionService production;
     @Autowired PlatformTransactionManager transactionManager;
 
     private long actor;
@@ -38,7 +41,7 @@ class VentaInventoryPolicyIntegrationTest {
     void syntheticData() {
         assertThat(db.queryForObject("select current_database()", String.class)).isEqualTo("ventro_slice0");
         db.execute("truncate table public.usuario, public.insumo, public.producto, " +
-                "public.corte_caja, public.pos_sale_request restart identity cascade");
+                "public.corte_caja, public.pos_sale_request, public.production_request restart identity cascade");
         actor = db.queryForObject("insert into usuario(username,password,nombre_completo,rol,activo) " +
                 "values ('venta_5a','synthetic','Cajero sintético','ROLE_ADMIN',true) returning id", Long.class);
         shift = db.queryForObject("insert into corte_caja(fecha_apertura,monto_inicial,estado," +
@@ -242,6 +245,47 @@ class VentaInventoryPolicyIntegrationTest {
         assertThatThrownBy(() -> sale(List.of(product), List.of(1), UUID.randomUUID()))
                 .hasMessageContaining("dos decimales");
         assertNoSaleEffects(legacy, "10", legacy, "10");
+    }
+
+    @Test
+    void actualActivationThenConcurrentSaleAndProductionCannotLoseOrOverdrawStock() throws Exception {
+        long source = reviewedIngredient("Última unidad", "1", BaseUnit.UNIT, false);
+        long destination = reviewedIngredient("Destino activo", "0", BaseUnit.UNIT, false);
+        activation.activate(new InventoryActivationService.Command(UUID.randomUUID(), source, actor));
+        activation.activate(new InventoryActivationService.Command(UUID.randomUUID(), destination, actor));
+        long product = product("Disputa", "25", source, "1");
+        db.update("insert into sub_receta(insumo_destino_id,ingrediente_id,cantidad) values (?,?,1)",
+                destination, source);
+        boolean sold;
+        boolean produced;
+        var start = new java.util.concurrent.CountDownLatch(1);
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var sale = pool.submit(() -> {
+                start.await();
+                try { sale(List.of(product), List.of(1), UUID.randomUUID()); return true; }
+                catch (IllegalArgumentException ex) {
+                    assertThat(ex).hasMessageContaining("Stock insuficiente"); return false;
+                }
+            });
+            var manufacturing = pool.submit(() -> {
+                start.await();
+                try { production.producirInsumo(destination, BigDecimal.ONE, actor, UUID.randomUUID()); return true; }
+                catch (IllegalArgumentException ex) {
+                    assertThat(ex).hasMessageContaining("Stock insuficiente"); return false;
+                }
+            });
+            start.countDown();
+            sold = sale.get(20, java.util.concurrent.TimeUnit.SECONDS);
+            produced = manufacturing.get(20, java.util.concurrent.TimeUnit.SECONDS);
+        }
+        assertThat(sold ^ produced).isTrue();
+        assertThat(stock(source)).isEqualByComparingTo("0");
+        assertThat(stock(destination)).isEqualByComparingTo(produced ? "1" : "0");
+        assertThat(count("ventas")).isEqualTo(sold ? 1 : 0);
+        assertThat(count("production_request")).isEqualTo(produced ? 1 : 0);
+        assertThat(count("movimiento_inventario")).isEqualTo(produced ? 2 : 1);
+        assertThat(db.queryForObject("select count(*) from movimiento_inventario where operation_id is null",
+                Long.class)).isZero();
     }
 
     private void assertNoSaleEffects(long a, String aStock, long b, String bStock) {

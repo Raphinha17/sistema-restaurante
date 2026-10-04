@@ -184,6 +184,59 @@ class InventoryActivationIntegrationTest {
     }
 
     @Test
+    void approvalRequiresActiveReviewerPermissionEvenOnRetry() {
+        long id = ingredient("3");
+        for (long reviewer : new long[] {user("review_manager", "ROLE_GERENTE", true),
+                user("review_inactive", "ROLE_ADMIN", false)}) {
+            assertThatThrownBy(() -> reconciliation.approve(new InventoryReconciliationService.Command(
+                    UUID.randomUUID(), id, BaseUnit.UNIT, new Evidence(BaseUnit.UNIT, null),
+                    reviewer, "procedencia sintética", "evidencia sintética")))
+                    .isInstanceOf(AccessDeniedException.class).hasMessageContaining("INVENTARIO_RECONCILIAR");
+        }
+        assertThat(status(id)).isEqualTo("PENDIENTE");
+        assertThat(db.queryForObject("select count(*) from inventario_reconciliacion", Long.class)).isZero();
+        var command = new InventoryReconciliationService.Command(UUID.randomUUID(), id,
+                BaseUnit.UNIT, new Evidence(BaseUnit.UNIT, null), admin, "procedencia", "evidencia");
+        reconciliation.approve(command);
+        db.update("update usuario set activo=false where id=?", admin);
+        assertThatThrownBy(() -> reconciliation.approve(command)).isInstanceOf(AccessDeniedException.class);
+        assertThat(stock(id)).isEqualByComparingTo("3");
+        assertThat(movements(id)).isZero();
+    }
+
+    @Test
+    void originApprovalRequiresNonBlankEvidenceWithoutPartialEffects() {
+        long id = ingredient("3");
+        for (String evidence : new String[] {null, "", " \t\n"}) {
+            assertThatThrownBy(() -> reconciliation.approve(new InventoryReconciliationService.Command(
+                    UUID.randomUUID(), id, BaseUnit.UNIT, new Evidence(BaseUnit.UNIT, null),
+                    admin, "procedencia", evidence))).hasMessageContaining("evidencia no vacía");
+        }
+        assertThat(status(id)).isEqualTo("PENDIENTE");
+        assertThat(stock(id)).isEqualByComparingTo("3");
+        assertThat(movements(id)).isZero();
+        assertThat(db.queryForObject("select count(*) from inventario_reconciliacion", Long.class)).isZero();
+    }
+
+    @Test
+    void activationParticipatesInOuterRollbackAndSameRequestCanRetry() {
+        long id = origin("3");
+        Command command = command(id);
+        var transaction = new TransactionTemplate(transactionManager);
+        assertThatThrownBy(() -> transaction.executeWithoutResult(tx -> {
+            activation.activate(command);
+            throw new IllegalStateException("fallo posterior sintético");
+        })).hasMessageContaining("fallo posterior sintético");
+        assertThat(status(id)).isEqualTo("RECONCILIADO");
+        assertThat(stock(id)).isEqualByComparingTo("3");
+        assertThat(movements(id)).isZero();
+        assertThat(db.queryForObject("select count(*) from inventory_activation", Long.class)).isZero();
+        Activation result = activation.activate(command);
+        assertThat(activation.activate(command)).isEqualTo(result);
+        assertThat(status(id)).isEqualTo("ACTIVO_5A");
+    }
+
+    @Test
     void originDeltaChangeOrUnknownMovementBlocksActivation() {
         long changed = origin("10");
         db.update("insert into movimiento_inventario(insumo_id,usuario_id,tipo_movimiento," +

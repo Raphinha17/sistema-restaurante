@@ -5,7 +5,7 @@
 - Slices 0–4 completados; el núcleo sigue en Spring Boot 3.2.4 / Java 21, PostgreSQL 15 y despliegues aislados por restaurante.
 - Baseline de Slices 0–4: commit `d016430f7ee55721f39fa416da8cdcbac2156a01` (`feat: harden restaurant core through slices 0-4`).
 - La arquitectura objetivo está definida en [`docs/target-architecture.md`](docs/target-architecture.md); no se ha elegido una arquitectura futura distinta.
-- Las decisiones de producto de Slice 5 están aceptadas y registradas en [`docs/slice5-product-decisions.md`](docs/slice5-product-decisions.md); Slice 5 aún no inicia.
+- Slice 5A está implementado y verificado como fundamento técnico; cierre y condiciones operativas en [`docs/slice5a-checkpoint.md`](docs/slice5a-checkpoint.md). 5B sigue sin iniciar. Las decisiones vigentes están en [`docs/slice5-product-decisions.md`](docs/slice5-product-decisions.md).
 
 ## Baselines y checkpoints
 
@@ -24,18 +24,21 @@
 - P1-A cerró B03: el POS guarda en `sessionStorage` un contexto por mesa y otro sin mesa; conserva notas, cliente, split e idempotencia al navegar o recargar. Una venta aceptada limpia solo su contexto. Liberar o limpiar una mesa con carrito pendiente exige volver al POS o descartarlo explícitamente; el estado antiguo `pos_cart` requiere adopción o descarte consciente. `scripts/pos-client-smoke.py` pasó los flujos de cambio, recarga y liberación; `./scripts/slice0-test.sh` pasó 36 pruebas + 36 en repetición, arranque y `/login` HTTP 200.
 - P1-B cerró B04/T03 según el [contrato de mesas y reservas](docs/table-reservation-contract.md): resumen y tarjetas calculan la misma disponibilidad; solo una reserva confirmada en ventana bloquea una mesa libre, y el consumo actual tiene prioridad. La ventana se configura por despliegue/restaurante con `VENTRO_RESERVAS_VENTANA_BLOQUEO_MINUTOS` (30 por defecto). Alta, edición, horario y transiciones de reservas validan conflictos en transacción; `./scripts/slice0-test.sh` pasó 40 pruebas + 40 en repetición, arranque y `/login` HTTP 200. Se conserva el margen heredado de ±2 horas para conflictos entre reservas confirmadas; tolerancia de llegada y expiración siguen decisiones abiertas.
 - B10 quedó corregido: errores de binding en `/usuarios/guardar` redirigen a la lista con un mensaje de validación, y el modal restablece `name=password` al volver de edición a creación. Alta y edición con `nuevaPassword` tienen regresión PostgreSQL; `./scripts/slice0-test.sh` pasó 42 pruebas + 42 en repetición, build, arranque y `/login` HTTP 200.
-- B05 y B07–B09 están implementados y verificados **sin commit** en el árbol de trabajo: caja abierta muestra ventas provisionales con la fórmula del cierre; historial POS enlaza tickets; mensajes de asistencia muestran `HH:mm:ss` y el reporte se recarga cada 30 segundos. `./scripts/slice0-test.sh` pasó 44 pruebas + 44 en repetición, build, arranque y `/login` HTTP 200. El checkpoint y sus límites están en [`docs/pre-slice5-readiness.md`](docs/pre-slice5-readiness.md).
+- B05 y B07–B09 quedaron integrados y verificados en el checkpoint previo a Slice 5: caja abierta muestra ventas provisionales con la fórmula del cierre; historial POS enlaza tickets; mensajes de asistencia muestran `HH:mm:ss` y el reporte se recarga cada 30 segundos. `./scripts/slice0-test.sh` pasó 44 pruebas + 44 en repetición, build, arranque y `/login` HTTP 200. El checkpoint y sus límites están en [`docs/pre-slice5-readiness.md`](docs/pre-slice5-readiness.md).
+
+- 5A: unidades exactas, clasificación S/M/D de solo lectura, anclas revisadas, política dual, aplicador causal y adaptación de Venta/Producción con idempotencia. Activación individual revalida ancla/huella/historia sin cambiar saldo. Base revisada `e549057`; este checkpoint corrige permiso/evidencia de aprobación y rango legacy manual, y verifica recuperación de estado activo. Ver [`docs/slice5a-checkpoint.md`](docs/slice5a-checkpoint.md) para pruebas y mediciones.
 
 ## Comportamiento conocido y trabajo abierto
 
 - Las decisiones de producto aún no asentadas no deben convertirse en invariantes por suposición. Slice 3 conserva split como ventas separadas; su descripción de caja por intervalo corresponde al comportamiento anterior a P0-C. Ver [`docs/slice3-invariants.md`](docs/slice3-invariants.md) y [`docs/p0-c-cash-shift.md`](docs/p0-c-cash-shift.md).
-- El QA manual y la auditoría técnica describen hallazgos; las decisiones abiertas de producto no deben convertirse en invariantes por suposición. Consultar el informe técnico para causas, cobertura y riesgos; Slice 5 sigue sin iniciar.
+- El QA manual y la auditoría técnica describen hallazgos; las decisiones abiertas de producto no deben convertirse en invariantes por suposición. Consultar el informe técnico para causas, cobertura y riesgos; el estado de 5A y sus límites operativos están en el checkpoint nuevo.
 - Los carritos siguen siendo locales a cada pestaña: no hay persistencia en servidor ni sincronización entre dispositivos o pestañas.
 
 ## Siguiente paso y posteriores
 
-1. Revisar y fijar un punto de partida inequívoco para los cambios B05/B07/B08/B09 pendientes; consultar las condiciones de [`docs/pre-slice5-readiness.md`](docs/pre-slice5-readiness.md).
-2. Resolver las decisiones de inventario que bloquean el primer cambio de Slice 5 y definir reconciliación y pruebas de paridad antes de implementarlo. Slice 5 sigue sin iniciar; canjes 100 % por puntos, T06 y T09 continúan como decisiones separadas.
+1. Definir/aprobar el contrato acotado de 5B y sus decisiones bloqueantes; continuar solo con datos sintéticos.
+2. Antes de activar inventario real, aprobar el flujo de corrección manual y nueva revisión de ancla obsoleta, revisar unidades/recetas sobre copia autorizada y ensayar recuperación del despliegue. No hay permiso implícito de activar datos reales ni volver a LEGACY.
+3. Mantener gates 0/1 y exclusividad del aplicador al introducir recepción; 5C–5E, canjes 100 % por puntos, T06 y T09 siguen decisiones separadas.
 
 ## Fuentes de verdad
 
@@ -50,3 +53,5 @@
 - Procedimiento para agentes: [`AGENTS.md`](AGENTS.md). Ante discrepancias, contrastar documentación con código y migraciones actuales antes de cambiar comportamiento
 - Contrato de mesas y reservas: [`docs/table-reservation-contract.md`](docs/table-reservation-contract.md).
 - Checkpoint previo a Slice 5: [`docs/pre-slice5-readiness.md`](docs/pre-slice5-readiness.md).
+
+- Fundamento 5A, verificación y rollout: [`docs/slice5a-checkpoint.md`](docs/slice5a-checkpoint.md).

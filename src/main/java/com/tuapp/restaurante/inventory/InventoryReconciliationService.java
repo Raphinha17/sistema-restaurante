@@ -20,10 +20,13 @@ import java.util.UUID;
 public class InventoryReconciliationService {
     private final JdbcTemplate db;
     private final LegacyInventoryClassifier classifier;
+    private final InventoryPermissionService permissions;
 
-    public InventoryReconciliationService(JdbcTemplate db, LegacyInventoryClassifier classifier) {
+    public InventoryReconciliationService(JdbcTemplate db, LegacyInventoryClassifier classifier,
+                                          InventoryPermissionService permissions) {
         this.db = db;
         this.classifier = classifier;
+        this.permissions = permissions;
     }
 
     public record Command(UUID requestId, Long insumoId, BaseUnit approvedUnit,
@@ -54,6 +57,7 @@ public class InventoryReconciliationService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public ApprovedAnchor approve(Command command) {
         Objects.requireNonNull(command, "Comando obligatorio");
+        permissions.require(command.reviewerId(), InventoryPermissionService.Permission.INVENTARIO_RECONCILIAR);
         if (command.approvedUnit() != command.historicalEvidence().historicalUnit()) {
             throw new IllegalArgumentException("La unidad aprobada difiere de la unidad histórica demostrada");
         }
@@ -78,12 +82,6 @@ public class InventoryReconciliationService {
         if (!"PENDIENTE".equals(states.get(0))) {
             throw new IllegalStateException("Solo un insumo PENDIENTE puede reconciliarse");
         }
-        Boolean activeReviewer = db.queryForObject("select exists(select 1 from usuario " +
-                "where id=? and activo=true)", Boolean.class, command.reviewerId());
-        if (!Boolean.TRUE.equals(activeReviewer)) {
-            throw new IllegalArgumentException("Revisor inexistente o inactivo");
-        }
-
         // El FOR UPDATE del insumo detiene inserciones por su FK. Estas filas
         // quedan estables ante correcciones/borrados de historia ya existente.
         db.query("select id from movimiento_inventario where insumo_id=? for share",
@@ -96,6 +94,10 @@ public class InventoryReconciliationService {
                 result.classification() == Classification.DISCREPANCIA) {
             throw new IllegalStateException("La clasificación " + result.classification() +
                     " impide reconciliar el insumo");
+        }
+        if (result.classification() == Classification.ORIGEN_NO_VERIFICADO &&
+                (command.evidenceText() == null || command.evidenceText().isBlank())) {
+            throw new IllegalArgumentException("ORIGEN_NO_VERIFICADO requiere evidencia no vacía");
         }
         var start = command.historicalEvidence().trustedStart();
         Long anchorId = db.queryForObject("insert into inventario_reconciliacion(" +

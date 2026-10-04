@@ -136,4 +136,20 @@ class InventoryWriterExclusivityIntegrationTest {
         assertThat(stock(id)).isEqualByComparingTo("10");
         assertThat(movementCount(id)).isZero();
     }
+
+    @Test
+    void legacyResultingStockKeepsNumeric10RangeAfterV9() {
+        assertThatThrownBy(() -> db.queryForObject("select 100000000::numeric(10,2)", BigDecimal.class))
+                .isNotNull();
+        for (long id : new long[] {ingredient("10"), reviewedIngredient(false)}) {
+            db.update("update insumo set stock_actual=99999999.98 where id=?", id);
+            movements.registrarMovimiento(movement(id, "ENTRADA", "0.01"));
+            for (String type : new String[] {"ENTRADA", "AJUSTE"}) {
+                assertThatThrownBy(() -> movements.registrarMovimiento(movement(id, type, "0.01")))
+                        .hasMessageContaining("NUMERIC(10,2)");
+            }
+            assertThat(stock(id)).isEqualByComparingTo("99999999.99");
+            assertThat(movementCount(id)).isEqualTo(1);
+        }
+    }
 }

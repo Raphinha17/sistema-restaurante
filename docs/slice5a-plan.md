@@ -1,6 +1,8 @@
 # Slice 5A · Unidades base y reconciliación del inventario heredado
 
-**Estado:** diseño propuesto, sin implementación. Las decisiones aprobadas están en [decisiones de producto](slice5-product-decisions.md); el [contrato técnico de inventario](slice5-inventory-contract.md) define la frontera completa de Slice 5. La [arquitectura objetivo](target-architecture.md#8-secuencia-incremental-slices-ejecutables) y el [checkpoint previo](pre-slice5-readiness.md) son referencias históricas; sus listas de decisiones abiertas anteriores a este acuerdo deben leerse con la actualización de producto. Este plan no fija tablas, endpoints ni migraciones concretas.
+**Estado al 4 de octubre de 2026:** 5A implementado y verificado; cierre técnico y restricciones de activación real en [slice5a-checkpoint.md](slice5a-checkpoint.md). 5B no está iniciado. Las tareas siguientes conservan la planificación original.
+
+**Origen del documento:** planificación de 5A anterior a su implementación; el estado vigente es el checkpoint enlazado arriba. Las decisiones aprobadas están en [decisiones de producto](slice5-product-decisions.md); el [contrato técnico de inventario](slice5-inventory-contract.md) define la frontera completa de Slice 5. La [arquitectura objetivo](target-architecture.md#8-secuencia-incremental-slices-ejecutables) y el [checkpoint previo](pre-slice5-readiness.md) son referencias históricas; sus listas de decisiones abiertas anteriores a este acuerdo deben leerse con la actualización de producto. Este plan no fija tablas, endpoints ni migraciones concretas.
 
 **Etiquetas:** **Decidido** = contrato aprobado o invariante del sistema actual; **Propuesto** = diseño para revisión antes de implementarlo; **Pendiente** = decisión o evidencia necesaria. El monolito Spring Boot 3/Java 21 + PostgreSQL, Flyway y `validate` permanece.
 
@@ -104,7 +106,7 @@ Recepción rápida operativa y compras completas; proveedor obligatorio; lotes, 
 | 4 | 5A.5 en tareas ordenadas: aplicador único, compatibilidad, Venta, Producción, paridad y solo después activación individual. | Tareas 1–3 y aprobación del ancla; [detalle y criterios de cada tarea](#k-descomposicion-de-5a5). Riesgo alto: doble descuento o ruta legacy sobre un insumo activo. |
 | 5 | Gate de recuperación/rendimiento y cierre de 5A; scripts 0/1/2, fixture legado, backup/restore, benchmark si aplica. | Tarea 4 completa. Suites repetidas, arranque, paridad y discrepancias documentadas; ninguna reversión de un insumo ya activo vuelve a escribir por una ruta legacy. Riesgo medio: reversión operativa y carga real no medida. |
 
-Estas son tareas propuestas, no autorización para implementar 5A ni para completar decisiones aún abiertas de 5B–5E.
+Esta tabla conserva la planificación original de 5A, ya ejecutada mediante solicitudes específicas. No autoriza decisiones ni implementación de 5B–5E; consultar el checkpoint para los límites operativos.
 
 ## K. Descomposición de 5A.5
 
