@@ -3,6 +3,7 @@ package com.tuapp.restaurante.services;
 import com.tuapp.restaurante.models.ConfiguracionSistema;
 import com.tuapp.restaurante.models.Insumo;
 import com.tuapp.restaurante.models.MovimientoInventario;
+import com.tuapp.restaurante.inventory.InventoryWritePolicy;
 import com.tuapp.restaurante.repositories.InsumoRepository;
 import com.tuapp.restaurante.repositories.MovimientoInventarioRepository;
 import org.springframework.stereotype.Service;
@@ -42,6 +43,11 @@ public class MovimientoInventarioService {
 
     @Transactional
     public MovimientoInventario registrarMovimiento(MovimientoInventario movimiento) {
+        if (movimiento.getId() != null || movimiento.getOperationId() != null ||
+                movimiento.getOperationFingerprint() != null || movimiento.getCausalOrigin() != null ||
+                movimiento.getCausalReference() != null || movimiento.getResultingStock() != null) {
+            throw new IllegalArgumentException("El registro manual solo admite movimientos legacy nuevos.");
+        }
         if (movimiento.getInsumo() == null || movimiento.getInsumo().getId() == null ||
                 movimiento.getCantidad() == null || movimiento.getTipoMovimiento() == null ||
                 (!"AJUSTE".equalsIgnoreCase(movimiento.getTipoMovimiento()) &&
@@ -63,6 +69,7 @@ public class MovimientoInventarioService {
         }
         Insumo insumo = insumoRepository.lockById(movimiento.getInsumo().getId())
                 .orElseThrow(() -> new IllegalArgumentException("Insumo no encontrado"));
+        InventoryWritePolicy.requireLegacy(insumo.getEstadoInventario5a());
 
         // Se actualiza el stock dependiendo del tipo de movimiento
         if ("ENTRADA".equalsIgnoreCase(movimiento.getTipoMovimiento())) {

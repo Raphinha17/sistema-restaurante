@@ -19,4 +19,10 @@ public final class InventoryWritePolicy {
             throw new IllegalStateException("El insumo todavía usa escritura LEGACY; aplicador no disponible");
         }
     }
+
+    public static void requireLegacy(Inventory5AStatus status) {
+        if (resolve(status) != Mode.LEGACY) {
+            throw new IllegalStateException("El insumo ACTIVO_5A solo admite escritura mediante el aplicador");
+        }
+    }
 }

@@ -15,6 +15,8 @@ class InventoryWritePolicyTest {
         assertThat(InventoryWritePolicy.resolve(Inventory5AStatus.ACTIVO_5A))
                 .isEqualTo(InventoryWritePolicy.Mode.APPLIER);
         InventoryWritePolicy.requireApplier(Inventory5AStatus.ACTIVO_5A);
+        InventoryWritePolicy.requireLegacy(Inventory5AStatus.PENDIENTE);
+        InventoryWritePolicy.requireLegacy(Inventory5AStatus.RECONCILIADO);
     }
 
     @Test
@@ -25,5 +27,9 @@ class InventoryWritePolicyTest {
                 .hasMessageContaining("LEGACY");
         assertThatThrownBy(() -> InventoryWritePolicy.requireApplier(Inventory5AStatus.RECONCILIADO))
                 .hasMessageContaining("LEGACY");
+        assertThatThrownBy(() -> InventoryWritePolicy.requireLegacy(Inventory5AStatus.ACTIVO_5A))
+                .hasMessageContaining("aplicador");
+        assertThatThrownBy(() -> InventoryWritePolicy.requireLegacy(null))
+                .hasMessageContaining("Estado de inventario obligatorio");
     }
 }

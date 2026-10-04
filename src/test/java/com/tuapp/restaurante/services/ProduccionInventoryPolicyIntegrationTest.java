@@ -120,6 +120,29 @@ class ProduccionInventoryPolicyIntegrationTest {
     }
 
     @Test
+    void comparableLegacyAndActiveProductionsHaveSameStockAndCost() {
+        long legacySource = ingredient("Legacy origen", "10", "5");
+        long legacyDestination = ingredient("Legacy destino", "0", "1");
+        long activeSource = reviewed("Activo origen", "10", "5", true);
+        long activeDestination = reviewed("Activo destino", "0", "1", true);
+        recipe(legacyDestination, legacySource, "1.25");
+        recipe(activeDestination, activeSource, "1.25");
+
+        produce(legacyDestination, "2", UUID.randomUUID());
+        produce(activeDestination, "2", UUID.randomUUID());
+
+        assertThat(stock(activeSource)).isEqualByComparingTo(stock(legacySource));
+        assertThat(stock(activeDestination)).isEqualByComparingTo(stock(legacyDestination));
+        assertThat(stock(activeSource)).isEqualByComparingTo("7.50");
+        assertThat(stock(activeDestination)).isEqualByComparingTo("2");
+        assertThat(cost(activeDestination)).isEqualByComparingTo(cost(legacyDestination));
+        assertThat(db.queryForObject("select count(*) from movimiento_inventario where insumo_id in (?,?)",
+                Long.class, legacySource, legacyDestination)).isEqualTo(2);
+        assertThat(db.queryForObject("select count(*) from movimiento_inventario where insumo_id in (?,?)",
+                Long.class, activeSource, activeDestination)).isEqualTo(2);
+    }
+
+    @Test
     void activeSourceAndDestinationUseOnlyCausalMovements() {
         long source = reviewed("Activo origen", "10", "2.50", true);
         long destination = reviewed("Activo destino", "1", "0.50", true);

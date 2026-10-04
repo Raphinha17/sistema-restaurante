@@ -107,6 +107,27 @@ class VentaInventoryPolicyIntegrationTest {
     }
 
     @Test
+    void comparableLegacyAndActiveSalesHaveSameStockAndSaleResult() {
+        long legacy = ingredient("Legacy", "10");
+        long active = reviewedIngredient("Activo", "10", BaseUnit.UNIT, true);
+        long legacyProduct = product("Platillo legacy", "10", legacy, "1.25");
+        long activeProduct = product("Platillo activo", "10", active, "1.25");
+
+        Venta legacySale = sale(List.of(legacyProduct), List.of(2), UUID.randomUUID());
+        Venta activeSale = sale(List.of(activeProduct), List.of(2), UUID.randomUUID());
+
+        assertThat(activeSale.getTotal()).isEqualByComparingTo(legacySale.getTotal());
+        assertThat(stock(active)).isEqualByComparingTo(stock(legacy));
+        assertThat(stock(active)).isEqualByComparingTo("7.50");
+        assertThat(db.queryForObject("select count(*) from movimiento_inventario where insumo_id=?",
+                Long.class, legacy)).isEqualTo(1);
+        assertThat(db.queryForObject("select count(*) from movimiento_inventario where insumo_id=?",
+                Long.class, active)).isEqualTo(1);
+        assertThat(db.queryForObject("select resulting_stock from movimiento_inventario where insumo_id=?",
+                BigDecimal.class, active)).isEqualByComparingTo(stock(legacy));
+    }
+
+    @Test
     void activeSaleUsesOneCausalMovementAndStableSaleReference() {
         long active = reviewedIngredient("Activo", "10", BaseUnit.GRAM, true);
         long product = product("Platillo", "10", active, "1.2345");
