@@ -1,6 +1,6 @@
 # Slice 5B.1 · Persistencia de recepción rápida
 
-Implementa únicamente el fundamento persistente del [contrato 5B](slice5b-receipt-contract.md). No existe servicio operativo de recepción, endpoint ni UI. No se ha recibido mercancía real, modificado stock, cambiado costoUnitario ni creado movimientos por esta funcionalidad.
+Este documento describe únicamente el fundamento persistente del [contrato 5B](slice5b-receipt-contract.md). 5B.1 por sí mismo no modifica stock, cambia costoUnitario ni crea movimientos. El servicio operativo interno se incorpora posteriormente en [5B.2](slice5b2-receipt-service.md); no existe endpoint ni UI y no se ha recibido mercancía real.
 
 ## Esquema y dominio
 
@@ -62,4 +62,4 @@ Las pruebas y fixtures se ejecutaron sin datos reales. No se mide rendimiento nu
 
 ## Paso siguiente
 
-Diseñar/implementar en una tarea autorizada el servicio operativo con moneda configurada, permiso, fingerprint canónico, retry concurrente y la asociación de cada línea con ENTRADA mediante el aplicador, en la misma transacción. No usar `operationId` guardado como prueba de que ya se recibió inventario. Administración de presentaciones y correcciones/reversos requieren sus acuerdos correspondientes; las recepciones reales siguen bloqueadas hasta disponer de recuperación/corrección segura.
+El servicio interno con moneda configurada, permiso, fingerprint canónico, retry concurrente y ENTRADA por línea se implementó en [5B.2](slice5b2-receipt-service.md). No usar un `operationId` guardado por sí solo como prueba de que ya se recibió inventario. Administración de presentaciones y correcciones/reversos requieren sus acuerdos correspondientes; las recepciones reales siguen bloqueadas hasta disponer de recuperación/corrección segura.

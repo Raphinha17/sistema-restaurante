@@ -9,7 +9,7 @@ import java.util.Objects;
 /** Permisos de inventario de la primera versión; la asignación vive aquí. */
 @Service
 public class InventoryPermissionService {
-    public enum Permission { INVENTARIO_RECONCILIAR, INVENTARIO_ACTIVAR_5A }
+    public enum Permission { INVENTARIO_RECONCILIAR, INVENTARIO_ACTIVAR_5A, INVENTARIO_RECIBIR }
 
     private final JdbcTemplate db;
 
@@ -23,7 +23,7 @@ public class InventoryPermissionService {
         Boolean allowed = db.queryForObject("select exists(select 1 from usuario " +
                 "where id=? and activo=true and rol=?)", Boolean.class,
                 actorId, switch (permission) {
-                    case INVENTARIO_RECONCILIAR, INVENTARIO_ACTIVAR_5A -> "ROLE_ADMIN";
+                    case INVENTARIO_RECONCILIAR, INVENTARIO_ACTIVAR_5A, INVENTARIO_RECIBIR -> "ROLE_ADMIN";
                 });
         if (!Boolean.TRUE.equals(allowed)) {
             throw new AccessDeniedException("Se requiere " + permission.name());

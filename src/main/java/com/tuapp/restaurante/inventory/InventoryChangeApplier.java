@@ -9,6 +9,7 @@ import com.tuapp.restaurante.repositories.UsuarioRepository;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Propagation;
 
 import java.math.BigDecimal;
 import java.nio.ByteBuffer;
@@ -85,8 +86,7 @@ public class InventoryChangeApplier {
                 .thenComparingInt(IndexedCommand::index));
         // Reservar todas las claves idempotentes antes de tomar filas evita que
         // lotes concurrentes esperen una clave mientras retienen otro insumo.
-        ordered.stream().map(item -> operationLockKey(item.command().operationId()))
-                .distinct().sorted().forEach(this::lockOperationKey);
+        reserveOperations(ordered.stream().map(item -> item.command().operationId()).toList());
         Result[] results = new Result[commands.size()];
         for (IndexedCommand item : ordered) {
             results[item.index()] = applyInsideTransaction(item.command(), false);
@@ -95,6 +95,14 @@ public class InventoryChangeApplier {
     }
 
     private record IndexedCommand(int index, Command command) {}
+
+    /** Para callers que necesitan validar/persistir antes de aplicar: claves antes de filas. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void reserveOperations(List<UUID> operationIds) {
+        Objects.requireNonNull(operationIds, "Identidades obligatorias");
+        operationIds.stream().map(id -> operationLockKey(Objects.requireNonNull(id)))
+                .distinct().sorted().forEach(this::lockOperationKey);
+    }
 
     private Result applyInsideTransaction(Command command, boolean acquireOperationLock) {
         Objects.requireNonNull(command, "Comando obligatorio");

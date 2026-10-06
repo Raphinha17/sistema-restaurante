@@ -14,6 +14,7 @@ import java.util.UUID;
 @Repository
 public interface MovimientoInventarioRepository extends JpaRepository<MovimientoInventario, Long> {
     Optional<MovimientoInventario> findByOperationId(UUID operationId);
+    List<MovimientoInventario> findByOperationIdIn(List<UUID> operationIds);
     List<MovimientoInventario> findByInsumoIdOrderByFechaDesc(Long insumoId);
     
     @EntityGraph(attributePaths = {"insumo", "usuario"})
