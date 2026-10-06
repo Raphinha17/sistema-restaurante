@@ -7,6 +7,7 @@
 - La arquitectura objetivo está definida en [`docs/target-architecture.md`](docs/target-architecture.md); no se ha elegido una arquitectura futura distinta.
 - Slice 5A está implementado y verificado como fundamento técnico; cierre y condiciones operativas en [`docs/slice5a-checkpoint.md`](docs/slice5a-checkpoint.md). 5B.1 aporta [persistencia y dominio](docs/slice5b1-storage.md) con V12; 5B.2 añade el [servicio interno de recepción](docs/slice5b2-receipt-service.md) atómico/idempotente con ENTRADA del aplicador. 5B.3 añade el flujo web; sin habilitación de datos reales. El [contrato 5B](docs/slice5b-receipt-contract.md) conserva decisiones numéricas, moneda y presentaciones cerradas. Las decisiones vigentes están en [`docs/slice5-product-decisions.md`](docs/slice5-product-decisions.md).
 - 5B.3 implementa el [flujo operativo](docs/slice5b3-operational-flow.md): catálogo acotado, captura/retry con UUID en sessionStorage e historial de solo lectura; confirmación exclusivamente por ReceiptService. INVENTARIO_GESTIONAR_PRESENTACIONES está aprobado, inicialmente solo ROLE_ADMIN e independiente de INVENTARIO_RECIBIR; recibir permite consultar ACTIVA para captura sin gestión.
+- 5B.4 tiene [contrato de reverso seguro](docs/slice5b4-reversal-contract.md): completo, inmutable, idempotente y sin stock negativo; aún no implementado. No es solución general de correcciones: saldo insuficiente tras consumo rechaza sin bypass y sigue bloqueando uso real; posible reemplazo atómico futuro, aún sin diseñar. INVENTARIO_RECIBIR permite historial/estado/detalle auditado; INVENTARIO_REVERTIR_RECEPCION es necesario para iniciar/confirmar, sin permiso nuevo de lectura.
 
 ## Baselines y checkpoints
 
@@ -37,7 +38,7 @@
 
 ## Siguiente paso y posteriores
 
-1. Revisar el cierre de [5B.3](docs/slice5b3-operational-flow.md) y decidir siguiente tarea de inventario; no habilitar datos reales. Verificación: 41 focales; Slice 0 final 177 correctas + 1 sonda omitida por ejecución, repetido; Slice 1 y Chrome DevTools sobre datos sintéticos. Conservar ReceiptService, moneda confiable y permisos separados.
+1. Revisar el [diseño 5B.4](docs/slice5b4-reversal-contract.md) y preparar su implementación acotada con datos sintéticos; no habilitar datos reales. Conservar el cierre de [5B.3](docs/slice5b3-operational-flow.md). Verificación: 41 focales; Slice 0 final 177 correctas + 1 sonda omitida por ejecución, repetido; Slice 1 y Chrome DevTools sobre datos sintéticos. Conservar ReceiptService, moneda confiable y permisos separados.
 2. Antes de activar inventario o recibir con datos reales, aprobar y disponer del flujo seguro de correcciones/reversos y nueva revisión de ancla obsoleta, revisar unidades/recetas sobre copia autorizada y ensayar recuperación del despliegue. No hay permiso implícito de activar datos reales ni volver a LEGACY.
 3. Mantener gates 0/1 y exclusividad del aplicador al introducir recepción; 5C–5E, canjes 100 % por puntos, T06 y T09 siguen decisiones separadas.
 
@@ -64,3 +65,5 @@
 - Servicio interno 5B.2 y verificación: [recepción atómica, permiso/moneda y retry durable](docs/slice5b2-receipt-service.md).
 
 - Flujo operativo 5B.3: [implementación web, catálogo, captura/retry, historial y verificación](docs/slice5b3-operational-flow.md).
+
+- Reverso seguro 5B.4: [contrato y condiciones pendientes de uso real](docs/slice5b4-reversal-contract.md), diseño sin implementación.
