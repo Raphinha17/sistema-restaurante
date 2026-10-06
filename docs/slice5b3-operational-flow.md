@@ -1,8 +1,8 @@
 # Slice 5B.3 · Flujo operativo de recepción
 
-**Estado:** contrato de flujo documentado el 5 de octubre de 2026; rutas, UI y adaptadores **propuestos, no implementados**. Continúa el monolito MVC/Thymeleaf de Ventro. Fuentes: [contrato 5B](slice5b-receipt-contract.md), [persistencia 5B.1](slice5b1-storage.md) y [servicio 5B.2](slice5b2-receipt-service.md). Este documento no habilita recepción con datos reales.
+**Estado:** contrato de flujo e implementación 5B.3 del 5 de octubre de 2026; catálogo, captura/retry e historial web implementados y verificados con datos sintéticos. Continúa el monolito MVC/Thymeleaf de Ventro. Fuentes: [contrato 5B](slice5b-receipt-contract.md), [persistencia 5B.1](slice5b1-storage.md) y [servicio 5B.2](slice5b2-receipt-service.md). Este documento no habilita recepción con datos reales.
 
-**Decidido:** alcance solicitado e invariantes ya aprobadas. **Propuesto:** su representación en rutas, pantallas y mensajes. **Pendiente:** detalles de implementación indicados al final. La decisión de permisos registrada aquí está aprobada; su implementación todavía no existe.
+**Decidido:** alcance solicitado e invariantes ya aprobadas. **Propuesto:** su representación en rutas, pantallas y mensajes. **Pendiente:** detalles de implementación indicados al final. La decisión de permisos registrada aquí está aprobada e implementada en la frontera central.
 
 ## 1. Alcance y permisos
 
@@ -10,13 +10,13 @@
 - Confirmar exclusivamente mediante `ReceiptService.confirm`, con INVENTARIO_RECIBIR, inicialmente ADMIN activo. No escribir stock, movimientos ni agregados operativos desde controller/repositorio; conservar la transacción de 5B.2.
 - **Decidido:** crear, renombrar, activar y desactivar presentaciones requieren el permiso conceptual INVENTARIO_GESTIONAR_PRESENTACIONES, inicialmente asignado solo a ROLE_ADMIN. INVENTARIO_RECIBIR permanece independiente: ninguno de los dos permisos implica el otro, aunque inicialmente ambos correspondan a los administradores existentes.
 - **Decidido:** un usuario autorizado con INVENTARIO_RECIBIR puede consultar las presentaciones ACTIVA necesarias para capturar una recepción sin INVENTARIO_GESTIONAR_PRESENTACIONES. Esa consulta no habilita mutaciones del catálogo.
-- **Propuesto:** proteger formulario, confirmación, historial y consultas de apoyo a recepción con INVENTARIO_RECIBIR, usando la frontera central de permisos. La vista administrativa del catálogo usa INVENTARIO_GESTIONAR_PRESENTACIONES; la consulta de ACTIVA para captura usa INVENTARIO_RECIBIR sin exigir gestión. No dispersar comprobaciones ROLE_ADMIN ni confiar en botones ocultos.
+- **Implementado:** proteger formulario, confirmación, historial y consultas de apoyo a recepción con INVENTARIO_RECIBIR, usando la frontera central de permisos. La vista administrativa del catálogo usa INVENTARIO_GESTIONAR_PRESENTACIONES; la consulta de ACTIVA para captura usa INVENTARIO_RECIBIR sin exigir gestión. No dispersar comprobaciones ROLE_ADMIN ni confiar en botones ocultos.
 
 ## 2. Gestión de presentaciones por ingrediente
 
 **Decidido:** listar por insumo; crear solo sobre ACTIVO_5A; renombrar; activar/desactivar. Factor, modo, ingrediente, familia, unidad base y unidad de compra no se editan: otra regla necesita otra presentación. Una presentación usada no se borra y los snapshots de recepciones anteriores no cambian.
 
-**Propuesto:** panel contextual «Presentaciones de compra» dentro del flujo del insumo, con lista y formulario en el mismo lugar; no obligar a recorrer pantallas independientes por cada campo.
+**Implementado:** panel contextual «Presentaciones de compra» dentro del flujo del insumo, con lista y formulario en el mismo lugar; no obligar a recorrer pantallas independientes por cada campo.
 
 | Acción | Comportamiento |
 |---|---|
@@ -28,7 +28,7 @@
 
 Mostrar conversión/base junto a la etiqueta comercial: «Caja · 24 unidades» o «Saco variable · capturar g reales». La etiqueta nunca determina la conversión. Estados de carga, lista vacía, creación rechazada y cambio confirmado deben conservar el contexto del insumo. Un insumo no ACTIVO_5A muestra por qué no admite creación; no ofrece activación desde aquí.
 
-El futuro caso de uso del catálogo debe validar pertenencia, permiso y reglas de V12 en servidor. Su controller no permite binding masivo sobre entidades ni aceptar stock, actor, unidad base/familia o fechas como autoridad del formulario. No añadir recepción a la acción de crear una presentación.
+El caso de uso del catálogo debe validar pertenencia, permiso y reglas de V12 en servidor. Su controller no permite binding masivo sobre entidades ni aceptar stock, actor, unidad base/familia o fechas como autoridad del formulario. No añadir recepción a la acción de crear una presentación.
 
 ## 3. Nueva recepción
 
@@ -41,13 +41,13 @@ El futuro caso de uso del catálogo debe validar pertenencia, permiso y reglas d
 7. **Confirmar:** enviar una recepción completa. Bloquear doble acción/edición mientras se resuelve el envío; la protección real permanece en el servicio/BD. No limpiar datos al iniciar el POST.
 8. **Éxito comprobado:** mostrar identificador y enlace al detalle. Limpiar únicamente el intento aceptado; otra recepción se inicia explícitamente con otro UUID, no como consecuencia automática de un error.
 
-**Propuesto:** lineNo positivo se asigna al añadir cada línea; no renumerar al ordenar/eliminar y no reutilizar números retirados dentro del intento. No fusionar silenciosamente líneas ni usar insumoId como identidad de línea. Las vistas previas usan aritmética decimal exacta; nunca redondear para hacer aceptable un dato. Son informativas: las mismas reglas autoritativas siguen en 5B.2.
+**Implementado:** lineNo positivo se asigna al añadir cada línea; no renumerar al ordenar/eliminar y no reutilizar números retirados dentro del intento. No fusionar silenciosamente líneas ni usar insumoId como identidad de línea. Las vistas previas usan aritmética decimal exacta; nunca redondear para hacer aceptable un dato. Son informativas: las mismas reglas autoritativas siguen en 5B.2.
 
 ## 4. Intento, retry y estados de UI
 
 Los estados siguientes son locales a UI; **no** crean BORRADOR, FALLIDA ni otras filas/estados de recepción en PostgreSQL. La persistencia sigue registrando únicamente el hecho confirmado.
 
-**Propuesto:** conservar borrador e intento enviado en sessionStorage por pestaña, separados del POS. Guardar UUID, lineNo, campos y snapshot exacto del comando enviado; no credenciales ni tokens de sesión. Recarga/navegación de regreso retoma ese intento y no sustituye su UUID por uno recién renderizado. No hay borradores servidor, sincronización entre pestañas ni recepción offline.
+**Implementado:** conservar borrador e intento enviado en sessionStorage por pestaña, separados del POS. Guardar UUID, lineNo, campos y snapshot exacto del comando enviado; no credenciales ni tokens de sesión. Recarga/navegación de regreso retoma ese intento y no sustituye su UUID por uno recién renderizado. No hay borradores servidor, sincronización entre pestañas ni recepción offline.
 
 | Estado | UI y comportamiento de requestId |
 |---|---|
@@ -65,11 +65,11 @@ Los estados siguientes son locales a UI; **no** crean BORRADOR, FALLIDA ni otras
 - Si expira sesión, conservar el intento y pedir autenticación. No enviar como otro actor ni confiar en el actor guardado en navegador; el usuario autenticado actual determina la identidad. Otra identidad puede provocar conflicto/denegación y debe consultar el resultado, no reemplazar la clave automáticamente.
 - Descartar un borrador local no cancela una recepción enviada o confirmada. En incertidumbre, no ofrecer un descarte que sugiera revertir stock.
 
-## 5. Rutas y adaptador propuestos
+## 5. Rutas y adaptador
 
-Una superficie dentro de la app actual; GET para vistas/consultas, POST para acciones, sin una API pública/versionada paralela. Estas rutas no existen por este documento ni sustituyen `/insumos` o `/movimientos`.
+Una superficie dentro de la app actual; GET para vistas/consultas, POST para acciones, sin una API pública/versionada paralela. Estas rutas ya existen en 5B.3; no sustituyen `/insumos` o `/movimientos`.
 
-| Método/ruta propuesta | Responsabilidad |
+| Método/ruta implementada | Responsabilidad |
 |---|---|
 | GET `/insumos/{insumoId}/presentaciones` | Lista contextual; ACTIVA para captura con INVENTARIO_RECIBIR, sin permiso de gestión; ambas para administración con INVENTARIO_GESTIONAR_PRESENTACIONES. |
 | POST `/insumos/{insumoId}/presentaciones` | Crear presentación mediante caso de uso del catálogo; requiere INVENTARIO_GESTIONAR_PRESENTACIONES. |
@@ -90,22 +90,24 @@ No proponer DELETE, edición de recibos, endpoint de ajuste ni cálculo de stock
 - Para resolver un retry no reconstruir moneda/factor/presentación desde la configuración actual: usar la intención preservada y el contexto histórico confiable. No interpretar nombres/unidadMedida ni enviar factor, base fija, operationId, actor o referencia causal como autoridad del cliente.
 - Consultas de historial no llaman a confirm ni reparan movimientos. Si necesitan una lectura dedicada, debe ser de solo lectura y respetar permiso; no duplicar reglas de confirmación en queries/controllers.
 
-**Propuesta de respuesta para acciones interactivas:** POST aceptado devuelve JSON HTTP 200 con `estado: CONFIRMADA`, receiptId, requestId y URL de detalle generada por servidor; nuevo/retry comparten el mismo contrato. Aceptación solo después del commit del servicio. El cliente valida el resultado esperado antes de limpiar/navegar. GET puede seguir renderizando Thymeleaf; no se necesita otro endpoint de confirmación.
+**Respuesta implementada para confirmación:** POST aceptado devuelve JSON HTTP 200 con `estado: CONFIRMADA`, receiptId, requestId y URL de detalle generada por servidor; nuevo/retry comparten el mismo contrato. Aceptación solo después del commit del servicio. El cliente valida el resultado esperado antes de limpiar/navegar. GET puede seguir renderizando Thymeleaf; no se necesita otro endpoint de confirmación.
 
-| Resultado propuesto | Presentación |
+| Resultado/adaptación | Presentación |
 |---|---|
 | Binding inválido (400) | Campo/línea y mensaje legible; conservar UUID/datos. |
 | Validación de dominio (422) | Motivo claro, sin efectos; detalle de línea cuando el servicio lo proporcione. |
 | Conflicto de clave/estado cambiado (409) | Código que distinga conflicto idempotente de presentación/insumo no seleccionable; no reemplazar datos automáticamente. |
-| Sesión/permiso (401/403 o flujo de login existente) | Pedir acceso; conservar intento; nunca tratar el login como éxito. |
+| Sesión/permiso (403 o flujo de login existente) | Pedir acceso; conservar intento; nunca tratar el login como éxito. |
 | Moneda no configurada | Bloqueo explícito de nueva recepción; historial conserva moneda histórica. |
 | Fallo técnico (5xx) | Mensaje de resultado no confirmado y retry exacto; no exponer SQL, stacktrace ni detalles internos. |
 
-**Pendiente técnico:** concretar DTO/códigos estables y traducción de excepciones. 5B.2 todavía usa excepciones generales para varios motivos; no mapearlos por substrings de mensajes ni inventar validaciones duplicadas en controller. Los códigos anteriores son propuesta de adaptación, no capacidad ya implementada.
+**Adaptación implementada:** DTO JSON explícito y estricto; campos ajenos (actor o reglas estructurales) se rechazan con CAPTURA_INVALIDA/400. VALIDACION/422 conserva el mensaje de rechazo de dominio. ReceiptException distingue CONFLICTO_REQUEST_ID/409, NO_SELECCIONABLE/409 y MONEDA_NO_CONFIGURADA/503 con sinEfectos=true. SIN_PERMISO/403 rechaza antes de actuar. Fallo técnico devuelve RESULTADO_DESCONOCIDO/500, sinEfectos=false y mensaje genérico, registrando diagnóstico en servidor. No interpretar substrings ni exponer SQL.
+
+La modificación mínima de ReceiptService solo tipa esos rechazos esperados, incluido LEGACY; no altera comando, huella v1, orden de locks, snapshots, cálculos ni idempotencia. Las consultas no llaman a confirm. Una sesión expirada o CSRF rechazado puede seguir el flujo HTML de seguridad existente: el cliente lo considera sin confirmación y conserva el envío. No se cambia la seguridad global de los demás módulos.
 
 ## 6. Historial y detalle
 
-**Decidido:** solo lectura, sin editar/eliminar. **Propuesto:** lista paginada por fecha de registro e ID descendentes; filtros acotados por fecha/proveedor/requestId, sin cargar todo el historial.
+**Decidido:** solo lectura, sin editar/eliminar. **Implementado:** lista paginada por fecha de registro e ID descendentes y filtro requestId, sin cargar todo el historial. Filtros por fecha/proveedor siguen como propuestas posteriores.
 
 Detalle muestra receiptId/requestId, fecha del servidor, actor, moneda **histórica**, proveedor/documento opcionales y líneas por lineNo. Para cada línea: ingrediente/presentación identificados, nombre de presentación snapshot, FIJA/VARIABLE, unidad de compra/base, factor histórico cuando existe, cantidad comprada, base medida/efectiva y costo total real. Mostrar suma de costos como información en moneda de cabecera, sin valoración contable ni actualización de costoUnitario.
 
@@ -122,7 +124,7 @@ Los fixtures/agrupaciones de almacenamiento 5B.1 pueden existir sin efecto causa
 - Añadir/eliminar líneas y activar/desactivar usan botones accesibles con nombre específico. Si se emplea modal para catálogo, gestionar título, foco, cierre por teclado y devolución de foco al control de apertura; no es obligatorio añadir un modal.
 - Textos de nombre/proveedor/documento tratados como texto escapado, nunca interpolados con innerHTML. Formato humano de fecha/decimales conserva el valor real y moneda histórica.
 
-## 8. Criterios de aceptación para implementar 5B.3
+## 8. Criterios de aceptación de 5B.3
 
 1. Catálogo autorizado: lista por insumo, creación solo ACTIVO_5A, FIJA/VARIABLE correctas, renombre/estado y rechazo servidor de modificación de regla/pertenencia. Snapshots previos intactos; cero cambios de saldo al gestionar presentación. Probar que crear/renombrar/activar/desactivar exigen INVENTARIO_GESTIONAR_PRESENTACIONES y que INVENTARIO_RECIBIR permite consultar ACTIVA para captura sin gestión; ningún permiso implica el otro.
 2. Recepción fija, variable y multilínea, incluidas líneas repetidas de un insumo: captura completa, base/costo exactos, una ENTRADA causal por línea; costoUnitario intacto.
@@ -134,11 +136,43 @@ Los fixtures/agrupaciones de almacenamiento 5B.1 pueden existir sin efecto causa
 8. Verificar teclado, foco, errores, estados vacío/carga/rechazo/incertidumbre/éxito y tamaños indicados; pruebas de texto con caracteres especiales sin HTML ejecutable.
 9. Conservar las pruebas PostgreSQL 5B.1/5B.2 y gates Slice 0 (repetición/arranque), Slice 1 y git diff --check. Añadir integración de adaptador/autorización y prueba de navegador del ciclo de UUID/retry; no sustituir idempotencia transaccional por pruebas JS.
 
-Son criterios futuros, no verificaciones ejecutadas por este documento.
+Los resultados ejecutados y sus límites están en §10.
 
 ## 9. Límites y pendientes antes de implementación/rollout
 
 - **Fuera:** reversos/correcciones, lotes/FEFO/vencimiento, activación de insumos, compras completas/contabilidad y multimoneda/FX. Cambiar estado de una presentación no habilita ACTIVO_5A.
-- **Antes de implementar catálogo:** aplicar centralmente INVENTARIO_GESTIONAR_PRESENTACIONES, inicialmente solo ROLE_ADMIN, y verificar la separación entre consulta para captura y gestión. La decisión de permisos está cerrada; no extender INVENTARIO_RECIBIR a mutaciones.
-- **Antes de implementar adaptador:** concretar transporte/DTO y códigos de error, recuperación del intento local y origen confiable de moneda para retry; preservar el contrato/canonicalización existente.
+- Catálogo implementado con INVENTARIO_GESTIONAR_PRESENTACIONES y lectura de captura independiente. No extender INVENTARIO_RECIBIR a mutaciones.
+- Adaptador implementado con transporte JSON y recuperación local. Filtros por fecha/proveedor y extensiones de captura no forman parte de esta entrega; historial implementa paginación de 20 y filtro requestId.
 - **Antes de recepción real en producción:** definir, aprobar y disponer de reversos/correcciones seguros y condiciones de recuperación/revisión del checkpoint 5A. Definir reversos por sí solo no equivale a tener un mecanismo operativo disponible. 5B.3 se desarrolla/verifica sobre entornos descartables y datos sintéticos; no autoriza el rollout real.
+
+## 10. Implementación y verificación
+
+- InventoryReceiptController obtiene actor desde Authentication y usuario vigente. Usa ReceiptService para confirmar; PurchasePresentationService para el catálogo y ReceiptQueryService para proyecciones de solo lectura. No hay endpoints DELETE/edición de recepciones ni nuevas migraciones/dependencias.
+- Las rutas de presentaciones se autorizan por permisos conceptuales dentro de los casos de uso, antes de depender de las reglas generales de /insumos. GET con captura=true devuelve solo ACTIVA y requiere recibir; vista administrativa sin ese parámetro y todas las mutaciones requieren gestionar. Reglas de conversión se toman del insumo revisado al crear; renombre/estado no admiten binding de regla. Locks de catálogo: insumo y después presentación.
+- receipt-client.js usa sessionStorage por restaurante/actor/pestaña, conserva UUID y lineNo e inmoviliza payload ante resultado desconocido. Recarga de ENVIANDO se trata como desconocida. Reintento exacto no reconstruye moneda/regla desde el catálogo actual. Solo CONFIRMADA con receiptId/requestId/URL esperados limpia el intento; Nueva recepción genera otro UUID. Vista previa FIJA usa multiplicación decimal con BigInt, sin float ni redondeo; la autoridad sigue siendo el servicio.
+- Historial/detalle usan snapshots y referencias de movimientos, sin reparar nada. Un registro de almacenamiento sin efecto causal íntegro se advierte en detalle. Nombres actuales de proveedor/ingrediente no se presentan como snapshots históricos inmutables.
+
+### Verificaciones ejecutadas
+
+Java 21, PostgreSQL 15 descartable; sin .env, datos reales ni volúmenes existentes.
+
+| Verificación | Resultado |
+|---|---|
+| Focales ReceiptWebIntegrationTest + ReceiptServiceIntegrationTest + ReceiptPersistenceIntegrationTest + ReceiptNumbersTest | 41 correctas; 11 nuevas del adaptador web |
+| slice0-test.sh final: clean verify + repetición | 178 contabilizadas por ejecución: 177 correctas, 1 sonda opt-in omitida |
+| slice1-test.sh | V1–V12, baseline compatible/rechazo incompatible, repetición, backup/destrucción/restore correctos |
+| Sintaxis de ambos scripts cliente + git diff --check | Correctos |
+
+Las pruebas web cubren catálogo, campos estructurales/actor manipulados, permisos/CSRF, fija/variable/multilínea, rechazo/retry, rollback y fallo técnico sin SQL en respuesta. La separación de concesiones se prueba sustituyendo únicamente la frontera de permisos; servicios y PostgreSQL siguen reales. La asignación real v1 se prueba aparte: ADMIN activo recibe/gestiona y GERENTE no. No se añade un sistema de concesiones por usuario.
+
+### Chrome DevTools MCP
+
+Validación sobre otra BD sintética del artefacto real, Flyway/validate:
+- Alta FIJA/VARIABLE, renombre, desactivación (desaparece de consulta ACTIVA) y reactivación; regla histórica intacta.
+- Recepción de dos líneas (FIJA ×24 y VARIABLE medida), proveedor/documento opcionales capturados. Costo 25.235 produjo 422 sin recepción y conservó datos/UUID; corregir a 25.23 permitió continuar. Texto con <>& se presentó como texto.
+- UUID inicial 5398511b-4781-4ce3-a238-72cab30cb66c conservado tras error/recarga. Pérdida sintética de respuesta después de POST 200 congeló captura; retry por teclado recuperó recepción #1. Stock 59.623456, una recepción y dos ENTRADA de recepción antes/después del retry. Nueva recepción obtuvo 757a8f5d-ea66-4625-a791-f854e8df2d81.
+- Retry del mismo envío tras reinicio del artefacto y presentación renombrada/INACTIVA volvió a reconocer #1, sin duplicar efectos. El puerto efímero cambió al reiniciar Docker: se trasladó explícitamente una copia del intento sintético al nuevo origen para esta comprobación; no prueba continuidad automática entre orígenes distintos.
+- Network: POST envía requestId y CSRF; éxito se reconoce por JSON CONFIRMADA, no por HTTP 200 aislado. 422 fue esperado en validación; recursos y flujos válidos 200, sin errores JavaScript observados.
+- 360×800 y 1440×900, sin desbordamiento horizontal; labels asociados, Tab por proveedor/documento/ingrediente, foco visible y Enter para retry/activación. Encontrado y corregido contraste de inputs deshabilitados (Bootstrap usaba fondo claro); verificado nuevamente sobre el artefacto actualizado. No se ejecutó auditoría exhaustiva WCAG ni lector de pantalla.
+
+No se midió rendimiento nuevo ni se habilita operación real. Reversos/correcciones y las condiciones de recuperación del checkpoint 5A siguen siendo requisitos antes de datos operativos.

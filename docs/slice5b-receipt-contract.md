@@ -1,6 +1,6 @@
 # Slice 5B · Contrato de recepción rápida
 
-**Estado:** alcance y decisiones numéricas/presentaciones aprobados; fundamento persistente [5B.1/V12](slice5b1-storage.md) y servicio interno [5B.2](slice5b2-receipt-service.md) implementados. Sin endpoint/UI ni autorización de datos reales. La documentación del servicio precisa los mecanismos ya ejecutables; las demás propuestas/decisiones pendientes conservan su carácter. Fuente de verdad para recepción 5B dentro del monolito Spring Boot / Java 21 / PostgreSQL. Contrato original: 4 de octubre de 2026; implementación 5B.2: 5 de octubre de 2026.
+**Estado:** alcance y decisiones numéricas/presentaciones aprobados; fundamento persistente [5B.1/V12](slice5b1-storage.md) y servicio interno [5B.2](slice5b2-receipt-service.md) implementados. [5B.3](slice5b3-operational-flow.md) añade catálogo/captura/historial web; sin autorización de datos reales. La documentación del servicio precisa los mecanismos ya ejecutables; las demás propuestas/decisiones pendientes conservan su carácter. Fuente de verdad para recepción 5B dentro del monolito Spring Boot / Java 21 / PostgreSQL. Contrato original: 4 de octubre de 2026; implementación 5B.2: 5 de octubre de 2026.
 
 **Decidido** identifica el contrato solicitado y las invariantes heredadas de 5A. **Propuesto** identifica cómo representarlo técnicamente, sujeto a revisión antes de implementar. **Pendiente** identifica decisiones que este documento no resuelve. Referencias: [inventario](slice5-inventory-contract.md), [decisiones de producto](slice5-product-decisions.md), [plan 5A](slice5a-plan.md) y [checkpoint 5A](slice5a-checkpoint.md).
 
@@ -63,7 +63,7 @@ Responsabilidad: regla explícita de compra por insumo; no representa mercancía
 | `factor_base` | Positivo NUMERIC(24,12) para FIJA; NULL/ausente para VARIABLE, sin factor ficticio. |
 | `estado`, actor/instante de registro | ACTIVA / INACTIVA y auditoría de la presentación. |
 
-**Decidido:** modificación de factor/familia/ingrediente/modo significa nueva identidad, no nueva versión mutable del mismo ID. La representación física debe proteger esta regla y el no borrado de presentaciones usadas. **Propuesto:** implementar el catálogo sin motor universal de unidades ni tabla adicional de versiones de presentación. El permiso para gestionar presentaciones aún no está definido: `INVENTARIO_RECIBIR` no lo concede por suposición.
+**Decidido:** modificación de factor/familia/ingrediente/modo significa nueva identidad, no nueva versión mutable del mismo ID. La representación física debe proteger esta regla y el no borrado de presentaciones usadas. **Propuesto:** implementar el catálogo sin motor universal de unidades ni tabla adicional de versiones de presentación. 5B.3 fija `INVENTARIO_GESTIONAR_PRESENTACIONES`, inicialmente ADMIN activo e independiente de `INVENTARIO_RECIBIR`; recibir permite consultar ACTIVA para captura sin gestión.
 
 ### `inventory_receipt`
 
@@ -184,7 +184,7 @@ Todas las pruebas usan PostgreSQL descartable y datos sintéticos; conservar gat
 
 **Cerrado para 5B:** moneda única por restaurante en v1 sin FX; costo real obligatorio/positivo/escala 2 exacta; cantidades originales/base NUMERIC(19,6); factores NUMERIC(24,12); conversiones exactas con UNNECESSARY; presentaciones ACTIVA/INACTIVA, no borrado tras uso y nueva identidad al cambiar regla; fija por producto exacto, variable por captura explícita en base sin factor; recepción confirmada inmutable. Proveedor/documento opcionales ya estaban decididos.
 
-El esquema persistente y sus protecciones están implementados en 5B.1; 5B.2 implementa el fingerprint canónico y coordinación con stock en el caso de uso interno. Guardar directamente el agregado de 5B.1 no demuestra efectos causales: el servicio verifica esa integridad antes de devolver un resultado aceptado. La autorización para administrar el catálogo de presentaciones no se deriva por analogía de INVENTARIO_RECIBIR; debe explicitarse antes de habilitar ese caso de uso.
+El esquema persistente y sus protecciones están implementados en 5B.1; 5B.2 implementa el fingerprint canónico y coordinación con stock en el caso de uso interno. Guardar directamente el agregado de 5B.1 no demuestra efectos causales: el servicio verifica esa integridad antes de devolver un resultado aceptado. La autorización para administrar el catálogo está definida e implementada en [5B.3](slice5b3-operational-flow.md); no se deriva de INVENTARIO_RECIBIR.
 
 **Correcciones/reversos quedan fuera de 5B y son requisito antes de recibir con datos reales.** Debe aprobarse y existir el procedimiento/caso de uso seguro correspondiente, preservando el hecho confirmado y su historia; no corregir mediante UPDATE/DELETE, stock SQL, entrada ficticia ni descuento negativo de una recepción. La sustitución de anclas obsoletas y las condiciones de revisión/recuperación del checkpoint 5A siguen vigentes. Entradas retroactivas y restantes decisiones 5C–5E tampoco se cierran aquí.
 

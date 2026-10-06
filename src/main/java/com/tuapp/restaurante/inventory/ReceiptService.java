@@ -62,7 +62,7 @@ public class ReceiptService {
             var receipt=previous.get();
             if (!ReceiptFingerprint.VERSION.equals(receipt.getFingerprintVersion()) ||
                     !hash.equals(receipt.getCommandFingerprint())) {
-                throw new IllegalArgumentException("requestId reutilizado con otro comando de recepción");
+                throw new ReceiptException(ReceiptException.Kind.CONFLICTO_REQUEST_ID,"requestId reutilizado con otro comando de recepción");
             }
             // No consultar configuración/presentación actual para cambiar un retry histórico.
             Command persisted=new Command(receipt.getRequestId(),receipt.getActor().getId(),receipt.getMoneda(),
@@ -76,7 +76,7 @@ public class ReceiptService {
             return confirmedResult(receipt);
         }
         if (configuredCurrency==null || !configuredCurrency.matches("[A-Z]{3}")) {
-            throw new IllegalStateException("Moneda del restaurante no configurada para recepción");
+            throw new ReceiptException(ReceiptException.Kind.MONEDA_NO_CONFIGURADA,"Moneda del restaurante no configurada para recepción");
         }
         if (!configuredCurrency.equals(command.currency())) {
             throw new IllegalArgumentException("La moneda debe coincidir con la del restaurante");
@@ -98,7 +98,10 @@ public class ReceiptService {
         Map<Long,Insumo> locked=new HashMap<>();
         for (Long id : command.lines().stream().map(Line::insumoId).distinct().sorted().toList()) {
             Insumo insumo=insumos.lockById(id).orElseThrow(() -> new IllegalArgumentException("Insumo no encontrado"));
-            InventoryWritePolicy.requireApplier(insumo.getEstadoInventario5a());
+            if (InventoryWritePolicy.resolve(insumo.getEstadoInventario5a()) != InventoryWritePolicy.Mode.APPLIER) {
+                throw new ReceiptException(ReceiptException.Kind.NO_SELECCIONABLE,
+                        "El insumo todavía usa escritura LEGACY; recepción requiere ACTIVO_5A");
+            }
             locked.put(id,insumo);
         }
         Map<Long,InventoryPurchasePresentation> selected=new HashMap<>();
@@ -108,7 +111,7 @@ public class ReceiptService {
             if (p.getEstado()!=InventoryPurchasePresentation.Status.ACTIVA ||
                     BaseUnit.require(p.getFamilia(),p.getUnidadBaseCodigo()) !=
                             BaseUnit.require(insumo.getUnidadBaseFamilia(),insumo.getUnidadBaseCodigo())) {
-                throw new IllegalArgumentException("Presentación INACTIVA o unidad incompatible");
+                throw new ReceiptException(ReceiptException.Kind.NO_SELECCIONABLE,"Presentación INACTIVA o unidad incompatible");
             }
             selected.put(id,p);
         }

@@ -5,8 +5,8 @@
 - Slices 0–4 completados; el núcleo sigue en Spring Boot 3.2.4 / Java 21, PostgreSQL 15 y despliegues aislados por restaurante.
 - Baseline de Slices 0–4: commit `d016430f7ee55721f39fa416da8cdcbac2156a01` (`feat: harden restaurant core through slices 0-4`).
 - La arquitectura objetivo está definida en [`docs/target-architecture.md`](docs/target-architecture.md); no se ha elegido una arquitectura futura distinta.
-- Slice 5A está implementado y verificado como fundamento técnico; cierre y condiciones operativas en [`docs/slice5a-checkpoint.md`](docs/slice5a-checkpoint.md). 5B.1 aporta [persistencia y dominio](docs/slice5b1-storage.md) con V12; 5B.2 añade el [servicio interno de recepción](docs/slice5b2-receipt-service.md) atómico/idempotente con ENTRADA del aplicador. Sin endpoint/UI ni habilitación de datos reales. El [contrato 5B](docs/slice5b-receipt-contract.md) conserva decisiones numéricas, moneda y presentaciones cerradas. Las decisiones vigentes están en [`docs/slice5-product-decisions.md`](docs/slice5-product-decisions.md).
-- 5B.3 tiene [flujo operativo documentado](docs/slice5b3-operational-flow.md), sin implementación: catálogo acotado, captura/retry e historial. INVENTARIO_GESTIONAR_PRESENTACIONES está aprobado, inicialmente solo ROLE_ADMIN e independiente de INVENTARIO_RECIBIR; recibir permite consultar ACTIVA para captura sin gestión.
+- Slice 5A está implementado y verificado como fundamento técnico; cierre y condiciones operativas en [`docs/slice5a-checkpoint.md`](docs/slice5a-checkpoint.md). 5B.1 aporta [persistencia y dominio](docs/slice5b1-storage.md) con V12; 5B.2 añade el [servicio interno de recepción](docs/slice5b2-receipt-service.md) atómico/idempotente con ENTRADA del aplicador. 5B.3 añade el flujo web; sin habilitación de datos reales. El [contrato 5B](docs/slice5b-receipt-contract.md) conserva decisiones numéricas, moneda y presentaciones cerradas. Las decisiones vigentes están en [`docs/slice5-product-decisions.md`](docs/slice5-product-decisions.md).
+- 5B.3 implementa el [flujo operativo](docs/slice5b3-operational-flow.md): catálogo acotado, captura/retry con UUID en sessionStorage e historial de solo lectura; confirmación exclusivamente por ReceiptService. INVENTARIO_GESTIONAR_PRESENTACIONES está aprobado, inicialmente solo ROLE_ADMIN e independiente de INVENTARIO_RECIBIR; recibir permite consultar ACTIVA para captura sin gestión.
 
 ## Baselines y checkpoints
 
@@ -37,7 +37,7 @@
 
 ## Siguiente paso y posteriores
 
-1. Concretar adaptación de errores/contexto de retry de [5B.3](docs/slice5b3-operational-flow.md); después autorizar su implementación. Rutas/UI son propuestas y todavía no existen. Conservar servicio 5B.2, moneda confiable y separación de permisos de recepción/gestión ya aprobada; solo datos sintéticos.
+1. Revisar el cierre de [5B.3](docs/slice5b3-operational-flow.md) y decidir siguiente tarea de inventario; no habilitar datos reales. Verificación: 41 focales; Slice 0 final 177 correctas + 1 sonda omitida por ejecución, repetido; Slice 1 y Chrome DevTools sobre datos sintéticos. Conservar ReceiptService, moneda confiable y permisos separados.
 2. Antes de activar inventario o recibir con datos reales, aprobar y disponer del flujo seguro de correcciones/reversos y nueva revisión de ancla obsoleta, revisar unidades/recetas sobre copia autorizada y ensayar recuperación del despliegue. No hay permiso implícito de activar datos reales ni volver a LEGACY.
 3. Mantener gates 0/1 y exclusividad del aplicador al introducir recepción; 5C–5E, canjes 100 % por puntos, T06 y T09 siguen decisiones separadas.
 
@@ -63,4 +63,4 @@
 
 - Servicio interno 5B.2 y verificación: [recepción atómica, permiso/moneda y retry durable](docs/slice5b2-receipt-service.md).
 
-- Flujo operativo 5B.3: [rutas/UI propuestas, catálogo, captura/retry e historial](docs/slice5b3-operational-flow.md).
+- Flujo operativo 5B.3: [implementación web, catálogo, captura/retry, historial y verificación](docs/slice5b3-operational-flow.md).

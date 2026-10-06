@@ -2,7 +2,7 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{base :: header}"></head>
 <body th:replace="~{base :: layout(~{::body/content()})}">
-<main class="main-content">
+<main class="main-content" th:with="canManagePresentations=${@inventoryPermissionService.allowed(@usuarioRepository.findByUsername(#authentication.name).orElse(null)?.id, T(com.tuapp.restaurante.inventory.InventoryPermissionService.Permission).INVENTARIO_GESTIONAR_PRESENTACIONES)}">
     <div class="d-flex justify-content-between align-items-center page-header">
         <div>
             <h1>📦 Gestión de Inventario</h1>
@@ -43,6 +43,8 @@
                 <td class="d-none d-md-table-cell" th:text="${insumo.proveedor != null ? insumo.proveedor.nombreEmpresa : '—'}">Prov</td>
                 <td class="text-center">
                     <div class="d-flex gap-2 justify-content-center">
+                        <a th:href="@{/insumos/{id}/presentaciones(id=${insumo.id})}" class="btn-sm-icon" title="Presentaciones de compra"
+                           th:if="${canManagePresentations}"><i class="bi bi-box"></i></a>
                         <button type="button" class="btn-sm-icon movimiento" title="Ajuste/Entrada/Salida"
                                 th:data-url="@{/movimientos/registrar/{id}(id=${insumo.id})}"
                                 onclick="abrirModalMovimiento(this.dataset.url)">

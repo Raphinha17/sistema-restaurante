@@ -44,6 +44,10 @@
         <a th:href="@{/insumos}" class="nav-link-custom">
             <i class="bi bi-box-seam"></i> <span>Inventario</span>
         </a>
+        <a th:href="@{/inventario/recepciones}" class="nav-link-custom"
+           th:if="${@inventoryPermissionService.allowed(@usuarioRepository.findByUsername(#authentication.name).orElse(null)?.id, T(com.tuapp.restaurante.inventory.InventoryPermissionService.Permission).INVENTARIO_RECIBIR)}">
+            <i class="bi bi-box-arrow-in-down"></i> <span>Recepciones</span>
+        </a>
         <a th:href="@{/productos}" class="nav-link-custom">
             <i class="bi bi-journal-code"></i> <span>Menú y Recetas</span>
         </a>

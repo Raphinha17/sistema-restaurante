@@ -14,5 +14,11 @@ public interface InventoryPurchasePresentationRepository extends JpaRepository<I
     @Query("select p from InventoryPurchasePresentation p where p.id = :id")
     Optional<InventoryPurchasePresentation> lockById(@Param("id") Long id);
 
+    List<InventoryPurchasePresentation> findByInsumoIdOrderByIdAsc(Long insumoId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from InventoryPurchasePresentation p where p.id = :id and p.insumo.id = :insumoId")
+    Optional<InventoryPurchasePresentation> lockForManagement(@Param("id") Long id, @Param("insumoId") Long insumoId);
+
     List<InventoryPurchasePresentation> findByInsumoIdAndEstado(Long insumoId, InventoryPurchasePresentation.Status estado);
 }

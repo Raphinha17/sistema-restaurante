@@ -68,6 +68,8 @@ public class SecurityConfig {
         http
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/login", "/error", "/css/**", "/js/**", "/img/**", "/images/**", "/uploads/**", "/webjars/**", "/menu**", "/menu/**", "/asistencia/reloj").permitAll()
+                // Permisos conceptuales verificados por los casos de uso, incluida consulta para captura.
+                .requestMatchers("/insumos/*/presentaciones", "/insumos/*/presentaciones/**", "/inventario/recepciones/**").authenticated()
                 .requestMatchers("/superadmin/**").hasRole("SUPER_ADMIN")
                 .requestMatchers("/usuarios/**", "/configuracion/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                 .requestMatchers("/insumos/**", "/proveedores/**", "/categorias/**",
