@@ -111,7 +111,7 @@ class ReceiptPersistenceIntegrationTest {
         assertThat(db.queryForObject("select count(*) from pg_tables where schemaname='public' " +
                 "and tablename in ('inventory_purchase_presentation','inventory_receipt','inventory_receipt_line')",
                 Long.class)).isEqualTo(3);
-        assertThat(db.queryForObject("select max(version::int) from flyway_schema_history", Integer.class)).isEqualTo(12);
+        assertThat(db.queryForObject("select max(version::int) from flyway_schema_history", Integer.class)).isEqualTo(13);
     }
 
     @Test
@@ -310,7 +310,7 @@ class ReceiptPersistenceIntegrationTest {
             String stock=local.queryForObject("select row_to_json(i)::text from insumo i",String.class);
             String movement=local.queryForObject("select row_to_json(m)::text from movimiento_inventario m",String.class);
             var latest=Flyway.configure().dataSource(isolated).locations("classpath:db/migration").load();
-            assertThat(latest.migrate().migrationsExecuted).isEqualTo(1);
+            assertThat(latest.migrate().migrationsExecuted).isEqualTo(2);
             assertThat(local.queryForObject("select row_to_json(i)::text from insumo i",String.class)).isEqualTo(stock);
             assertThat(local.queryForObject("select row_to_json(m)::text from movimiento_inventario m",String.class)).isEqualTo(movement);
             assertThat(local.queryForObject("select count(*) from inventory_receipt",Long.class)).isZero();

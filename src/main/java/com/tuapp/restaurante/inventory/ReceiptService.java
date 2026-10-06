@@ -65,14 +65,6 @@ public class ReceiptService {
                 throw new ReceiptException(ReceiptException.Kind.CONFLICTO_REQUEST_ID,"requestId reutilizado con otro comando de recepción");
             }
             // No consultar configuración/presentación actual para cambiar un retry histórico.
-            Command persisted=new Command(receipt.getRequestId(),receipt.getActor().getId(),receipt.getMoneda(),
-                    receipt.getProveedor()==null?null:receipt.getProveedor().getId(),receipt.getDocumentoExterno(),
-                    receipt.getLines().stream().map(l -> new Line(l.getLineNo(),l.getInsumo().getId(),
-                            l.getPresentation().getId(),l.getCantidadComprada(),l.getCantidadBaseRecibida(),
-                            l.getCostoTotalReal())).toList());
-            if (!hash.equals(ReceiptFingerprint.calculate(normalize(persisted)))) {
-                throw new IllegalStateException("La huella no coincide con la recepción persistida");
-            }
             return confirmedResult(receipt);
         }
         if (configuredCurrency==null || !configuredCurrency.matches("[A-Z]{3}")) {
@@ -132,7 +124,18 @@ public class ReceiptService {
         return confirmedResult(receipt);
     }
 
-    private Result confirmedResult(InventoryReceipt receipt) {
+    /** Verificación histórica compartida con reverso; no consulta catálogo ni modifica filas. */
+    Result confirmedResult(InventoryReceipt receipt) {
+        Command persisted=new Command(receipt.getRequestId(),receipt.getActor().getId(),receipt.getMoneda(),
+                receipt.getProveedor()==null?null:receipt.getProveedor().getId(),receipt.getDocumentoExterno(),
+                receipt.getLines().stream().map(l -> new Line(l.getLineNo(),l.getInsumo().getId(),
+                    l.getPresentation().getId(),l.getCantidadComprada(),l.getCantidadBaseRecibida(),
+                    l.getCostoTotalReal())).toList());
+        if (!ReceiptFingerprint.VERSION.equals(receipt.getFingerprintVersion()) ||
+                !receipt.getCommandFingerprint().equals(ReceiptFingerprint.calculate(normalize(persisted)))) {
+            throw new IllegalStateException("La huella no coincide con la recepción persistida");
+        }
+
         var causal=movements.findByOperationIdIn(receipt.getLines().stream().map(l -> l.getOperationId()).toList())
                 .stream().collect(Collectors.toMap(m -> m.getOperationId(),Function.identity()));
         List<ReceivedLine> result=new ArrayList<>();

@@ -15,6 +15,9 @@ cleanup() {
   docker rm -fv "$pg" >/dev/null 2>&1 || true
   docker network rm "$network" >/dev/null 2>&1 || true
   docker image rm "$image" >/dev/null 2>&1 || true
+  # La prueba Maven de retry restaurado escribe target como root; limpiar dentro del contenedor.
+  docker run --rm -v "$stage_dir:/cleanup" --entrypoint sh \
+    maven:3.9.6-eclipse-temurin-21 -c 'rm -rf /cleanup/target' >/dev/null 2>&1 || true
   rm -rf "$stage_dir"
 }
 trap cleanup EXIT
@@ -105,11 +108,11 @@ done
   || fail 'Se migró sin la clave de asistencia'
 stop_app "$no_pin_secret"
 
-echo '== BD vacía: Flyway V1–V12 + Hibernate validate =='
+echo '== BD vacía: Flyway V1–V13 + Hibernate validate =='
 fresh="ventro-slice1-fresh-${run_id}"
 start_app "$fresh" ventro_fresh
 wait_login "$fresh" >/dev/null
-[ "$(sql ventro_fresh "select string_agg(version || ':' || type, ',' order by installed_rank) from flyway_schema_history where success")" = '1:SQL,2:SQL,3:SQL,4:SQL,5:SQL,6:SQL,7:SQL,8:SQL,9:SQL,10:SQL,11:SQL,12:SQL' ] || fail 'V1–V12 no aplicadas'
+[ "$(sql ventro_fresh "select string_agg(version || ':' || type, ',' order by installed_rank) from flyway_schema_history where success")" = '1:SQL,2:SQL,3:SQL,4:SQL,5:SQL,6:SQL,7:SQL,8:SQL,9:SQL,10:SQL,11:SQL,12:SQL,13:SQL' ] || fail 'V1–V13 no aplicadas'
 stop_app "$fresh"
 
 echo '== Clave de PIN incorrecta: rechazo de BD existente =='
@@ -123,7 +126,7 @@ for _ in $(seq 1 60); do
 done
 [ "$exited" = true ] || fail 'La app con clave incorrecta no fue detenida'
 [ "$(docker inspect -f '{{.State.ExitCode}}' "$wrong_secret")" != 0 ] || fail 'La app con clave incorrecta arranco'
-[ "$(sql ventro_fresh 'select count(*) from flyway_schema_history')" = 12 ] || fail 'La clave incorrecta alteró las migraciones'
+[ "$(sql ventro_fresh 'select count(*) from flyway_schema_history')" = 13 ] || fail 'La clave incorrecta alteró las migraciones'
 stop_app "$wrong_secret"
 
 echo '== Fixture heredado independiente y caso incompatible =='
@@ -186,8 +189,8 @@ start_app "$legacy" ventro_legacy \
   -e VENTRO_LEGACY_BASELINE_REQUESTED=true \
   -e VENTRO_LEGACY_BASELINE_DATABASE=ventro_legacy
 wait_login "$legacy" >/dev/null
-[ "$(sql ventro_legacy "select string_agg(version || ':' || type, ',' order by installed_rank) from flyway_schema_history where success")" = '1:BASELINE,2:SQL,3:SQL,4:SQL,5:SQL,6:SQL,7:SQL,8:SQL,9:SQL,10:SQL,11:SQL,12:SQL' ] \
-  || fail 'No se establecio baseline V1 ni se aplicaron V2–V12'
+[ "$(sql ventro_legacy "select string_agg(version || ':' || type, ',' order by installed_rank) from flyway_schema_history where success")" = '1:BASELINE,2:SQL,3:SQL,4:SQL,5:SQL,6:SQL,7:SQL,8:SQL,9:SQL,10:SQL,11:SQL,12:SQL,13:SQL' ] \
+  || fail 'No se establecio baseline V1 ni se aplicaron V2–V13'
 [ "$(sql ventro_legacy "select count(*) from categoria where nombre='Menu sintetico'")" = 1 ] \
   || fail 'El baseline altero datos'
 [ "$(sql ventro_legacy "select estado_inventario_5a || ':' || (unidad_base_familia is null) || ':' || (unidad_base_codigo is null) || ':' || stock_actual::numeric(10,2) from insumo where id=$legacy_insumo_id")" = 'PENDIENTE:true:true:12.25' ] \
@@ -196,7 +199,7 @@ stop_app "$legacy"
 repeat="ventro-slice1-repeat-${run_id}"
 start_app "$repeat" ventro_legacy
 wait_login "$repeat" >/dev/null
-[ "$(sql ventro_legacy 'select count(*) from flyway_schema_history')" = 12 ] || fail 'La repeticion cambio el historial'
+[ "$(sql ventro_legacy 'select count(*) from flyway_schema_history')" = 13 ] || fail 'La repeticion cambio el historial'
 stop_app "$repeat"
 
 echo '== Backup validado, destrucción y restore de BD + archivos =='
@@ -204,6 +207,11 @@ docker exec -i "$pg" psql -X -v ON_ERROR_STOP=1 -U slice1 -d ventro_legacy -f - 
   < "$repo_dir/src/test/resources/inventory5a-restore-fixture.sql" >/dev/null
 docker exec -i "$pg" psql -X -v ON_ERROR_STOP=1 -U slice1 -d ventro_legacy -f - \
   < "$repo_dir/src/test/resources/inventory5b1-storage-fixture.sql" >/dev/null
+docker exec -i "$pg" psql -X -v ON_ERROR_STOP=1 -U slice1 -d ventro_legacy -f - \
+  < "$repo_dir/src/test/resources/inventory5b4-reversal-restore-fixture.sql" >/dev/null
+reversal_snapshot_query="select md5(row_to_json(r)::text || row_to_json(l)::text || row_to_json(m)::text) from inventory_receipt_reversal r join inventory_receipt_reversal_line l on l.reversal_id=r.id join movimiento_inventario m on m.operation_id=l.operation_id where r.request_id='00000000-0000-4000-8000-000000000615'"
+reversal_snapshot="$(sql ventro_legacy "$reversal_snapshot_query")"
+[ -n "$reversal_snapshot" ] || fail 'Falta fixture de reverso 5B.4a'
 receipt_snapshot_query="select md5(row_to_json(r)::text || row_to_json(l)::text || row_to_json(p)::text) from inventory_receipt r join inventory_receipt_line l on l.receipt_id=r.id join inventory_purchase_presentation p on p.id=l.presentation_id where r.request_id='00000000-0000-4000-8000-000000000512'"
 receipt_snapshot="$(sql ventro_legacy "$receipt_snapshot_query")"
 [ -n "$receipt_snapshot" ] || fail 'Falta fixture de persistencia 5B.1'
@@ -241,7 +249,7 @@ tar -xf "$stage_dir/uploads.tar" -C "$stage_dir/uploads"
   || fail 'La venta histórica perdió su estado después del restore'
 [ "$(sql ventro_legacy "select estado_inventario_5a || ':' || unidad_medida || ':' || stock_actual::numeric(10,2) from insumo where id=$legacy_insumo_id")" = 'PENDIENTE:caja ambigua:12.25' ] \
   || fail 'El insumo heredado perdio estado, unidad textual o stock'
-[ "$(sql ventro_legacy 'select count(*) from flyway_schema_history')" = 12 ] || fail 'Falta historial restaurado'
+[ "$(sql ventro_legacy 'select count(*) from flyway_schema_history')" = 13 ] || fail 'Falta historial restaurado'
 [ "$(sql ventro_legacy "$active_snapshot_query")" = "$active_snapshot" ] \
   || fail 'Restore alteró saldo, ancla, movimiento causal o recibos 5A'
 [ "$(sql ventro_legacy "select estado_inventario_5a || ':' || stock_actual from insumo where nombre='Activo backup sintetico'")" = 'ACTIVO_5A:8.123456' ] \
@@ -256,6 +264,22 @@ if sql ventro_legacy "update inventory_receipt set sealed=false where request_id
   fail 'Restore permite reabrir una recepción confirmada'
 fi
 rg -q 'Recepción confirmada inmutable' "$stage_dir/reject-unseal.txt" || fail 'Rechazo sellado inesperado'
+
+[ "$(sql ventro_legacy "$reversal_snapshot_query")" = "$reversal_snapshot" ] || fail 'Restore alteró reverso o efecto compensatorio'
+for statement in "update inventory_receipt_reversal set motivo='Otro'" "delete from inventory_receipt_reversal" "update inventory_receipt_reversal set sealed=false" "delete from inventory_receipt_reversal_line"; do
+  if sql ventro_legacy "$statement" >"$stage_dir/reject-reversal.txt" 2>&1; then fail 'Restore perdió inmutabilidad del reverso'; fi
+  rg -q 'inmutable' "$stage_dir/reject-reversal.txt" || fail 'Rechazo de reverso inesperado'
+done
+
+# Nuevo contexto Spring sobre la BD ya restaurada; reconoce retry histórico sin UI.
+docker run --rm --network "$network" -v "$stage_dir:/work" -w /work \
+  -e VENTRO_ATTENDANCE_PIN_PEPPER=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY= \
+  maven:3.9.6-eclipse-temurin-21 mvn --batch-mode --no-transfer-progress \
+  -Dtest=ReceiptReversalRestoreIntegrationTest -Dventro.reversal.restore=true \
+  -Dspring.datasource.url=jdbc:postgresql://ventro-slice1-pg:5432/ventro_legacy \
+  -Dspring.datasource.username=slice1 -Dspring.datasource.password=slice1_disposable_only \
+  -Dventro.restaurant-id=00000000-0000-4000-8000-000000000011 \
+  -Dventro.branch-id=00000000-0000-4000-8000-000000000012 test
 
 # Los triggers también deben recuperarse, no solo las filas.
 if sql ventro_legacy "delete from movimiento_inventario where operation_id='00000000-0000-4000-8000-000000000503'" >"$stage_dir/reject-causal.txt" 2>&1; then
@@ -286,4 +310,4 @@ curl --silent --fail "http://127.0.0.1:${restored_port}/uploads/comprobante.txt"
   -o "$stage_dir/http-file.txt" || fail 'Archivo restaurado no disponible por HTTP'
 [ "$(sha256sum "$stage_dir/http-file.txt" | cut -d ' ' -f 1)" = "$file_hash" ] \
   || fail 'El archivo HTTP difiere del respaldo'
-echo 'OK: V1–V12 desde vacío, baseline compatible, rechazo incompatible, repetición y restore verificables.'
+echo 'OK: V1–V13 desde vacío, baseline compatible, rechazo incompatible, repetición y restore verificables.'

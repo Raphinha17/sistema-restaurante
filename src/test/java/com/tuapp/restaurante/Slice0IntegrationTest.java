@@ -81,7 +81,7 @@ class Slice0IntegrationTest {
                 "select tablename from pg_tables where schemaname='public' " +
                 "and tablename not in ('flyway_schema_history','deployment_identity','pos_sale_request'," +
                 "'attendance_pin_config','production_request') order by tablename", String.class);
-        assertThat(tables).hasSize(25);
+        assertThat(tables).hasSize(27).contains("inventory_receipt_reversal", "inventory_receipt_reversal_line");
         db.execute("TRUNCATE TABLE pos_sale_request");
         db.execute("TRUNCATE TABLE production_request");
         db.execute("TRUNCATE TABLE " + tables.stream().map(t -> "public.\"" + t + "\"")
@@ -358,7 +358,7 @@ class Slice0IntegrationTest {
                     "horas_trabajadas=5.0/60 where usuario_id=? and hora_entrada < " +
                     "(select max(hora_entrada) from asistencia where usuario_id=? and hora_salida is null) " +
                     "and hora_salida is null", employee, employee);
-            assertThat(all.migrate().migrationsExecuted).isEqualTo(9);
+            assertThat(all.migrate().migrationsExecuted).isEqualTo(10);
             assertThat(local.queryForObject("select count(*) from asistencia", Long.class)).isEqualTo(3);
             assertThat(local.queryForObject("select horas_trabajadas from asistencia " +
                     "where usuario_id=? order by hora_entrada limit 1", Double.class, employee)).isEqualTo(8.0);
@@ -374,9 +374,9 @@ class Slice0IntegrationTest {
     @Test
     void flywayCreoEsquemaYRepetirNoCambiaNada() {
         assertThat(db.queryForList("select version from flyway_schema_history where success=true order by installed_rank", String.class))
-                .containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12");
+                .containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13");
         assertThat(flyway.migrate().migrationsExecuted).isZero();
-        assertThat(db.queryForObject("select count(*) from flyway_schema_history", Long.class)).isEqualTo(12);
+        assertThat(db.queryForObject("select count(*) from flyway_schema_history", Long.class)).isEqualTo(13);
     }
 
     @Test
@@ -416,7 +416,7 @@ class Slice0IntegrationTest {
                     "returning id", Long.class, userId, turnoId);
 
             Flyway latest = Flyway.configure().dataSource(isolated).locations("classpath:db/migration").load();
-            assertThat(latest.migrate().migrationsExecuted).isEqualTo(6);
+            assertThat(latest.migrate().migrationsExecuted).isEqualTo(7);
             assertThat(local.queryForObject("select estado_inventario_5a from insumo where id=?", String.class, insumoId))
                     .isEqualTo("PENDIENTE");
             assertThat(local.queryForMap("select unidad_medida,unidad_base_familia,unidad_base_codigo," +
@@ -475,7 +475,7 @@ class Slice0IntegrationTest {
                     anchorId, insumoId);
 
             Flyway latest = Flyway.configure().dataSource(isolated).locations("classpath:db/migration").load();
-            assertThat(latest.migrate().migrationsExecuted).isEqualTo(5);
+            assertThat(latest.migrate().migrationsExecuted).isEqualTo(6);
             assertThat(local.queryForMap("select unidad_historica_familia,unidad_historica_codigo," +
                     "punto_inicial_en,punto_inicial_saldo,huella_comando from inventario_reconciliacion where id=?",
                     anchorId)).containsEntry("unidad_historica_familia", null)
@@ -1080,7 +1080,7 @@ class Slice0IntegrationTest {
                     "monto_tarjeta,cambio,usuario_id) values (now(),20,'EFECTIVO',20,0,0,?)", user))
                     .hasMessageContaining("venta_monetaria_turno_check");
             Flyway latest = Flyway.configure().dataSource(isolated).locations("classpath:db/migration").load();
-            assertThat(latest.migrate().migrationsExecuted).isEqualTo(6);
+            assertThat(latest.migrate().migrationsExecuted).isEqualTo(7);
             assertThat(latest.migrate().migrationsExecuted).isZero();
         } finally {
             db.execute("drop database " + name + " with (force)");

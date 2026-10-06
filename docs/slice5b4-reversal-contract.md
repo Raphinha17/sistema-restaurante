@@ -1,6 +1,6 @@
 # Slice 5B.4 · Contrato de reverso seguro de recepciones
 
-**Estado:** contrato de diseño, 5 de octubre de 2026. No implementado; no autoriza datos reales. **Decidido** recoge las decisiones aprobadas en esta tarea. **Propuesto** concreta su representación técnica para una implementación posterior. **Pendiente** identifica límites que este contrato no resuelve.
+**Estado:** contrato de autoridad del 5 de octubre de 2026. [5B.4a](slice5b4a-reversal-service.md) implementa persistencia/servicio interno; adaptador e historial web de reverso pendientes. No autoriza datos reales. **Decidido** recoge las decisiones aprobadas en esta tarea. **Propuesto** concreta su representación técnica para una implementación posterior. **Pendiente** identifica límites que este contrato no resuelve.
 
 Fuentes: [contrato 5B](slice5b-receipt-contract.md), [persistencia 5B.1](slice5b1-storage.md), [servicio 5B.2](slice5b2-receipt-service.md), [flujo web 5B.3](slice5b3-operational-flow.md) y [checkpoint 5A](slice5a-checkpoint.md). Continúa el monolito Spring Boot / Java 21 / PostgreSQL, Flyway y Hibernate `validate`.
 
@@ -90,7 +90,7 @@ El saldo disponible puede provenir de otras recepciones o producción: sin lotes
 6. Persistir cabecera/líneas del reverso y aplicar cada SALIDA con `applyAll` en la misma transacción. El aplicador mantiene su orden determinista; no ejecutar compensaciones paralelas. Verificar exactamente un movimiento íntegro por línea y cobertura completa antes del commit.
 7. Confirmar. Excepción en una línea, validación diferida o fallo posterior al aplicador revierte agregado, saldos, movimientos y claves de éxito. Nunca continuar en una transacción SQL abortada.
 
-Orden parcial obligatorio: clave de reverso → recepción original → claves del aplicador → insumos ascendentes. Los writers existentes reservan claves antes de insumos; ninguno debe empezar a bloquear la recepción original después de retener un insumo. Revisar esto al implementar y probarlo junto a confirmación, ventas y producción; no prometer ausencia universal de deadlocks.
+Orden parcial obligatorio: clave de reverso → recepción original → claves del aplicador → insumos ascendentes. Recepción/reverso reservan claves antes de insumos; Venta/Producción conservan su orden actual de filas antes de applyAll, documentado en [5B.4a](slice5b4a-reversal-service.md). Ningún writer debe empezar a bloquear la recepción original después de retener un insumo. Revisar esto al implementar y probarlo junto a confirmación, ventas y producción; no prometer ausencia universal de deadlocks.
 
 - Venta/producción/reverso concurrentes comparten lock de insumo: cada operación decide sobre el saldo estabilizado, sin pérdidas ni negativos. Si el consumo gana y deja saldo insuficiente, el reverso falla íntegro; si el reverso gana, el consumo debe respetar el nuevo saldo.
 - Recepciones nuevas concurrentes pueden aumentar saldo antes o después del reverso según locks; no esperar una recepción futura ni asignarle retroactivamente efectos.
@@ -155,10 +155,10 @@ Backup/restore debe incluir el agregado, constraints/triggers y movimientos comp
 
 ## 10. Condiciones y pendientes de uso real
 
-**Este documento cierra el contrato base de reverso; no lo implementa.** El uso real sigue bloqueado hasta disponer del servicio, persistencia, adaptador autorizado, pruebas de concurrencia/rollback y ensayo de recuperación. 5B.3 por sí solo no cumple esa condición.
+**Este documento fija el contrato base de reverso; su persistencia y servicio interno están en [5B.4a](slice5b4a-reversal-service.md).** 5B.4a aporta persistencia/servicio interno con verificación de concurrencia, rollback y restore. El uso real sigue bloqueado por el adaptador autorizado pendiente y las condiciones de corrección/recuperación que siguen abajo; 5B.3 por sí solo no cumple esa condición.
 
 Además permanecen las condiciones 5A: revisión expresa de unidad/historia/recetas sobre copia aprobada, reconciliación y activación válidas, backup/restore y recuperación autorizada de saldo/unidad/ancla obsoleta. Este reverso solo corrige recepciones íntegramente compensables; no resuelve errores de reconciliación, ajustes/conteos ni merma activa.
 
 **Pendiente de producto/operación:** corrección cuando consumo previo impide el reverso completo; 5B.4 rechaza sin bypass y por sí solo no elimina este bloqueo de uso real. Puede ser necesario el futuro reemplazo atómico (reverso + nueva recepción evaluados como una sola operación neta), fuera del diseño e implementación actuales; no se inventa una excepción v1. Antes de habilitar datos reales se necesita un procedimiento aprobado para ese caso o una restricción operativa expresamente aceptada. Una devolución real, lotes/FEFO y contabilidad conservan contratos propios posteriores.
 
-El siguiente paso es revisar este diseño e implementar 5B.4 en slices pequeños de persistencia, servicio y adaptador, con datos sintéticos. La definición de rutas/tablas y límites técnicos propuestos no constituye autorización para implementarlos en esta tarea.
+El siguiente paso tras verificar 5B.4a es implementar el adaptador/historial en una tarea acotada, con datos sintéticos. Las rutas y el futuro reemplazo atómico quedan fuera de 5B.4a; este contrato no habilita datos reales.
